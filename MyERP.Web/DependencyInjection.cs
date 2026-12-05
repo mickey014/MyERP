@@ -7,6 +7,7 @@ using MyERP.Infrastructure;
 using MyERP.Infrastructure.Idempotency;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Razor;
+using MyERP.Infrastructure.Seeding;
 using MyERP.Web.Mappings;
 
 namespace MyERP.Web
@@ -55,6 +56,15 @@ namespace MyERP.Web
 
             // Idempotency keys share the request's DbContext (and so its transaction).
             services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+
+            // Development/staging seeders; run explicitly with the --seed flag.
+            services.Scan(scan => scan
+                .FromAssemblyOf<InfraAssemblyMarker>()
+                .AddClasses(classes => classes.AssignableTo<ISeeder>())
+                .AsImplementedInterfaces()
+                .WithScopedLifetime());
+
+            services.AddScoped<DatabaseSeeder>();
 
             return services;
         }

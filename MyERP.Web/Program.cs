@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MyERP.Infrastructure.Persistence;
+using MyERP.Infrastructure.Seeding;
 
 namespace MyERP.Web
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,27 @@ namespace MyERP.Web
             builder.Services.AddApplicationLayer(builder.Configuration);
 
             var app = builder.Build();
+
+            // Explicit seeding command: `dotnet run --project MyERP.Web -- --seed`.
+            // It only runs in Development or Staging and never starts the web host.
+            if (args.Contains("--seed", StringComparer.OrdinalIgnoreCase))
+            {
+                if (!app.Environment.IsDevelopment() && !app.Environment.IsStaging())
+                {
+                    app.Logger.LogWarning(
+                        "Seeding is only allowed in Development or Staging. Current environment: {Environment}.",
+                        app.Environment.EnvironmentName);
+
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                using var scope = app.Services.CreateScope();
+                var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+                await seeder.SeedAsync();
+
+                return;
+            }
 
             if (!app.Environment.IsDevelopment())
             {
