@@ -1,5 +1,5 @@
 ﻿using AutoMapper;
-using MyERP.Application.DTOs.Response;
+using MyERP.Application.Modules;
 using MyERP.Web.Modules.Module.ViewModels;
 
 namespace MyERP.Web.Mappings

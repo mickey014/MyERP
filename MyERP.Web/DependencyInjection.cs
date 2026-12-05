@@ -1,6 +1,10 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using MyERP.Application;
+using MyERP.Application.Abstractions;
+using MyERP.Application.Extensions;
+using MyERP.Domain.Services;
 using MyERP.Infrastructure;
+using MyERP.Infrastructure.Idempotency;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Razor;
 using MyERP.Web.Mappings;
@@ -41,8 +45,6 @@ namespace MyERP.Web
                 options.ViewLocationExpanders.Add(new ModuleViewLocationExpander());
             });
 
-            services.AddAutoMapper(typeof(InfraAssemblyMarker).Assembly); // register automapper only on infrastructure layer
-
             // Automatically register repositories
             services.Scan(scan => scan
             .FromAssemblyOf<InfraAssemblyMarker>()
@@ -51,13 +53,14 @@ namespace MyERP.Web
             .AsImplementedInterfaces()
             .WithScopedLifetime());
 
+            // Idempotency keys share the request's DbContext (and so its transaction).
+            services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+
             return services;
         }
 
         public static IServiceCollection AddApplicationLayer(this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddAutoMapper(typeof(ApplicationLayerMarker).Assembly); // register automapper only on application layer
-
             // Automatically register Application services
             services.Scan(scan => scan
                 .FromAssemblyOf<ApplicationLayerMarker>()
@@ -65,6 +68,18 @@ namespace MyERP.Web
                     .Where(type => type.Name.EndsWith("Service")))
                 .AsImplementedInterfaces()
                 .WithScopedLifetime());
+
+            // Domain services: business rules that need a repository (e.g. unique names)
+            services.Scan(scan => scan
+                .FromAssemblyOf<CategoryDomainService>()
+                .AddClasses(classes => classes
+                    .Where(type => type.Name.EndsWith("DomainService")))
+                .AsSelf()
+                .WithScopedLifetime());
+
+            // CQRS: MediatR + pipeline behaviors (idempotency). Handlers are found
+            // automatically; a new feature only needs its handler class.
+            services.AddApplicationMessaging();
 
             return services;
         }

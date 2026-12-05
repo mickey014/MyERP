@@ -1,5 +1,5 @@
 ﻿
-using MyERP.Application.DTOs.Response;
+using MyERP.Application.Modules;
 
 namespace MyERP.Infrastructure.Configurations
 {

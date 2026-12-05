@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using MyERP.Infrastructure.Persistence.Entities;
+using MyERP.Domain.Entities;
 
 namespace MyERP.Infrastructure.Persistence.Configurations
 {
@@ -8,8 +8,8 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Category> builder)
         {
-            builder.Property(c => c.Name).HasMaxLength(100).IsRequired();
-            builder.Property(c => c.Description).HasMaxLength(500);
+            builder.Property(c => c.Name).HasMaxLength(Category.NameMaxLength).IsRequired();
+            builder.Property(c => c.Description).HasMaxLength(Category.DescriptionMaxLength);
             builder.HasIndex(c => c.Name).IsUnique();
         }
     }

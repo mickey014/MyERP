@@ -141,7 +141,47 @@
         return res.json();
     }
 
+    // ---- Confirm before submitting ----
+    // Any <form data-confirm-message="..."> asks first, using the modal above.
+    // Optional: data-confirm-text sets the confirm button label.
+    document.addEventListener("submit", function (e) {
+        const form = e.target;
+        const message = form.dataset ? form.dataset.confirmMessage : null;
+        if (!message || form.dataset.confirmed === "true") return;
 
+        e.preventDefault();
+        confirmAction(message, function () {
+            form.dataset.confirmed = "true";
+            form.submit(); // submit() does not re-fire this handler
+        }, { confirmText: form.dataset.confirmText });
+    });
+
+    // ---- Submit once ----
+    // <form data-submit-once> disables its submit buttons after the first submit,
+    // so a double-click cannot send the request twice. (The server is safe either
+    // way - this just avoids the pointless second request.)
+    document.addEventListener("submit", function (e) {
+        const form = e.target;
+        if (!form.matches || !form.matches("form[data-submit-once]")) return;
+        if (e.defaultPrevented) return; // e.g. waiting for a confirm dialog
+
+        if (form.dataset.submitting === "true") {
+            e.preventDefault();
+            return;
+        }
+
+        form.dataset.submitting = "true";
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (b) { b.disabled = true; });
+    });
+
+    // Coming back with the browser's Back button must not leave the form locked.
+    window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) return;
+        document.querySelectorAll("form[data-submit-once]").forEach(function (f) {
+            f.dataset.submitting = "false";
+            f.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (b) { b.disabled = false; });
+        });
+    });
 
 })();
 

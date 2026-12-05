@@ -1,30 +1,26 @@
-﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using MyERP.Domain.RepositoryInterface;
 using MyERP.Infrastructure.Persistence;
 
 namespace MyERP.Infrastructure.Repository
 {
-    public class GenericRepository<TDomain, TEntity> : IGenericRepository<TDomain>
-        where TDomain : class
+    /// <summary>
+    /// Write-side repository over the domain entities. Entities loaded with
+    /// <see cref="GetByIdAsync"/> are tracked, so changing them and calling
+    /// <see cref="CommitAsync"/> saves the changes in one transaction.
+    /// </summary>
+    public class GenericRepository<TEntity> : IGenericRepository<TEntity>
         where TEntity : class
     {
         protected readonly ApplicationDbContext applicationDbContext;
-        protected readonly IMapper mapper;
 
-        public GenericRepository(
-            ApplicationDbContext applicationDbContext,
-            IMapper mapper
-        )
+        public GenericRepository(ApplicationDbContext applicationDbContext)
         {
             this.applicationDbContext = applicationDbContext;
-            this.mapper = mapper;
         }
-        public async Task AddAsync(TDomain domain)
-        {
-            var entity = mapper.Map<TEntity>(domain); // domain --> entity
 
+        public async Task AddAsync(TEntity entity)
+        {
             await applicationDbContext.Set<TEntity>().AddAsync(entity);
         }
 
@@ -54,28 +50,21 @@ namespace MyERP.Infrastructure.Repository
             }
         }
 
-        public async Task<IEnumerable<TDomain>> GetAllAsync()
+        public async Task<IEnumerable<TEntity>> GetAllAsync()
         {
             return await applicationDbContext
                 .Set<TEntity>()
                 .AsNoTracking()
-                .ProjectTo<TDomain>(mapper.ConfigurationProvider)
                 .ToListAsync();
         }
 
-        public async Task<TDomain?> GetByIdAsync(object id)
+        public async Task<TEntity?> GetByIdAsync(object id)
         {
-            var entity = await FindEntityAsync(id);
-
-            return entity == null
-                ? null
-                : mapper.Map<TDomain>(entity);
+            return await FindEntityAsync(id);
         }
-        
-        public async Task UpdateAsync(TDomain domain)
-        {
-            var entity = mapper.Map<TEntity>(domain);
 
+        public async Task UpdateAsync(TEntity entity)
+        {
             applicationDbContext.Set<TEntity>().Update(entity);
 
             await Task.CompletedTask;

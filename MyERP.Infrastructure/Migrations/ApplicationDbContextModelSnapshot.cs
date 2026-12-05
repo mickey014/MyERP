@@ -155,6 +155,1055 @@ namespace MyERP.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MyERP.Domain.Entities.Activity", b =>
+                {
+                    b.Property<long>("ActivityID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ActivityID"));
+
+                    b.Property<DateTime>("ActivityDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ActivityTypeID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AssignedTo")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LeadID")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OpportunityID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("ActivityID");
+
+                    b.HasIndex("ActivityDate");
+
+                    b.HasIndex("ActivityTypeID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.HasIndex("LeadID");
+
+                    b.HasIndex("OpportunityID");
+
+                    b.ToTable("Activities");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.ActivityType", b =>
+                {
+                    b.Property<int>("ActivityTypeID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ActivityTypeID"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("ActivityTypeID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ActivityTypes");
+
+                    b.HasData(
+                        new
+                        {
+                            ActivityTypeID = 1,
+                            Name = "Call"
+                        },
+                        new
+                        {
+                            ActivityTypeID = 2,
+                            Name = "Email"
+                        },
+                        new
+                        {
+                            ActivityTypeID = 3,
+                            Name = "Meeting"
+                        },
+                        new
+                        {
+                            ActivityTypeID = 4,
+                            Name = "Demo"
+                        },
+                        new
+                        {
+                            ActivityTypeID = 5,
+                            Name = "Follow-up"
+                        },
+                        new
+                        {
+                            ActivityTypeID = 6,
+                            Name = "SMS"
+                        },
+                        new
+                        {
+                            ActivityTypeID = 7,
+                            Name = "Visit"
+                        });
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Category", b =>
+                {
+                    b.Property<int>("CategoryID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CategoryID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("CategoryID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Categories");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Customer", b =>
+                {
+                    b.Property<int>("CustomerID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerID"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CompanyName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CustomerCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CustomerID");
+
+                    b.HasIndex("CustomerCode")
+                        .IsUnique();
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("Phone");
+
+                    b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.CustomerContact", b =>
+                {
+                    b.Property<int>("CustomerContactID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerContactID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("CustomerContactID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.ToTable("CustomerContacts");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.CustomerNote", b =>
+                {
+                    b.Property<int>("CustomerNoteID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerNoteID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("CustomerNoteID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.ToTable("CustomerNotes");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.CustomerTag", b =>
+                {
+                    b.Property<int>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TagID")
+                        .HasColumnType("int");
+
+                    b.HasKey("CustomerID", "TagID");
+
+                    b.HasIndex("TagID");
+
+                    b.ToTable("CustomerTags");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.FollowUp", b =>
+                {
+                    b.Property<int>("FollowUpID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FollowUpID"));
+
+                    b.Property<string>("AssignedTo")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LeadID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("OpportunityID")
+                        .HasColumnType("int");
+
+                    b.HasKey("FollowUpID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.HasIndex("DueDate");
+
+                    b.HasIndex("LeadID");
+
+                    b.HasIndex("OpportunityID");
+
+                    b.ToTable("FollowUps");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Inventory", b =>
+                {
+                    b.Property<int>("InventoryID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryID"));
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReservedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("InventoryID");
+
+                    b.HasIndex("ProductID")
+                        .IsUnique();
+
+                    b.ToTable("Inventory");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.InventoryTransaction", b =>
+                {
+                    b.Property<long>("InventoryTransactionID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("InventoryTransactionID"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ReferenceID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("TransactionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("InventoryTransactionID");
+
+                    b.HasIndex("ProductID");
+
+                    b.HasIndex("TransactionDate");
+
+                    b.ToTable("InventoryTransactions");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Lead", b =>
+                {
+                    b.Property<int>("LeadID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeadID"));
+
+                    b.Property<string>("AssignedTo")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<decimal?>("EstimatedValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("LeadName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("LeadSourceID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LeadStatusID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("LeadID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.HasIndex("LeadSourceID");
+
+                    b.HasIndex("LeadStatusID");
+
+                    b.ToTable("Leads");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.LeadSource", b =>
+                {
+                    b.Property<int>("LeadSourceID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeadSourceID"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("LeadSourceID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("LeadSources");
+
+                    b.HasData(
+                        new
+                        {
+                            LeadSourceID = 1,
+                            IsActive = true,
+                            Name = "Website"
+                        },
+                        new
+                        {
+                            LeadSourceID = 2,
+                            IsActive = true,
+                            Name = "Referral"
+                        },
+                        new
+                        {
+                            LeadSourceID = 3,
+                            IsActive = true,
+                            Name = "Walk-in"
+                        },
+                        new
+                        {
+                            LeadSourceID = 4,
+                            IsActive = true,
+                            Name = "Social Media"
+                        });
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.LeadStatus", b =>
+                {
+                    b.Property<int>("LeadStatusID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeadStatusID"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("LeadStatusID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("LeadStatuses");
+
+                    b.HasData(
+                        new
+                        {
+                            LeadStatusID = 1,
+                            Name = "New",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            LeadStatusID = 2,
+                            Name = "Contacted",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            LeadStatusID = 3,
+                            Name = "Qualified",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            LeadStatusID = 4,
+                            Name = "Unqualified",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            LeadStatusID = 5,
+                            Name = "Converted",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            LeadStatusID = 6,
+                            Name = "Lost",
+                            SortOrder = 6
+                        });
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Opportunity", b =>
+                {
+                    b.Property<int>("OpportunityID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OpportunityID"));
+
+                    b.Property<string>("AssignedTo")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("EstimatedValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ExpectedCloseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("OpportunityStageID")
+                        .HasColumnType("int");
+
+                    b.HasKey("OpportunityID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.HasIndex("OpportunityStageID");
+
+                    b.ToTable("Opportunities");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.OpportunityStage", b =>
+                {
+                    b.Property<int>("OpportunityStageID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OpportunityStageID"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("OpportunityStageID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("OpportunityStages");
+
+                    b.HasData(
+                        new
+                        {
+                            OpportunityStageID = 1,
+                            Name = "New",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            OpportunityStageID = 2,
+                            Name = "Qualified",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            OpportunityStageID = 3,
+                            Name = "Proposal",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            OpportunityStageID = 4,
+                            Name = "Negotiation",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            OpportunityStageID = 5,
+                            Name = "Won",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            OpportunityStageID = 6,
+                            Name = "Lost",
+                            SortOrder = 6
+                        });
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Payment", b =>
+                {
+                    b.Property<long>("PaymentID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PaymentID"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PaymentMethodID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("SaleID")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("PaymentID");
+
+                    b.HasIndex("PaymentMethodID");
+
+                    b.HasIndex("SaleID");
+
+                    b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.PaymentMethod", b =>
+                {
+                    b.Property<int>("PaymentMethodID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentMethodID"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("PaymentMethodID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("PaymentMethods");
+
+                    b.HasData(
+                        new
+                        {
+                            PaymentMethodID = 1,
+                            IsActive = true,
+                            Name = "Cash"
+                        },
+                        new
+                        {
+                            PaymentMethodID = 2,
+                            IsActive = true,
+                            Name = "GCash"
+                        },
+                        new
+                        {
+                            PaymentMethodID = 3,
+                            IsActive = true,
+                            Name = "Card"
+                        });
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Product", b =>
+                {
+                    b.Property<int>("ProductID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductID"));
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("CategoryID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CostPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ReorderLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SKU")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("SellingPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProductID");
+
+                    b.HasIndex("Barcode")
+                        .IsUnique()
+                        .HasFilter("[Barcode] IS NOT NULL");
+
+                    b.HasIndex("CategoryID");
+
+                    b.HasIndex("SKU")
+                        .IsUnique();
+
+                    b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.ProductPrice", b =>
+                {
+                    b.Property<int>("ProductPriceID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductPriceID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductPriceID");
+
+                    b.HasIndex("ProductID");
+
+                    b.ToTable("ProductPrices");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Sale", b =>
+                {
+                    b.Property<long>("SaleID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SaleID"));
+
+                    b.Property<string>("CashierUserID")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("SaleDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("SubTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("SaleID");
+
+                    b.HasIndex("CustomerID");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique();
+
+                    b.ToTable("Sales");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleItem", b =>
+                {
+                    b.Property<long>("SaleItemID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SaleItemID"));
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ProductID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SaleID")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("SaleItemID");
+
+                    b.HasIndex("ProductID");
+
+                    b.HasIndex("SaleID");
+
+                    b.ToTable("SaleItems");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleReturn", b =>
+                {
+                    b.Property<int>("SaleReturnID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SaleReturnID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("ReturnDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("SaleID")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("TotalRefundAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("SaleReturnID");
+
+                    b.HasIndex("SaleID");
+
+                    b.ToTable("SaleReturns");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleReturnItem", b =>
+                {
+                    b.Property<int>("SaleReturnItemID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SaleReturnItemID"));
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RefundAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("SaleItemID")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SaleReturnID")
+                        .HasColumnType("int");
+
+                    b.HasKey("SaleReturnItemID");
+
+                    b.HasIndex("SaleItemID");
+
+                    b.HasIndex("SaleReturnID");
+
+                    b.ToTable("SaleReturnItems");
+                });
+
+            modelBuilder.Entity("MyERP.Domain.Entities.Tag", b =>
+                {
+                    b.Property<int>("TagID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TagID"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("TagID");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
+                });
+
             modelBuilder.Entity("MyERP.Infrastructure.Persistence.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -224,1053 +1273,28 @@ namespace MyERP.Infrastructure.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Activity", b =>
+            modelBuilder.Entity("MyERP.Infrastructure.Persistence.IdempotencyRecord", b =>
                 {
-                    b.Property<long>("ActivityID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ActivityID"));
-
-                    b.Property<DateTime>("ActivityDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("ActivityTypeID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<bool>("IsCompleted")
-                        .HasColumnType("bit");
-
-                    b.Property<int?>("LeadID")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("OpportunityID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.HasKey("ActivityID");
-
-                    b.HasIndex("ActivityDate");
-
-                    b.HasIndex("ActivityTypeID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.HasIndex("LeadID");
-
-                    b.HasIndex("OpportunityID");
-
-                    b.ToTable("Activities");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.ActivityType", b =>
-                {
-                    b.Property<int>("ActivityTypeID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ActivityTypeID"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.HasKey("ActivityTypeID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("ActivityTypes");
-
-                    b.HasData(
-                        new
-                        {
-                            ActivityTypeID = 1,
-                            Name = "Call"
-                        },
-                        new
-                        {
-                            ActivityTypeID = 2,
-                            Name = "Email"
-                        },
-                        new
-                        {
-                            ActivityTypeID = 3,
-                            Name = "Meeting"
-                        },
-                        new
-                        {
-                            ActivityTypeID = 4,
-                            Name = "Demo"
-                        },
-                        new
-                        {
-                            ActivityTypeID = 5,
-                            Name = "Follow-up"
-                        },
-                        new
-                        {
-                            ActivityTypeID = 6,
-                            Name = "SMS"
-                        },
-                        new
-                        {
-                            ActivityTypeID = 7,
-                            Name = "Visit"
-                        });
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Category", b =>
-                {
-                    b.Property<int>("CategoryID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CategoryID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
+                    b.Property<string>("Scope")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.HasKey("CategoryID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Categories");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Customer", b =>
-                {
-                    b.Property<int>("CustomerID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerID"));
-
-                    b.Property<string>("Address")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<string>("City")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("CompanyName")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("CustomerCode")
+                    b.Property<string>("RequestHash")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
-                    b.Property<string>("Email")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
+                    b.HasKey("IdempotencyKey", "Scope");
 
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.HasIndex("CreatedAtUtc");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("CustomerID");
-
-                    b.HasIndex("CustomerCode")
-                        .IsUnique();
-
-                    b.HasIndex("Email");
-
-                    b.HasIndex("Phone");
-
-                    b.ToTable("Customers");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.CustomerContact", b =>
-                {
-                    b.Property<int>("CustomerContactID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerContactID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<bool>("IsPrimary")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("Title")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("CustomerContactID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.ToTable("CustomerContacts");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.CustomerNote", b =>
-                {
-                    b.Property<int>("CustomerNoteID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerNoteID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Note")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.HasKey("CustomerNoteID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.ToTable("CustomerNotes");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.CustomerTag", b =>
-                {
-                    b.Property<int>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("TagID")
-                        .HasColumnType("int");
-
-                    b.HasKey("CustomerID", "TagID");
-
-                    b.HasIndex("TagID");
-
-                    b.ToTable("CustomerTags");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.FollowUp", b =>
-                {
-                    b.Property<int>("FollowUpID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FollowUpID"));
-
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsCompleted")
-                        .HasColumnType("bit");
-
-                    b.Property<int?>("LeadID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<int?>("OpportunityID")
-                        .HasColumnType("int");
-
-                    b.HasKey("FollowUpID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.HasIndex("DueDate");
-
-                    b.HasIndex("LeadID");
-
-                    b.HasIndex("OpportunityID");
-
-                    b.ToTable("FollowUps");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Inventory", b =>
-                {
-                    b.Property<int>("InventoryID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryID"));
-
-                    b.Property<int>("ProductID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("QuantityOnHand")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ReservedQuantity")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("InventoryID");
-
-                    b.HasIndex("ProductID")
-                        .IsUnique();
-
-                    b.ToTable("Inventory");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.InventoryTransaction", b =>
-                {
-                    b.Property<long>("InventoryTransactionID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("InventoryTransactionID"));
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("ProductID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
-
-                    b.Property<long?>("ReferenceID")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("ReferenceNumber")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Remarks")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime>("TransactionDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TransactionType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.HasKey("InventoryTransactionID");
-
-                    b.HasIndex("ProductID");
-
-                    b.HasIndex("TransactionDate");
-
-                    b.ToTable("InventoryTransactions");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Lead", b =>
-                {
-                    b.Property<int>("LeadID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeadID"));
-
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<decimal?>("EstimatedValue")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("LeadName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<int?>("LeadSourceID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("LeadStatusID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.HasKey("LeadID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.HasIndex("LeadSourceID");
-
-                    b.HasIndex("LeadStatusID");
-
-                    b.ToTable("Leads");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.LeadSource", b =>
-                {
-                    b.Property<int>("LeadSourceID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeadSourceID"));
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("LeadSourceID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("LeadSources");
-
-                    b.HasData(
-                        new
-                        {
-                            LeadSourceID = 1,
-                            IsActive = true,
-                            Name = "Website"
-                        },
-                        new
-                        {
-                            LeadSourceID = 2,
-                            IsActive = true,
-                            Name = "Referral"
-                        },
-                        new
-                        {
-                            LeadSourceID = 3,
-                            IsActive = true,
-                            Name = "Walk-in"
-                        },
-                        new
-                        {
-                            LeadSourceID = 4,
-                            IsActive = true,
-                            Name = "Social Media"
-                        });
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.LeadStatus", b =>
-                {
-                    b.Property<int>("LeadStatusID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LeadStatusID"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("int");
-
-                    b.HasKey("LeadStatusID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("LeadStatuses");
-
-                    b.HasData(
-                        new
-                        {
-                            LeadStatusID = 1,
-                            Name = "New",
-                            SortOrder = 1
-                        },
-                        new
-                        {
-                            LeadStatusID = 2,
-                            Name = "Contacted",
-                            SortOrder = 2
-                        },
-                        new
-                        {
-                            LeadStatusID = 3,
-                            Name = "Qualified",
-                            SortOrder = 3
-                        },
-                        new
-                        {
-                            LeadStatusID = 4,
-                            Name = "Unqualified",
-                            SortOrder = 4
-                        },
-                        new
-                        {
-                            LeadStatusID = 5,
-                            Name = "Converted",
-                            SortOrder = 5
-                        },
-                        new
-                        {
-                            LeadStatusID = 6,
-                            Name = "Lost",
-                            SortOrder = 6
-                        });
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Opportunity", b =>
-                {
-                    b.Property<int>("OpportunityID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OpportunityID"));
-
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<decimal>("EstimatedValue")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("ExpectedCloseDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("OpportunityStageID")
-                        .HasColumnType("int");
-
-                    b.HasKey("OpportunityID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.HasIndex("OpportunityStageID");
-
-                    b.ToTable("Opportunities");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.OpportunityStage", b =>
-                {
-                    b.Property<int>("OpportunityStageID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("OpportunityStageID"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("int");
-
-                    b.HasKey("OpportunityStageID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("OpportunityStages");
-
-                    b.HasData(
-                        new
-                        {
-                            OpportunityStageID = 1,
-                            Name = "New",
-                            SortOrder = 1
-                        },
-                        new
-                        {
-                            OpportunityStageID = 2,
-                            Name = "Qualified",
-                            SortOrder = 2
-                        },
-                        new
-                        {
-                            OpportunityStageID = 3,
-                            Name = "Proposal",
-                            SortOrder = 3
-                        },
-                        new
-                        {
-                            OpportunityStageID = 4,
-                            Name = "Negotiation",
-                            SortOrder = 4
-                        },
-                        new
-                        {
-                            OpportunityStageID = 5,
-                            Name = "Won",
-                            SortOrder = 5
-                        },
-                        new
-                        {
-                            OpportunityStageID = 6,
-                            Name = "Lost",
-                            SortOrder = 6
-                        });
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Payment", b =>
-                {
-                    b.Property<long>("PaymentID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PaymentID"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("PaidAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("PaymentMethodID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ReferenceNumber")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<long>("SaleID")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("PaymentID");
-
-                    b.HasIndex("PaymentMethodID");
-
-                    b.HasIndex("SaleID");
-
-                    b.ToTable("Payments");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.PaymentMethod", b =>
-                {
-                    b.Property<int>("PaymentMethodID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentMethodID"));
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("PaymentMethodID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("PaymentMethods");
-
-                    b.HasData(
-                        new
-                        {
-                            PaymentMethodID = 1,
-                            IsActive = true,
-                            Name = "Cash"
-                        },
-                        new
-                        {
-                            PaymentMethodID = 2,
-                            IsActive = true,
-                            Name = "GCash"
-                        },
-                        new
-                        {
-                            PaymentMethodID = 3,
-                            IsActive = true,
-                            Name = "Card"
-                        });
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Product", b =>
-                {
-                    b.Property<int>("ProductID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductID"));
-
-                    b.Property<string>("Barcode")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<int>("CategoryID")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("CostPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("ReorderLevel")
-                        .HasColumnType("int");
-
-                    b.Property<string>("SKU")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<decimal>("SellingPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("ProductID");
-
-                    b.HasIndex("Barcode")
-                        .IsUnique()
-                        .HasFilter("[Barcode] IS NOT NULL");
-
-                    b.HasIndex("CategoryID");
-
-                    b.HasIndex("SKU")
-                        .IsUnique();
-
-                    b.ToTable("Products");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.ProductPrice", b =>
-                {
-                    b.Property<int>("ProductPriceID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductPriceID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("EffectiveDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("Price")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("ProductID")
-                        .HasColumnType("int");
-
-                    b.HasKey("ProductPriceID");
-
-                    b.HasIndex("ProductID");
-
-                    b.ToTable("ProductPrices");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Sale", b =>
-                {
-                    b.Property<long>("SaleID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SaleID"));
-
-                    b.Property<string>("CashierUserID")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("CustomerID")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("DiscountAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("InvoiceNumber")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<DateTime>("SaleDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<decimal>("SubTotal")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TaxAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("TotalAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("SaleID");
-
-                    b.HasIndex("CustomerID");
-
-                    b.HasIndex("InvoiceNumber")
-                        .IsUnique();
-
-                    b.ToTable("Sales");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleItem", b =>
-                {
-                    b.Property<long>("SaleItemID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SaleItemID"));
-
-                    b.Property<decimal>("DiscountAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("LineTotal")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("ProductID")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<long>("SaleID")
-                        .HasColumnType("bigint");
-
-                    b.Property<decimal>("TaxAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("UnitPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("SaleItemID");
-
-                    b.HasIndex("ProductID");
-
-                    b.HasIndex("SaleID");
-
-                    b.ToTable("SaleItems");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleReturn", b =>
-                {
-                    b.Property<int>("SaleReturnID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SaleReturnID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Reason")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime>("ReturnDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<long>("SaleID")
-                        .HasColumnType("bigint");
-
-                    b.Property<decimal>("TotalRefundAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("SaleReturnID");
-
-                    b.HasIndex("SaleID");
-
-                    b.ToTable("SaleReturns");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleReturnItem", b =>
-                {
-                    b.Property<int>("SaleReturnItemID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SaleReturnItemID"));
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("RefundAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<long>("SaleItemID")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("SaleReturnID")
-                        .HasColumnType("int");
-
-                    b.HasKey("SaleReturnItemID");
-
-                    b.HasIndex("SaleItemID");
-
-                    b.HasIndex("SaleReturnID");
-
-                    b.ToTable("SaleReturnItems");
-                });
-
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Tag", b =>
-                {
-                    b.Property<int>("TagID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TagID"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("TagID");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Tags");
+                    b.ToTable("IdempotencyRecords");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1324,25 +1348,25 @@ namespace MyERP.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Activity", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Activity", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.ActivityType", "ActivityType")
+                    b.HasOne("MyERP.Domain.Entities.ActivityType", "ActivityType")
                         .WithMany("Activities")
                         .HasForeignKey("ActivityTypeID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("Activities")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Lead", "Lead")
+                    b.HasOne("MyERP.Domain.Entities.Lead", "Lead")
                         .WithMany("Activities")
                         .HasForeignKey("LeadID")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Opportunity", "Opportunity")
+                    b.HasOne("MyERP.Domain.Entities.Opportunity", "Opportunity")
                         .WithMany("Activities")
                         .HasForeignKey("OpportunityID")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1356,9 +1380,9 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Opportunity");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.CustomerContact", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.CustomerContact", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("Contacts")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1367,9 +1391,9 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.CustomerNote", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.CustomerNote", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("Notes")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1378,15 +1402,15 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.CustomerTag", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.CustomerTag", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("CustomerTags")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Tag", "Tag")
+                    b.HasOne("MyERP.Domain.Entities.Tag", "Tag")
                         .WithMany("CustomerTags")
                         .HasForeignKey("TagID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1397,19 +1421,19 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Tag");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.FollowUp", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.FollowUp", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("FollowUps")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Lead", "Lead")
+                    b.HasOne("MyERP.Domain.Entities.Lead", "Lead")
                         .WithMany("FollowUps")
                         .HasForeignKey("LeadID")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Opportunity", "Opportunity")
+                    b.HasOne("MyERP.Domain.Entities.Opportunity", "Opportunity")
                         .WithMany("FollowUps")
                         .HasForeignKey("OpportunityID")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1421,20 +1445,20 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Opportunity");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Inventory", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Inventory", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Product", "Product")
+                    b.HasOne("MyERP.Domain.Entities.Product", "Product")
                         .WithOne("Inventory")
-                        .HasForeignKey("MyERP.Infrastructure.Persistence.Entities.Inventory", "ProductID")
+                        .HasForeignKey("MyERP.Domain.Entities.Inventory", "ProductID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.InventoryTransaction", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.InventoryTransaction", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Product", "Product")
+                    b.HasOne("MyERP.Domain.Entities.Product", "Product")
                         .WithMany("InventoryTransactions")
                         .HasForeignKey("ProductID")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1443,19 +1467,19 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Lead", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Lead", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("Leads")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.LeadSource", "LeadSource")
+                    b.HasOne("MyERP.Domain.Entities.LeadSource", "LeadSource")
                         .WithMany("Leads")
                         .HasForeignKey("LeadSourceID")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.LeadStatus", "LeadStatus")
+                    b.HasOne("MyERP.Domain.Entities.LeadStatus", "LeadStatus")
                         .WithMany("Leads")
                         .HasForeignKey("LeadStatusID")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1468,15 +1492,15 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("LeadStatus");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Opportunity", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Opportunity", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("Opportunities")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.OpportunityStage", "OpportunityStage")
+                    b.HasOne("MyERP.Domain.Entities.OpportunityStage", "OpportunityStage")
                         .WithMany("Opportunities")
                         .HasForeignKey("OpportunityStageID")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1487,15 +1511,15 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("OpportunityStage");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Payment", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Payment", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.PaymentMethod", "PaymentMethod")
+                    b.HasOne("MyERP.Domain.Entities.PaymentMethod", "PaymentMethod")
                         .WithMany("Payments")
                         .HasForeignKey("PaymentMethodID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Sale", "Sale")
+                    b.HasOne("MyERP.Domain.Entities.Sale", "Sale")
                         .WithMany("Payments")
                         .HasForeignKey("SaleID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1506,9 +1530,9 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Sale");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Product", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Product", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Category", "Category")
+                    b.HasOne("MyERP.Domain.Entities.Category", "Category")
                         .WithMany("Products")
                         .HasForeignKey("CategoryID")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1517,9 +1541,9 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Category");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.ProductPrice", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.ProductPrice", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Product", "Product")
+                    b.HasOne("MyERP.Domain.Entities.Product", "Product")
                         .WithMany("PriceHistory")
                         .HasForeignKey("ProductID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1528,9 +1552,9 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Sale", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Sale", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Customer", "Customer")
+                    b.HasOne("MyERP.Domain.Entities.Customer", "Customer")
                         .WithMany("Sales")
                         .HasForeignKey("CustomerID")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1538,15 +1562,15 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleItem", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleItem", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Product", "Product")
+                    b.HasOne("MyERP.Domain.Entities.Product", "Product")
                         .WithMany("SaleItems")
                         .HasForeignKey("ProductID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Sale", "Sale")
+                    b.HasOne("MyERP.Domain.Entities.Sale", "Sale")
                         .WithMany("SaleItems")
                         .HasForeignKey("SaleID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1557,9 +1581,9 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Sale");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleReturn", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleReturn", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.Sale", "Sale")
+                    b.HasOne("MyERP.Domain.Entities.Sale", "Sale")
                         .WithMany("SaleReturns")
                         .HasForeignKey("SaleID")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1568,15 +1592,15 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Sale");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleReturnItem", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleReturnItem", b =>
                 {
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.SaleItem", "SaleItem")
+                    b.HasOne("MyERP.Domain.Entities.SaleItem", "SaleItem")
                         .WithMany("SaleReturnItems")
                         .HasForeignKey("SaleItemID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("MyERP.Infrastructure.Persistence.Entities.SaleReturn", "SaleReturn")
+                    b.HasOne("MyERP.Domain.Entities.SaleReturn", "SaleReturn")
                         .WithMany("SaleReturnItems")
                         .HasForeignKey("SaleReturnID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1587,17 +1611,17 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("SaleReturn");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.ActivityType", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.ActivityType", b =>
                 {
                     b.Navigation("Activities");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Category", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Products");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Customer", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Activities");
 
@@ -1616,41 +1640,41 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("Sales");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Lead", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Lead", b =>
                 {
                     b.Navigation("Activities");
 
                     b.Navigation("FollowUps");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.LeadSource", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.LeadSource", b =>
                 {
                     b.Navigation("Leads");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.LeadStatus", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.LeadStatus", b =>
                 {
                     b.Navigation("Leads");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Opportunity", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Opportunity", b =>
                 {
                     b.Navigation("Activities");
 
                     b.Navigation("FollowUps");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.OpportunityStage", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.OpportunityStage", b =>
                 {
                     b.Navigation("Opportunities");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.PaymentMethod", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.PaymentMethod", b =>
                 {
                     b.Navigation("Payments");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Product", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Product", b =>
                 {
                     b.Navigation("Inventory");
 
@@ -1661,7 +1685,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("SaleItems");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Sale", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Sale", b =>
                 {
                     b.Navigation("Payments");
 
@@ -1670,17 +1694,17 @@ namespace MyERP.Infrastructure.Migrations
                     b.Navigation("SaleReturns");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleItem", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleItem", b =>
                 {
                     b.Navigation("SaleReturnItems");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.SaleReturn", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.SaleReturn", b =>
                 {
                     b.Navigation("SaleReturnItems");
                 });
 
-            modelBuilder.Entity("MyERP.Infrastructure.Persistence.Entities.Tag", b =>
+            modelBuilder.Entity("MyERP.Domain.Entities.Tag", b =>
                 {
                     b.Navigation("CustomerTags");
                 });

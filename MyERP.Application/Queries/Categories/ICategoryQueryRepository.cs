@@ -1,10 +1,17 @@
-﻿using MyERP.Application.DTOs.Response.Category;
+using MyERP.Application.ReadModels.Categories;
+
 
 namespace MyERP.Application.Queries.Categories
 {
     public interface ICategoryQueryRepository
     {
-        Task<IEnumerable<CategoryResponseDto>> GetAllAsync(
-            bool includeInactive = false);
+        Task<IEnumerable<CategoryReadModel>> GetAllAsync(
+            bool includeInactive = false,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>Returns null when the category does not exist.</summary>
+        Task<CategoryReadModel?> GetByIdAsync(
+            int categoryId,
+            CancellationToken cancellationToken = default);
     }
 }

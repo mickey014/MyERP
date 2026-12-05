@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using MyERP.Infrastructure.Persistence.Entities;
+using MyERP.Domain.Entities;
 
 namespace MyERP.Infrastructure.Persistence;
 
@@ -40,6 +40,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ActivityType> ActivityTypes => Set<ActivityType>();
     public DbSet<Activity> Activities => Set<Activity>();
     public DbSet<FollowUp> FollowUps => Set<FollowUp>();
+
+    // ---- Infrastructure ----
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -1,69 +1,39 @@
-﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using MyERP.Application.DTOs.Response.Category;
-using MyERP.Application.Queries.Categories;
-using MyERP.Domain.DomainEntities;
+using MyERP.Domain.Entities;
 using MyERP.Domain.RepositoryInterface;
 using MyERP.Infrastructure.Persistence;
-using MyERP.Infrastructure.Persistence.Entities;
 
 namespace MyERP.Infrastructure.Repository
 {
+    /// <summary>
+    /// Write side of Categories. Reads for screens go through
+    /// <see cref="CategoryQueryRepository"/>.
+    /// </summary>
     public class CategoryRepository :
-        GenericRepository<CategoryDomain, Category>,
-        ICategoryRepository,
-        ICategoryQueryRepository
+        GenericRepository<Category>,
+        ICategoryRepository
     {
-        private new readonly ApplicationDbContext applicationDbContext;
-        public CategoryRepository(ApplicationDbContext applicationDbContext, IMapper mapper) : base(applicationDbContext, mapper)
+        public CategoryRepository(ApplicationDbContext applicationDbContext)
+            : base(applicationDbContext)
         {
-            this.applicationDbContext = applicationDbContext;
         }
 
-        // Domain query
-        public async Task<IEnumerable<CategoryDomain>> GetAllCategoryAsync(
-            bool includeInactive = false
-        )
+        // Write-side invariant check: is this category name already taken?
+        public async Task<bool> ExistsByNameAsync(
+            string name,
+            int? excludeCategoryId = null,
+            CancellationToken cancellationToken = default)
         {
             var query = applicationDbContext.Categories
-                .AsNoTracking();
+                .AsNoTracking()
+                .Where(c => c.Name == name);
 
-            if(!includeInactive)
+            if (excludeCategoryId.HasValue)
             {
-                query = query.Where(c => c.IsActive);
+                query = query.Where(c => c.CategoryID != excludeCategoryId.Value);
             }
 
-            return await query
-                .OrderBy(c => c.Name)
-                .ProjectTo<CategoryDomain>(mapper.ConfigurationProvider)
-                .ToListAsync();
-        }
-
-        // Application read query
-        public async Task<IEnumerable<CategoryResponseDto>> GetAllAsync(
-            bool includeInactive = false)
-        {
-            var query = applicationDbContext.Categories
-                .AsNoTracking();
-
-            if (!includeInactive)
-            {
-                query = query.Where(c => c.IsActive);
-            }
-
-            return await query
-                .OrderBy(c => c.Name)
-                .Select(c => new CategoryResponseDto
-                {
-                    CategoryID = c.CategoryID,
-                    Name = c.Name,
-                    Description = c.Description,
-                    IsActive = c.IsActive,
-                    CreatedAt = c.CreatedAt,
-                    ProductCount = c.Products.Count()
-                })
-                .ToListAsync();
+            return await query.AnyAsync(cancellationToken);
         }
     }
 }

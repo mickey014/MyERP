@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.POS.ViewModels.Categories.CategoryFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Category";
+    ViewData["Description"] = "Change the name or description of this category.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Category</h1>
+    <p>Change the name or description of this category.</p>
+</div>
+
+<partial name="_CategoryForm" model="Model" />

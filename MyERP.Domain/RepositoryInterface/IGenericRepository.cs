@@ -1,11 +1,11 @@
-﻿namespace MyERP.Domain.RepositoryInterface
+namespace MyERP.Domain.RepositoryInterface
 {
-    public interface IGenericRepository<TDomain> where TDomain : class
+    public interface IGenericRepository<TEntity> where TEntity : class
     {
-        Task<TDomain?> GetByIdAsync(object id);
-        Task<IEnumerable<TDomain>> GetAllAsync();
-        Task AddAsync(TDomain domain);
-        Task UpdateAsync(TDomain domain);
+        Task<TEntity?> GetByIdAsync(object id);
+        Task<IEnumerable<TEntity>> GetAllAsync();
+        Task AddAsync(TEntity entity);
+        Task UpdateAsync(TEntity entity);
         Task<int> CommitAsync();
         Task DetachAsync(object id);
         Task DeleteAsync(object id);

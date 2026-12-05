@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using MyERP.Infrastructure.Persistence.Entities;
+using MyERP.Domain.Entities;
 
 
 namespace MyERP.Infrastructure.Persistence.Configurations

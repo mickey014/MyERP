@@ -1,5 +1,13 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+@model MyERP.Web.Modules.POS.ViewModels.Categories.CategoryFormViewModel
+
 @{
+    ViewData["Title"] = "Add Category";
+    ViewData["Description"] = "Create a new group for organizing products.";
 }
+
+<div class="module-page-header">
+    <h1>Add Category</h1>
+    <p>Create a new group for organizing products.</p>
+</div>
+
+<partial name="_CategoryForm" model="Model" />
