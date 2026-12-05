@@ -1,6 +1,13 @@
 <Solution>
   <Folder Name="/ai/" />
   <Folder Name="/ai/docs/" />
+  <Folder Name="/markdown/">
+    <File Path="AGENTS.md" />
+    <File Path="CODE_STRUCTURE.md" />
+    <File Path="docs/CQRS.md" />
+    <File Path="Scripts/README.md" />
+    <File Path="MyERP.Web/wwwroot/lib/jquery-validation/LICENSE.md" />
+  </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/Application/">
     <Project Path="MyERP.Application/MyERP.Application.csproj" Id="ad5e3d76-0db7-4469-8dd2-97ec050cd0f4" />

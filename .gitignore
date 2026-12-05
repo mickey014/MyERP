@@ -484,6 +484,6 @@ $RECYCLE.BIN/
 # Removed Data layer
 /MyERP.Data/
 
-# AI documentation
-/ai/docs/*
-!/ai/docs/.gitkeep
+# AI agent instructions and generated docs
+/AGENTS.md
+/ai/
