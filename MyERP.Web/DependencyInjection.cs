@@ -2,11 +2,13 @@
 using MyERP.Application;
 using MyERP.Application.Abstractions;
 using MyERP.Application.Extensions;
+using MyERP.Domain.RepositoryInterface;
 using MyERP.Domain.Services;
 using MyERP.Infrastructure;
 using MyERP.Infrastructure.Idempotency;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Razor;
+using MyERP.Infrastructure.Repository;
 using MyERP.Infrastructure.Seeding;
 using MyERP.Web.Mappings;
 
@@ -53,6 +55,13 @@ namespace MyERP.Web
                 .Where(type => type.Name.EndsWith("Repository")))
             .AsImplementedInterfaces()
             .WithScopedLifetime());
+
+            // Open generic fallback: features without their own *Repository still get
+            // IGenericRepository<TEntity>. The scan above skips it because the name of
+            // the open generic is "GenericRepository`1", which does not end in "Repository".
+            // Closed registrations from the scan (e.g. IGenericRepository<Category> ->
+            // CategoryRepository) still win over this one.
+            services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
             // Idempotency keys share the request's DbContext (and so its transaction).
             services.AddScoped<IIdempotencyStore, IdempotencyStore>();

@@ -6,6 +6,9 @@
 - No CI, lint, formatter, or test project is configured. Verify changes with `dotnet build MyERP.slnx`; there is no `dotnet test` target. The `MyERP.SmokeTests` section in `docs/CQRS.md` is stale.
 - See `CODE_STRUCTURE.md` for the detailed project and module map.
 
+## Git
+- Never run `git add` or `git commit`. When the work is done, only suggest a commit message and let the user run it.
+
 ## Commands (run from the repo root)
 - Build: `dotnet build MyERP.slnx`
 - Run: `dotnet run --project MyERP.Web` (profile `development`; https://localhost:7025, http://localhost:5164)
@@ -21,7 +24,7 @@
 ## Architecture and conventions
 - CQRS via MediatR: `Commands/<Feature>` + `CommandHandlers/<Feature>CommandHandlers` (one class, multiple `Handle` overloads), `Queries/...` + `QueryHandlers/...`, read models in `ReadModels/`. See `docs/CQRS.md` for the flow.
 - Commands return `Result`/`Result<T>`; queries return read models only. Business rules belong on entities or domain services; handlers orchestrate and call `CommitAsync()` once. Controllers stay thin adapters.
-- Reads use `*QueryRepository` classes projecting `AsNoTracking()` rows directly into read models. Writes use `*Repository`/`IGenericRepository`.
+- Reads use `*QueryRepository` classes projecting `AsNoTracking()` rows directly into read models. Writes use `*Repository`/`IGenericRepository`; handlers stage the aggregate with `AddAsync` / `UpdateAsync` / `DeleteAsync` and call `CommitAsync()` once.
 - DI is convention-based: `*Repository`, `*Service`, `*DomainService`, and `ISeeder` are auto-registered by Scrutor; MediatR handlers by `AddApplicationMessaging()`. Do not add manual registrations for those suffixes.
 - `Program.cs` wires layers through `AddPresentationLayer` (AutoMapper + Identity), `AddInfrastructureLayer` (MVC/Razor, repositories, seeders), and `AddApplicationLayer` (MediatR, application/domain services).
 - EF configurations are `IEntityTypeConfiguration<T>` classes in Infrastructure, auto-discovered by `ApplicationDbContext`. Global conventions map every `decimal` to `(18,2)` and `DateTime` to `datetime2`. Add a `DbSet` + configuration for each new entity, then create a migration.

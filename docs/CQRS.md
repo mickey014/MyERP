@@ -48,7 +48,8 @@ MyERP.Domain/
 1. The controller binds a **request DTO** (`CategoryRequestDto`, Application layer), puts it in a command (`new CreateCategoryCommand(request)`) and calls `sender.Send(...)`.
 2. The command handler asks the **entity** to apply the change (`Category.Create(...)` /
    `category.Update(...)`), asks the **domain service** for cross-entity rules
-   (`EnsureNameIsAvailableAsync`), and calls `CommitAsync()` once.
+   (`EnsureNameIsAvailableAsync`), stages the aggregate with `AddAsync` / `UpdateAsync`,
+   and calls `CommitAsync()` once.
 3. A broken rule is a `DomainException`; the handler turns it into `Result.Failure(exception)`
    (kind `Validation` / `Conflict`). A missing row is `Result.NotFound(...)`.
 4. For reads, the controller maps the read model to a **view model** (`categories.ToIndexViewModel()`) and returns it to the view.
@@ -62,7 +63,9 @@ Queries skip the domain: `ICategoryQueryRepository` projects rows straight into 
 
 * No business rule in a controller or handler: put it on the entity, or in a domain service.
 * Commands return `Result`; queries return read models and never change state.
-* Updating = load the tracked entity, call its method, `CommitAsync()`. EF saves the change in one transaction.
+* Updating = load the tracked entity, call its method, `UpdateAsync(entity)`, `CommitAsync()`.
+  EF saves the change in one transaction. `UpdateAsync` only attaches when the entity is
+  detached, so a tracked load still writes just the changed columns.
 * Entities have private setters for anything that has rules; create them with factory methods (`Category.Create`).
 
 ## Adding a feature

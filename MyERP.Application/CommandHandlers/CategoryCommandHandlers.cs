@@ -48,7 +48,7 @@ public sealed class CategoryCommandHandlers(
         UpdateCategoryCommand command,
         CancellationToken cancellationToken)
     {
-        // Tracked by EF: changes made below are saved by CommitAsync.
+        // Load -> domain method -> UpdateAsync -> CommitAsync, once.
         var category = await categories.GetByIdAsync(command.CategoryId);
         if (category is null)
         {
@@ -64,6 +64,7 @@ public sealed class CategoryCommandHandlers(
                 category.CategoryID,
                 cancellationToken);
 
+            await categories.UpdateAsync(category);
             await categories.CommitAsync();
 
             return Result.Success();
@@ -85,6 +86,7 @@ public sealed class CategoryCommandHandlers(
         }
 
         category.Deactivate();
+        await categories.UpdateAsync(category);
         await categories.CommitAsync();
 
         return Result.Success();
@@ -101,6 +103,7 @@ public sealed class CategoryCommandHandlers(
         }
 
         category.Activate();
+        await categories.UpdateAsync(category);
         await categories.CommitAsync();
 
         return Result.Success();

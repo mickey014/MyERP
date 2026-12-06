@@ -56,7 +56,7 @@ Controller
 - `Services/`: domain services for rules that need multiple entities or a repository, for example `CategoryDomainService`.
 - `Exceptions/`: `DomainException` with an `ErrorKind`.
 - `Enums/`: shared enums such as `ErrorKind`, `SaleStatus`, and `InventoryTransactionType`.
-- `RepositoryInterface/`: write-side contracts such as `IGenericRepository<TEntity>` and `ICategoryRepository`.
+- `RepositoryInterface/`: write-side contracts such as `IGenericRepository<TEntity>` and `ICategoryRepository`. `UpdateAsync` / `DeleteAsync` / `DetachAsync` take the aggregate; handlers call `CommitAsync()` once.
 - `Modules/`: module metadata model.
 
 ## Application project

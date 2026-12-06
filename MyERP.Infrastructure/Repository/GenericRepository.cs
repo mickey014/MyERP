@@ -29,25 +29,18 @@ namespace MyERP.Infrastructure.Repository
             return await applicationDbContext.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(object id)
+        public Task DeleteAsync(TEntity entity)
         {
-            var entity = await FindEntityAsync(id);
+            applicationDbContext.Set<TEntity>().Remove(entity);
 
-            if (entity != null)
-            {
-                applicationDbContext.Set<TEntity>().Remove(entity);
-            }
+            return Task.CompletedTask;
         }
 
-        public async Task DetachAsync(object id)
+        public Task DetachAsync(TEntity entity)
         {
-            var entity = await FindEntityAsync(id);
+            applicationDbContext.Entry(entity).State = EntityState.Detached;
 
-            if (entity != null)
-            {
-                applicationDbContext.Entry(entity).State =
-                    EntityState.Detached;
-            }
+            return Task.CompletedTask;
         }
 
         public async Task<IEnumerable<TEntity>> GetAllAsync()
@@ -63,11 +56,20 @@ namespace MyERP.Infrastructure.Repository
             return await FindEntityAsync(id);
         }
 
-        public async Task UpdateAsync(TEntity entity)
+        /// <summary>
+        /// Stages an existing aggregate for update. An entity loaded with
+        /// <see cref="GetByIdAsync"/> is already tracked, so EF only writes the
+        /// changed columns on <see cref="CommitAsync"/>; a detached entity is
+        /// attached and marked modified. Use <see cref="AddAsync"/> for new entities.
+        /// </summary>
+        public Task UpdateAsync(TEntity entity)
         {
-            applicationDbContext.Set<TEntity>().Update(entity);
+            if (applicationDbContext.Entry(entity).State == EntityState.Detached)
+            {
+                applicationDbContext.Set<TEntity>().Update(entity);
+            }
 
-            await Task.CompletedTask;
+            return Task.CompletedTask;
         }
 
         private async Task<TEntity?> FindEntityAsync(object id)

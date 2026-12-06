@@ -7,7 +7,7 @@ namespace MyERP.Domain.RepositoryInterface
         Task AddAsync(TEntity entity);
         Task UpdateAsync(TEntity entity);
         Task<int> CommitAsync();
-        Task DetachAsync(object id);
-        Task DeleteAsync(object id);
+        Task DetachAsync(TEntity entity);
+        Task DeleteAsync(TEntity entity);
     }
 }

@@ -53,11 +53,12 @@ There is no test project. Verify through `dotnet run --project MyERP.Web` and re
 | class name ends with `DomainService` | Domain | scoped | `AsSelf` |
 | MediatR handlers | Application | transient | `AddApplicationMessaging()` |
 | `IIdempotencyStore` → `IdempotencyStore` | Infrastructure | scoped | manual |
+| `IGenericRepository<>` → `GenericRepository<>` | Infrastructure | scoped | manual (open generic) |
 | `DatabaseSeeder` | Infrastructure | scoped | manual |
 
 Pitfalls:
 
-- `AsImplementedInterfaces` registers **nothing** for a class with zero interfaces. `GenericRepository<TEntity>` works because it implements `IGenericRepository<TEntity>`.
+- `AsImplementedInterfaces` registers **nothing** for a class with zero interfaces, and the `EndsWith("Repository")` filter **skips open generics** because `typeof(GenericRepository<>).Name` is ``GenericRepository`1``. `IGenericRepository<TEntity>` therefore comes from the manual `AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>))` registration; a closed `IGenericRepository<Category>` still resolves to `CategoryRepository` because closed registrations win.
 - `*DomainService` also matches `EndsWith("Service")`, but it lives in the Domain assembly, so the Application scan never sees it. Keep it there.
 - Scanned classes are registered by interface only. If a consumer needs the concrete class too, add `.AsSelf()` (the domain-service scan is the existing example).
 - `services.Scan(...)` is silent when it matches nothing. A typo in a suffix is a runtime error on first request, not a build error.
