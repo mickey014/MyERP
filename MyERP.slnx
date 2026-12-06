@@ -1,6 +1,25 @@
 <Solution>
   <Folder Name="/ai/" />
   <Folder Name="/ai/docs/" />
+  <Folder Name="/ai/skills/" />
+  <Folder Name="/ai/skills/myerp-debug-startup/">
+    <File Path=".opencode/skills/myerp-debug-startup/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-cqrs-di/">
+    <File Path=".opencode/skills/myerp-debug-cqrs-di/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-razor-views/">
+    <File Path=".opencode/skills/myerp-debug-razor-views/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-ef-migrations/">
+    <File Path=".opencode/skills/myerp-debug-ef-migrations/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-seeding/">
+    <File Path=".opencode/skills/myerp-debug-seeding/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-idempotency/">
+    <File Path=".opencode/skills/myerp-debug-idempotency/SKILL.md" />
+  </Folder>
   <Folder Name="/markdown/">
     <File Path="AGENTS.md" />
     <File Path="CODE_STRUCTURE.md" />

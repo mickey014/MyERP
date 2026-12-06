@@ -484,6 +484,7 @@ $RECYCLE.BIN/
 # Removed Data layer
 /MyERP.Data/
 
-# AI agent instructions and generated docs
-/AGENTS.md
-/ai/
+# AI agent instructions and skills are tracked
+# (AGENTS.md, .opencode/skills). Keep generated AI docs untracked below.
+/ai/docs/*
+!/ai/docs/.gitkeep

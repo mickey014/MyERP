@@ -1,0 +1,37 @@
+# AGENTS.md
+
+## Repository
+- .NET 10 MVC app in `MyERP.slnx`: `MyERP.Domain` → `MyERP.Application` → `MyERP.Infrastructure` → `MyERP.Web`.
+- `MyERP.Web` is the only startup/host project. `Scripts/Scripts.csproj` only carries the PowerShell migration scripts into the solution.
+- No CI, lint, formatter, or test project is configured. Verify changes with `dotnet build MyERP.slnx`; there is no `dotnet test` target. The `MyERP.SmokeTests` section in `docs/CQRS.md` is stale.
+- See `CODE_STRUCTURE.md` for the detailed project and module map.
+
+## Commands (run from the repo root)
+- Build: `dotnet build MyERP.slnx`
+- Run: `dotnet run --project MyERP.Web` (profile `development`; https://localhost:7025, http://localhost:5164)
+- Seed: `dotnet run --project MyERP.Web --launch-profile seeder` or `dotnet run --project MyERP.Web -- --seed`
+  - Seeding is allowed only in Development/Staging. Seeder features are enabled/disabled via `SeederFlags` rows.
+- Migrations use `dotnet-ef` 10.0.12 and target Infrastructure with Web as the startup project:
+  - `.\Scripts\Add-Migration.ps1 -Name <Name>` — the parameter is `-Name`; `Scripts/README.md` incorrectly shows `-MigrationName`
+  - `.\Scripts\Update-Database.ps1`
+  - `.\Scripts\List-Migrations.ps1`
+  - `.\Scripts\Remove-Migration.ps1`
+- Connection string: `ConnectionStrings:DefaultConnection` in `MyERP.Web` user secrets. `appsettings.json` is intentionally empty; the app fails at startup until this is configured.
+
+## Architecture and conventions
+- CQRS via MediatR: `Commands/<Feature>` + `CommandHandlers/<Feature>CommandHandlers` (one class, multiple `Handle` overloads), `Queries/...` + `QueryHandlers/...`, read models in `ReadModels/`. See `docs/CQRS.md` for the flow.
+- Commands return `Result`/`Result<T>`; queries return read models only. Business rules belong on entities or domain services; handlers orchestrate and call `CommitAsync()` once. Controllers stay thin adapters.
+- Reads use `*QueryRepository` classes projecting `AsNoTracking()` rows directly into read models. Writes use `*Repository`/`IGenericRepository`.
+- DI is convention-based: `*Repository`, `*Service`, `*DomainService`, and `ISeeder` are auto-registered by Scrutor; MediatR handlers by `AddApplicationMessaging()`. Do not add manual registrations for those suffixes.
+- `Program.cs` wires layers through `AddPresentationLayer` (AutoMapper + Identity), `AddInfrastructureLayer` (MVC/Razor, repositories, seeders), and `AddApplicationLayer` (MediatR, application/domain services).
+- EF configurations are `IEntityTypeConfiguration<T>` classes in Infrastructure, auto-discovered by `ApplicationDbContext`. Global conventions map every `decimal` to `(18,2)` and `DateTime` to `datetime2`. Add a `DbSet` + configuration for each new entity, then create a migration.
+- MediatR is pinned to 12.5.0 (last Apache-2.0 release); do not upgrade to 13+ without a licensing review.
+- Idempotent create pattern (see `POS/Categories`): the command implements `IIdempotentCommand`; the form posts a hidden `IdempotencyKey` and uses `data-submit-once`. The key commits with the business data and is not consumed when the command fails.
+
+## Web modules
+- POS/CRM code lives under `MyERP.Web/Modules/<Module>/Controllers` and uses absolute attribute routes (for example `/POS/Categories`, `/CRM/Leads`); MVC Areas are not used.
+- Views resolve from `Modules/<Module>/Views/{Controller}/{Action}.cshtml` and `Modules/<Module>/Views/Shared`. The module is inferred from the `...Modules.<Module>...` namespace or `[Module("Name")]`. Each module's `_ViewStart.cshtml` selects its layout. Do not put module views in the root `Views/` folder.
+- Sidebar configuration: `MyERP.Infrastructure/Configurations/POSNavigation.cs` and `CRMNavigation.cs`. Module cards: `ModuleRegistry.cs`. Sidebar view components: `MyERP.Web/ViewComponents`.
+
+## Debugging skills
+- Project-local OpenCode skills live in `.opencode/skills/`. Load the matching one before debugging: `myerp-debug-startup` (connection string, ports, `--seed` guard), `myerp-debug-cqrs-di` (handler resolution, Scrutor conventions, `Result` mapping), `myerp-debug-razor-views` (module view location, layouts, imports), `myerp-debug-ef-migrations` (schema drift, `dotnet ef`), `myerp-debug-seeding` (`SeederFlags`, `--seed`), `myerp-debug-idempotency` (`IdempotencyBehavior`, key reuse).
