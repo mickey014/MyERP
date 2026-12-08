@@ -1,7 +1,8 @@
-# MyERP Smoke Tests — Phase 1 to Phase 4
+# MyERP Smoke Tests — Phase 1 to Phase 5
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
-database seeding, and the Phase 4 POS catalog/stock features.
+database seeding, the Phase 4 POS catalog/stock features, and the Phase 5
+Terminal/sales/payments/returns flow.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -17,9 +18,9 @@ not every edge case.
 | Phase 2 | POS and CRM module shells, dashboards, placeholder routes, sidebars |
 | Phase 3 | EF Core migrations, lookup seed data, seeder flags, idempotent seeding |
 | Phase 4 | Categories, Products, Inventory, POS Dashboard |
+| Phase 5 | Terminal checkout, Sales, Payments, Returns |
 
-The Terminal, Sales, Payments, Returns, and CRM feature pages are still
-placeholders and are checked only for HTTP 200.
+CRM feature pages are still placeholders and are checked only for HTTP 200.
 
 ---
 
@@ -66,8 +67,9 @@ Stop the web app, or use a second terminal:
 dotnet run --project MyERP.Web -- --seed
 ```
 
-Expected: Categories, Products, and Inventory seeders run. On a fresh database,
-the Inventory seeder creates one zero-stock row per product.
+Expected: Categories, Products, Inventory, and PosDemo seeders run. On a fresh
+database, the Inventory seeder creates one zero-stock row per product, and the
+PosDemo seeder adds two demo customers plus one demo sale (`INV-DEMO-0001`).
 
 ---
 
@@ -88,9 +90,9 @@ If the HTTP-to-HTTPS redirect gives you trouble:
 The script:
 
 - builds the solution unless `-SkipBuild` is supplied;
-- checks all Phase 1–4 GET routes;
-- checks the product create/edit forms and the stock adjust form (the edit and
-  adjust ids are discovered from the list pages);
+- checks all Phase 1–5 GET routes;
+- checks the product create/edit forms, the stock adjust form, and a sale
+  details page (ids are discovered from the list pages);
 - verifies page markers on the implemented pages;
 - prints PASS/FAIL per route and exits non-zero on failure.
 
@@ -118,7 +120,7 @@ Writes are not automated. Continue with the manual sections below.
 |---|---|---|---|---|
 | P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
 | P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
-| P2-03 | POS placeholders | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 and shows its placeholder page | ✓ |
+| P2-03 | POS pages | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 (implemented in Phase 5 — see section 9) | ✓ |
 | P2-04 | CRM placeholders | Open `/CRM/Customers`, `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
 | P2-05 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
 | P2-06 | Module cards | Click POS and CRM on `/Modules` | Correct module dashboard opens | ✓ |
@@ -130,9 +132,9 @@ Writes are not automated. Continue with the manual sections below.
 | ID | Test | Steps | Expected | Result |
 |---|---|---|---|---|
 | P3-01 | Migrations applied | Run `.\Scripts\List-Migrations.ps1` | Existing migrations are listed; database is up to date | ✓ |
-| P3-02 | Seed succeeds | Run `dotnet run --project MyERP.Web -- --seed` | Console reports Categories, Products, Inventory; exit code 0 | ✓ |
-| P3-03 | Seed is repeatable | Run the seed command twice | Second run adds 0 categories, 0 products, 0 inventory rows | ✓ |
-| P3-04 | Seeder flags exist | Run the SQL in section 10 | `Categories`, `Products`, `Inventory` rows exist and are enabled | ✓ |
+| P3-02 | Seed succeeds | Run `dotnet run --project MyERP.Web -- --seed` | Console reports Categories, Products, Inventory, PosDemo; exit code 0 | ✓ |
+| P3-03 | Seed is repeatable | Run the seed command twice | Second run adds 0 categories, 0 products, 0 inventory rows, and 0 demo customers/sales | ✓ |
+| P3-04 | Seeder flags exist | Run the SQL in section 11 | `Categories`, `Products`, `Inventory`, `PosDemo` rows exist and are enabled | ✓ |
 | P3-05 | Lookup data | Query PaymentMethods, LeadStatuses, OpportunityStages, LeadSources, ActivityTypes | Lookup rows are present | ✓ |
 | P3-06 | No pending model changes | Run `dotnet ef migrations has-pending-model-changes --project MyERP.Infrastructure --startup-project MyERP.Web` | Reports no changes | ✓ |
 | P3-07 | Seeding guard | Run with `ASPNETCORE_ENVIRONMENT=Production` and `--seed`, commands: `dotnet run --project MyERP.Web --launch-profile production-seeder` | Seeding is refused and exit code is non-zero | ✓ |
@@ -182,7 +184,7 @@ Writes are not automated. Continue with the manual sections below.
 | I-06 | Set exact count | Adjust: `Set`, quantity `25` | On-hand becomes exactly 25 | ✓ |
 | I-07 | Adjustment idempotency | On Adjust, submit twice with the same hidden key | Stock changes once; one transaction row | ✓ |
 | I-08 | Backfill | Run `--seed` on a database with products that have no stock rows | Inventory seeder adds zero-stock rows | ✓ |
-| I-09 | Ledger matches balance | Run the inventory-transaction SQL in section 10 | Sum of transaction quantities for the product matches its on-hand count since the last reset | ✓ |
+| I-09 | Ledger matches balance | Run the inventory-transaction SQL in section 11 | Sum of transaction quantities for the product matches its on-hand count since the last reset | ✓ |
 | I-10 | Inactive product | Deactivate a product | It disappears from `/POS/Inventory`; history is kept | ✓ |
 
 ### 8.4 POS Dashboard
@@ -197,19 +199,75 @@ Writes are not automated. Continue with the manual sections below.
 
 ---
 
-## 9. Regression checks
+## 9. Phase 5 — Terminal, Sales, Payments, Returns
+
+The demo seeder gives you a working sale to click through: customers
+`CUST-DEMO-001`/`CUST-DEMO-002` and invoice `INV-DEMO-0001` (₱190.00).
+
+### 9.1 Terminal
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| T-01 | Terminal renders | Open `/POS/Terminal` | Product grid with stock counts, category pills, cart, payment panel | ☐ |
+| T-02 | Add to cart | Click a product card | Line appears; subtotal and total update | ☐ |
+| T-03 | Stock cap | Click a product more times than it has on hand | Quantity stops at on-hand; the card shows `Out of stock` | ☐ |
+| T-04 | Search and filter | Type a name/SKU/barcode; click a category pill | Grid filters to matching products | ☐ |
+| T-05 | Discount and tax | Enter a discount and a tax amount | Total = subtotal − discount + tax | ☐ |
+| T-06 | Payment gate | Add a payment smaller than the total | `Complete Sale` stays disabled and balance shows | ☐ |
+| T-07 | Checkout | Pay the total, then `Complete Sale` | Receipt modal: invoice number, lines, totals, tendered, change | ☐ |
+| T-08 | New sale | Click `New Sale` on the receipt | Cart, payments, customer and discount clear; grid stock refreshes | ☐ |
+| T-09 | Checkout double-submit | Replay Checkout with the same idempotency key (double-click, or retry after a lost response) | Only one sale exists; the original receipt is returned | ☐ |
+| T-10 | Quick-add customer | `New` in the cart, enter a name, `Add Customer` | Customer is added to the dropdown and selected; only one row is created | ☐ |
+
+### 9.2 Sales
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| S-01 | List sales | Open `/POS/Sales` | Demo sale shows with invoice, date, customer, total, status | ☐ |
+| S-02 | Search | Search by invoice number, then by customer name | Matching rows show; `Clear` resets | ☐ |
+| S-03 | Date range | Set `From`/`To` around today | Only sales in range show | ☐ |
+| S-04 | Details | Open a sale | Lines, totals, and payments match the receipt | ☐ |
+| S-05 | Void | `Void Sale` on a completed sale | Status becomes `Voided`; stock is restored; a ledger row is written | ☐ |
+| S-06 | Void twice | Void the same sale again | Refused with a friendly message, not a 500 | ☐ |
+| S-07 | Voided excluded from returns | Look up the voided invoice on `/POS/Returns` | `No sale found with invoice number "..."` | ☐ |
+
+### 9.3 Payments
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| Y-01 | List payments | Open `/POS/Payments` | Rows show date, invoice, method, reference, amount | ☐ |
+| Y-02 | Search | Search by invoice or reference number | Matching rows show | ☐ |
+| Y-03 | Date range | Set `From`/`To` around today | Only payments in range show | ☐ |
+| Y-04 | Invoice link | Click an invoice number | The matching sale details page opens | ☐ |
+
+### 9.4 Returns
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| N-01 | Lookup | On `/POS/Returns`, enter `INV-DEMO-0001` | Redirects to the return form for that sale | ☐ |
+| N-02 | Unknown invoice | Enter a made-up invoice number | `No sale found with invoice number "..."`; no 500 | ☐ |
+| N-03 | Return quantities | Enter a quantity above `Returnable` | Validation blocks the submit; nothing is written | ☐ |
+| N-04 | Process return | Return 1 unit with a reason | Success with the refund amount; stock increases; ledger `Return` row; `Recent Returns` lists it | ☐ |
+| N-05 | Return cap after return | Reopen the same sale's return form | `Already Returned` reflects the first return; `Returnable` is reduced | ☐ |
+| N-06 | Return idempotency | Submit the same return twice (same hidden key) | One return row and one refund | ☐ |
+| N-07 | Voided sale | Look up a voided invoice | Not found (voided sales cannot be returned) | ☐ |
+
+---
+
+## 10. Regression checks
 
 | ID | Test | Expected | Result |
 |---|---|---|---|
 | R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
 | R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
-| R-03 | No placeholder text on implemented pages | Products and Inventory no longer show “will be built” placeholder copy | ✓ |
+| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, and Returns no longer show “will be built” placeholder copy | ✓ |
 | R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
+| R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ☐ |
 
 ---
 
-## 10. Optional SQL checks
+## 11. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -221,7 +279,20 @@ FROM SeederFlags
 ORDER BY Feature;
 ```
 
-Expected: `Categories`, `Products`, `Inventory` (and any later features).
+Expected: `Categories`, `Products`, `Inventory`, `PosDemo` (and any later features).
+
+### Demo data
+
+```sql
+SELECT s.InvoiceNumber, s.Status, s.TotalAmount,
+       pm.Name AS Method, p.Amount
+FROM Sales AS s
+JOIN Payments AS p ON p.SaleID = s.SaleID
+JOIN PaymentMethods AS pm ON pm.PaymentMethodID = p.PaymentMethodID
+WHERE s.InvoiceNumber = 'INV-DEMO-0001';
+```
+
+Expected: `Completed`, `190.00`, method `Cash`, amount `200.00`.
 
 ### Products and stock rows
 
@@ -265,7 +336,7 @@ Expected: each count is greater than zero.
 
 ---
 
-## 11. Results summary
+## 12. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -276,6 +347,10 @@ Expected: each count is greater than zero.
 | Phase 4 — Products |Yes  |  |  |
 | Phase 4 — Inventory |Yes  |  |  |
 | Phase 4 — Dashboard |Yes|  |D-05 - Voided sales   |
+| Phase 5 — Terminal | |  |  |
+| Phase 5 — Sales | |  |  |
+| Phase 5 — Payments | |  |  |
+| Phase 5 — Returns | |  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -284,7 +359,7 @@ Build/commit: ____________________
 
 ---
 
-## 12. Troubleshooting
+## 13. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -300,11 +375,13 @@ Build/commit: ____________________
 
 ---
 
-## 13. Notes
+## 14. Notes
 
 - There is no automated test project in this solution. `Scripts/Smoke-Test.ps1`
   covers read-only route checks; this document covers write paths.
-- The POS Terminal, Sales, Payments, and Returns pages are still placeholders.
-  Dashboard sales tiles will stay at zero until the Terminal is implemented.
-- Inventory adjustments and product creation are idempotent: the same hidden
-  key cannot apply the same write twice.
+- The Terminal, Sales, Payments, and Returns pages are implemented in Phase 5.
+  Only the CRM feature pages remain placeholders.
+- Inventory adjustments, product creation, checkout, return processing, and
+  quick-add customer are idempotent: the same hidden key cannot apply the same
+  write twice.
+- A voided sale cannot be returned; the Returns lookup excludes it.

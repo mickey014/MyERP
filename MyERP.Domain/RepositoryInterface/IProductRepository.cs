@@ -21,5 +21,13 @@ namespace MyERP.Domain.RepositoryInterface
             string barcode,
             int? excludeProductId = null,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Tracked products (with their Inventory row) for the given ids, used
+        /// by the Terminal so it can check stock and read the stored price.
+        /// </summary>
+        Task<IReadOnlyList<Product>> GetByIdsWithInventoryAsync(
+            IEnumerable<int> productIds,
+            CancellationToken cancellationToken = default);
     }
 }

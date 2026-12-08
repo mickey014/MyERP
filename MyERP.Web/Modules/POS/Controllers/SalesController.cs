@@ -1,22 +1,61 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using MyERP.Web.Modules.Module.ViewModels;
+﻿using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using MyERP.Application.Commands.Sales;
+using MyERP.Application.Queries.Sales;
+using MyERP.Domain.Enums;
+using MyERP.Web.Extensions;
+using MyERP.Web.Modules.POS.ViewModels.Sales;
 
 namespace MyERP.Web.Modules.POS.Controllers
 {
+    /// <summary>Thin HTTP adapter for sales history and the void action.</summary>
     [Route("/POS/Sales")]
-    public class SalesController : Controller
+    public class SalesController(ISender sender) : Controller
     {
         [HttpGet("")]
-        public IActionResult Index()
+        public async Task<IActionResult> Index(
+            string? search,
+            DateTime? fromDate,
+            DateTime? toDate,
+            CancellationToken cancellationToken)
         {
-            var model = new ModulePlaceholderViewModel
-            {
-                PageTitle = "Sales",
-                Icon = "fa-solid fa-receipt",
-                Message = "Sales history, invoice lookup, and order details will be built once the Sales and SaleItems tables are in place."
-            };
+            var sales = await sender.Send(
+                new GetSalesQuery(search, fromDate, toDate),
+                cancellationToken);
 
-            return View(model);
+            return View(sales.ToIndexViewModel(search, fromDate, toDate));
+        }
+
+        [HttpGet("Details/{id:long}")]
+        public async Task<IActionResult> Details(long id, CancellationToken cancellationToken)
+        {
+            var sale = await sender.Send(
+                new GetSaleDetailQuery(id),
+                cancellationToken);
+
+            if (sale is null)
+            {
+                return NotFound();
+            }
+
+            return View(sale.ToDetailsViewModel());
+        }
+
+        [HttpPost("Void/{id:long}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Void(long id, CancellationToken cancellationToken)
+        {
+            var result = await sender.Send(
+                new VoidSaleCommand(id),
+                cancellationToken);
+
+            if (result.Kind == ErrorKind.NotFound)
+            {
+                return NotFound();
+            }
+
+            this.SetFlashMessage(result, "Sale voided and its stock restored.");
+            return RedirectToAction(nameof(Details), new { id });
         }
     }
 }

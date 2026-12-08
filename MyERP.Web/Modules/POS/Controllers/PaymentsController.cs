@@ -1,22 +1,26 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using MyERP.Web.Modules.Module.ViewModels;
+﻿using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using MyERP.Application.Queries.Payments;
+using MyERP.Web.Modules.POS.ViewModels.Payments;
 
 namespace MyERP.Web.Modules.POS.Controllers
 {
+    /// <summary>Thin HTTP adapter for the payment history.</summary>
     [Route("/POS/Payments")]
-    public class PaymentsController : Controller
+    public class PaymentsController(ISender sender) : Controller
     {
         [HttpGet("")]
-        public IActionResult Index()
+        public async Task<IActionResult> Index(
+            string? search,
+            DateTime? fromDate,
+            DateTime? toDate,
+            CancellationToken cancellationToken)
         {
-            var model = new ModulePlaceholderViewModel
-            {
-                PageTitle = "Payments",
-                Icon = "fa-solid fa-credit-card",
-                Message = "Payment records across cash, GCash, and card — tied to each sale — will be built with the Payments table."
-            };
+            var payments = await sender.Send(
+                new GetPaymentsQuery(search, fromDate, toDate),
+                cancellationToken);
 
-            return View(model);
+            return View(payments.ToIndexViewModel(search, fromDate, toDate));
         }
     }
 }

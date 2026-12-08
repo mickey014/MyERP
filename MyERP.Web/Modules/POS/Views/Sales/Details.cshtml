@@ -1,0 +1,99 @@
+@model MyERP.Web.Modules.POS.ViewModels.Sales.SaleDetailsViewModel
+@{
+    ViewData["Title"] = "Sale " + Model.InvoiceNumber;
+}
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.InvoiceNumber</h1>
+        <p>@Model.SaleDate.ToString("MMMM d, yyyy h:mm tt") &middot; @(Model.CustomerName ?? "Walk-in customer")</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        @if (Model.IsVoided)
+        {
+            <span class="status-pill status-pill--inactive">Voided</span>
+        }
+        else
+        {
+            <span class="status-pill status-pill--active">@Model.Status</span>
+            <form method="post"
+                  asp-controller="Sales"
+                  asp-action="Void"
+                  asp-route-id="@Model.SaleID"
+                  class="d-inline"
+                  data-confirm-message="This restores the stock it took out. It can't be undone."
+                  data-confirm-text="Void Sale">
+                <button type="submit" class="btn btn-soft">
+                    <i class="fa-solid fa-ban"></i> Void Sale
+                </button>
+            </form>
+            <a asp-controller="Returns" asp-action="Process" asp-route-saleId="@Model.SaleID" class="btn btn-soft">
+                <i class="fa-solid fa-rotate-left"></i> Process Return
+            </a>
+        }
+    </div>
+</div>
+
+<div class="data-table-card mb-3">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Unit Price</th>
+                <th class="text-end">Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td class="text-end">@item.Quantity.ToString("N0")</td>
+                    <td class="text-end">&#8369;@item.UnitPrice.ToString("N2")</td>
+                    <td class="text-end">&#8369;@item.LineTotal.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="form-card" style="max-width:none;">
+            <h2 class="h6 mb-3">Totals</h2>
+            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Subtotal</span><span>&#8369;@Model.SubTotal.ToString("N2")</span></div>
+            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Discount</span><span>-&#8369;@Model.DiscountAmount.ToString("N2")</span></div>
+            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Tax</span><span>&#8369;@Model.TaxAmount.ToString("N2")</span></div>
+            <div class="d-flex justify-content-between fw-bold pt-2 border-top"><span>Total</span><span>&#8369;@Model.TotalAmount.ToString("N2")</span></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-card" style="max-width:none;">
+            <h2 class="h6 mb-3">Payments</h2>
+            @if (!Model.Payments.Any())
+            {
+                <p class="text-muted mb-0">No payments recorded.</p>
+            }
+            else
+            {
+                @foreach (var p in Model.Payments)
+                {
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>@p.MethodName @(string.IsNullOrEmpty(p.ReferenceNumber) ? "" : $"({p.ReferenceNumber})")</span>
+                        <span>&#8369;@p.Amount.ToString("N2")</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

@@ -1,7 +1,59 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.POS.ViewModels.Returns.ReturnsIndexViewModel
 @{
-    ViewData["Title"] = Model.PageTitle;
+    ViewData["Title"] = "Returns";
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header">
+    <h1>Returns</h1>
+    <p>Look up a sale by invoice number to process a return.</p>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<form asp-controller="Returns" asp-action="Lookup" method="post" class="form-card mb-4">
+    <label class="form-label">Invoice number</label>
+    <div class="d-flex gap-2">
+        <input type="text" name="invoiceNumber" class="form-control" placeholder="e.g. INV-20261005-A3F9C2" autofocus />
+        <button type="submit" class="module-card__btn">
+            <i class="fa-solid fa-magnifying-glass"></i> Find Sale
+        </button>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.NotFoundMessage))
+    {
+        <p class="text-danger mt-2 mb-0">@Model.NotFoundMessage</p>
+    }
+</form>
+
+<h2 class="h6 mb-3">Recent Returns</h2>
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Date</th>
+                <th class="text-end">Refunded</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.RecentReturns.Any())
+            {
+                <tr><td colspan="3" class="text-center text-muted py-4">No returns processed yet.</td></tr>
+            }
+            @foreach (var r in Model.RecentReturns)
+            {
+                <tr>
+                    <td class="fw-semibold">@r.InvoiceNumber</td>
+                    <td class="text-muted">@r.ReturnDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td class="text-end">&#8369;@r.TotalRefundAmount.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

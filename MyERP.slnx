@@ -20,10 +20,16 @@
   <Folder Name="/ai/skills/myerp-debug-idempotency/">
     <File Path=".opencode/skills/myerp-debug-idempotency/SKILL.md" />
   </Folder>
+  <Folder Name="/ai/skills/myerp-port-scaffold-feature/">
+    <File Path=".opencode/skills/myerp-port-scaffold-feature/SKILL.md" />
+  </Folder>
   <Folder Name="/markdown/">
     <File Path="AGENTS.md" />
     <File Path="CODE_STRUCTURE.md" />
+    <File Path="docs/AGENTS-detail.md" />
     <File Path="docs/CQRS.md" />
+    <File Path="docs/RUNNING.md" />
+    <File Path="docs/SMOKE-TESTS.md" />
     <File Path="Scripts/README.md" />
     <File Path="MyERP.Web/wwwroot/lib/jquery-validation/LICENSE.md" />
   </Folder>

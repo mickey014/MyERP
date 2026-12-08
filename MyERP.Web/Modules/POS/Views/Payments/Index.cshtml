@@ -1,7 +1,54 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.POS.ViewModels.Payments.PaymentIndexViewModel
 @{
-    ViewData["Title"] = Model.PageTitle;
+    ViewData["Title"] = "Payments";
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header">
+    <h1>Payments</h1>
+    <p>Every payment recorded against a sale, across all methods.</p>
+</div>
+
+<form method="get" asp-controller="Payments" asp-action="Index" class="table-toolbar">
+    <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Invoice # or reference #" />
+    <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.FromDate.HasValue || Model.ToDate.HasValue)
+    {
+        <a asp-controller="Payments" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Invoice #</th>
+                <th>Method</th>
+                <th>Reference #</th>
+                <th class="text-end">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">No payments match — try a different search or date range.</td></tr>
+            }
+            @foreach (var p in Model.Items)
+            {
+                <tr>
+                    <td class="text-muted">@p.PaidAt.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>
+                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@p.SaleID" class="fw-semibold">@p.InvoiceNumber</a>
+                    </td>
+                    <td>@p.MethodName</td>
+                    <td class="text-muted">@(p.ReferenceNumber ?? "—")</td>
+                    <td class="text-end">&#8369;@p.Amount.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -37,6 +37,10 @@ namespace MyERP.Web
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
 
+            // JSON endpoints (the Terminal's checkout and quick-add) send the
+            // antiforgery token in a header instead of a form field.
+            services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+
             return services;
         }
 

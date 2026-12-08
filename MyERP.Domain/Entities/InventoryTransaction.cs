@@ -50,6 +50,69 @@ namespace MyERP.Domain.Entities
             return transaction;
         }
 
+        /// <summary>Stock leaving the shelf because it was sold at the Terminal.</summary>
+        public static InventoryTransaction CreateSale(
+            int productId,
+            int quantity,
+            string? referenceNumber,
+            string? createdBy = null)
+        {
+            var transaction = new InventoryTransaction
+            {
+                ProductID = productId,
+                Quantity = -Math.Abs(quantity),
+                ReferenceNumber = referenceNumber,
+                Remarks = "Sold at POS Terminal",
+                TransactionDate = DateTime.UtcNow,
+                CreatedBy = createdBy
+            };
+
+            transaction.SaleType();
+            return transaction;
+        }
+
+        /// <summary>Stock coming back because a customer returned it.</summary>
+        public static InventoryTransaction CreateReturn(
+            int productId,
+            int quantity,
+            string? referenceNumber,
+            string? createdBy = null)
+        {
+            var transaction = new InventoryTransaction
+            {
+                ProductID = productId,
+                Quantity = Math.Abs(quantity),
+                ReferenceNumber = referenceNumber,
+                Remarks = "Customer return",
+                TransactionDate = DateTime.UtcNow,
+                CreatedBy = createdBy
+            };
+
+            transaction.ReturnType();
+            return transaction;
+        }
+
+        /// <summary>Stock restored because a completed sale was voided.</summary>
+        public static InventoryTransaction CreateVoidRestore(
+            int productId,
+            int quantity,
+            string? referenceNumber,
+            string? createdBy = null)
+        {
+            var transaction = new InventoryTransaction
+            {
+                ProductID = productId,
+                Quantity = Math.Abs(quantity),
+                ReferenceNumber = referenceNumber,
+                Remarks = "Sale voided — stock restored",
+                TransactionDate = DateTime.UtcNow,
+                CreatedBy = createdBy
+            };
+
+            transaction.AdjustmentType();
+            return transaction;
+        }
+
         public void PurchaseType()
         {
             TransactionType = InventoryTransactionType.Purchase;

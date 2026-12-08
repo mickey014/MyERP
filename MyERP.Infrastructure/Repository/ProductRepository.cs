@@ -55,5 +55,24 @@ namespace MyERP.Infrastructure.Repository
 
             return await query.AnyAsync(cancellationToken);
         }
+
+        public async Task<IReadOnlyList<Product>> GetByIdsWithInventoryAsync(
+            IEnumerable<int> productIds,
+            CancellationToken cancellationToken = default)
+        {
+            var ids = productIds.Distinct().ToList();
+
+            if (ids.Count == 0)
+            {
+                return [];
+            }
+
+            // Tracked on purpose: the Terminal updates the inventory row as part
+            // of the checkout commit.
+            return await applicationDbContext.Products
+                .Include(product => product.Inventory)
+                .Where(product => ids.Contains(product.ProductID))
+                .ToListAsync(cancellationToken);
+        }
     }
 }

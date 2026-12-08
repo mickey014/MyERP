@@ -15,6 +15,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             // Section 40: index InvoiceNumber.
             builder.HasIndex(s => s.InvoiceNumber).IsUnique();
 
+            // The Terminal reads a sale back by the key its checkout sent.
+            builder.HasIndex(s => s.IdempotencyKey);
+
             builder.HasOne(s => s.Customer)
                 .WithMany(c => c.Sales)
                 .HasForeignKey(s => s.CustomerID)

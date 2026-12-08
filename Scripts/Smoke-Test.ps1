@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Read-only smoke check for MyERP Phase 1-4 routes.
+    Read-only smoke check for MyERP Phase 1-5 routes.
 
 .DESCRIPTION
     Builds the solution (unless -SkipBuild is set), then checks that the
@@ -49,10 +49,10 @@ $checks = @(
     @{ Name = "POS categories";           Path = "/POS/Categories";   Contains = "Add Category" },
     @{ Name = "POS products";             Path = "/POS/Products";     Contains = "Add Product" },
     @{ Name = "POS inventory";            Path = "/POS/Inventory";    Contains = "Current stock on hand" },
-    @{ Name = "POS terminal placeholder"; Path = "/POS/Terminal";     Contains = $null },
-    @{ Name = "POS sales placeholder";    Path = "/POS/Sales";        Contains = $null },
-    @{ Name = "POS payments placeholder"; Path = "/POS/Payments";     Contains = $null },
-    @{ Name = "POS returns placeholder";  Path = "/POS/Returns";      Contains = $null },
+    @{ Name = "POS terminal";              Path = "/POS/Terminal";     Contains = "Current Sale" },
+    @{ Name = "POS sales";                 Path = "/POS/Sales";        Contains = "Every transaction rung up at the Terminal." },
+    @{ Name = "POS payments";              Path = "/POS/Payments";     Contains = "Every payment recorded against a sale, across all methods." },
+    @{ Name = "POS returns";               Path = "/POS/Returns";      Contains = "Look up a sale by invoice number to process a return." },
     @{ Name = "CRM customers placeholder"; Path = "/CRM/Customers";   Contains = $null },
     @{ Name = "CRM leads placeholder";    Path = "/CRM/Leads";        Contains = $null },
     @{ Name = "CRM opportunities placeholder"; Path = "/CRM/Opportunities"; Contains = $null },
@@ -127,6 +127,14 @@ if ($productsPage) {
 }
 
 $null = Test-Route -Name "POS product create form" -Path "/POS/Products/Create" -Contains "Create product"
+
+$salesPage = Test-Route -Name "POS sales list (for details link)" -Path "/POS/Sales" -Contains "Every transaction rung up at the Terminal."
+if ($salesPage) {
+    $saleMatch = [regex]::Match($salesPage.Content, '/POS/Sales/Details/(\d+)')
+    if ($saleMatch.Success) {
+        $null = Test-Route -Name "POS sale details" -Path "/POS/Sales/Details/$($saleMatch.Groups[1].Value)" -Contains "Totals"
+    }
+}
 
 $inventoryPage = Test-Route -Name "POS inventory list (for adjust link)" -Path "/POS/Inventory" -Contains "Current stock on hand"
 if ($inventoryPage) {

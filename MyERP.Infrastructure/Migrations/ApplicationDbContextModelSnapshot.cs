@@ -338,6 +338,9 @@ namespace MyERP.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -359,6 +362,8 @@ namespace MyERP.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("Email");
+
+                    b.HasIndex("IdempotencyKey");
 
                     b.HasIndex("Phone");
 
@@ -1038,6 +1043,9 @@ namespace MyERP.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("InvoiceNumber")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1066,6 +1074,8 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasKey("SaleID");
 
                     b.HasIndex("CustomerID");
+
+                    b.HasIndex("IdempotencyKey");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -1131,6 +1141,9 @@ namespace MyERP.Infrastructure.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<Guid?>("IdempotencyKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -1146,6 +1159,8 @@ namespace MyERP.Infrastructure.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("SaleReturnID");
+
+                    b.HasIndex("IdempotencyKey");
 
                     b.HasIndex("SaleID");
 

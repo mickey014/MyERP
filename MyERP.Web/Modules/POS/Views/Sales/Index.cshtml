@@ -1,7 +1,76 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.POS.ViewModels.Sales.SaleIndexViewModel
 @{
-    ViewData["Title"] = Model.PageTitle;
+    ViewData["Title"] = "Sales";
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header">
+    <h1>Sales</h1>
+    <p>Every transaction rung up at the Terminal.</p>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<form method="get" asp-controller="Sales" asp-action="Index" class="table-toolbar">
+    <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Invoice # or customer name" />
+    <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.FromDate.HasValue || Model.ToDate.HasValue)
+    {
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th class="text-end">Total</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No sales match — try a different search or date range.</td></tr>
+            }
+            @foreach (var s in Model.Items)
+            {
+                <tr>
+                    <td class="fw-semibold">@s.InvoiceNumber</td>
+                    <td class="text-muted">@s.SaleDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>@(s.CustomerName ?? "Walk-in")</td>
+                    <td class="text-end">&#8369;@s.TotalAmount.ToString("N2")</td>
+                    <td>
+                        @if (s.Status == "Voided")
+                        {
+                            <span class="status-pill status-pill--inactive">Voided</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-pill--active">@s.Status</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@s.SaleID" class="icon-btn" title="View details">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

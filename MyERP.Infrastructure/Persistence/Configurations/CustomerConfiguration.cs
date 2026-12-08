@@ -21,6 +21,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             builder.HasIndex(c => c.CustomerCode).IsUnique();
             builder.HasIndex(c => c.Email);
             builder.HasIndex(c => c.Phone);
+
+            // The Terminal reads a quick-added customer back by this key.
+            builder.HasIndex(c => c.IdempotencyKey);
         }
     }
 }
