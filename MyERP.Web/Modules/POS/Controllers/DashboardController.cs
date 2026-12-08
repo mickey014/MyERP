@@ -1,28 +1,22 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using MyERP.Web.Modules.Module.ViewModels;
+﻿using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using MyERP.Application.Queries.Dashboard;
+using MyERP.Web.Modules.POS.ViewModels.Dashboard;
 
 namespace MyERP.Web.Modules.POS.Controllers
 {
+    /// <summary>POS module entry point at /POS, backed by real data.</summary>
     [Route("/POS")]
-    public class DashboardController : Controller
+    public class DashboardController(ISender sender) : Controller
     {
         [HttpGet("")]
-        public IActionResult Index()
+        public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var model = new ModuleDashboardPageViewModel
-            {
-                PageTitle = "POS Dashboard",
-                PageSubtitle = "Today's activity across the register.",
-                Stats = new List<DashboardStatViewModel>
-            {
-                new() { Label = "Today's Sales", Value = "\u20b1125,450.00", Icon = "fa-solid fa-sack-dollar" },
-                new() { Label = "Today's Transactions", Value = "245", Icon = "fa-solid fa-receipt" },
-                new() { Label = "Total Products", Value = "1,245", Icon = "fa-solid fa-box" },
-                new() { Label = "Low Stock", Value = "18", Icon = "fa-solid fa-triangle-exclamation" }
-            }
-            };
+            var dashboard = await sender.Send(
+                new GetPosDashboardQuery(),
+                cancellationToken);
 
-            return View(model);
+            return View(dashboard.ToViewModel());
         }
     }
 }

@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.POS.ViewModels.Products.ProductFormViewModel
+
+@{
+    ViewData["Title"] = "Add Product";
+    ViewData["Description"] = "Create a new product in the catalog.";
+}
+
+<div class="module-page-header">
+    <h1>Add Product</h1>
+    <p>New products start with zero stock — adjust it from the Inventory page once saved.</p>
+</div>
+
+<partial name="_ProductForm" model="Model" />

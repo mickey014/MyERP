@@ -12,6 +12,8 @@
 ## Commands (run from the repo root)
 - Build: `dotnet build MyERP.slnx`
 - Run: `dotnet run --project MyERP.Web` (profile `development`; https://localhost:7025, http://localhost:5164)
+- Smoke test (read-only routes; app must be running): `.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164 -SkipBuild`
+  - Manual Phase 1–4 checklist, including write paths and SQL checks: `docs/SMOKE-TESTS.md`
 - Seed: `dotnet run --project MyERP.Web --launch-profile seeder` or `dotnet run --project MyERP.Web -- --seed`
   - Seeding is allowed only in Development/Staging. Seeder features are enabled/disabled via `SeederFlags` rows.
 - Migrations use `dotnet-ef` 10.0.12 and target Infrastructure with Web as the startup project:
@@ -38,3 +40,4 @@
 
 ## Debugging skills
 - Project-local OpenCode skills live in `.opencode/skills/`. Load the matching one before debugging: `myerp-debug-startup` (connection string, ports, `--seed` guard), `myerp-debug-cqrs-di` (handler resolution, Scrutor conventions, `Result` mapping), `myerp-debug-razor-views` (module view location, layouts, imports), `myerp-debug-ef-migrations` (schema drift, `dotnet ef`), `myerp-debug-seeding` (`SeederFlags`, `--seed`), `myerp-debug-idempotency` (`IdempotencyBehavior`, key reuse).
+- Porting a feature from the BusinessERP tutorial scaffold: load `myerp-port-scaffold-feature` (layer-by-layer mapping, view/DI pitfalls, smoke verification).

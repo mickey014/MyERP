@@ -1,0 +1,310 @@
+# MyERP Smoke Tests — Phase 1 to Phase 4
+
+Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
+database seeding, and the Phase 4 POS catalog/stock features.
+
+Use this document after pulling the latest changes or before handing the app to
+someone else. It is intentionally a smoke test: it proves the main paths work,
+not every edge case.
+
+---
+
+## 1. Scope
+
+| Phase | What is covered |
+|---|---|
+| Phase 1 | Solution build, startup, layout, `/Modules` launcher |
+| Phase 2 | POS and CRM module shells, dashboards, placeholder routes, sidebars |
+| Phase 3 | EF Core migrations, lookup seed data, seeder flags, idempotent seeding |
+| Phase 4 | Categories, Products, Inventory, POS Dashboard |
+
+The Terminal, Sales, Payments, Returns, and CRM feature pages are still
+placeholders and are checked only for HTTP 200.
+
+---
+
+## 2. Prerequisites
+
+- .NET 10 SDK
+- SQL Server reachable from the configured connection string
+- `ConnectionStrings:DefaultConnection` in `MyERP.Web` user secrets
+- PowerShell 5.1 or later (the smoke script uses `Invoke-WebRequest`)
+- `dotnet-ef` 10.0.12 if you want to check migrations
+
+Check the connection string without printing its value:
+
+```powershell
+dotnet user-secrets list --project .\MyERP.Web\MyERP.Web.csproj
+```
+
+Expected: a `ConnectionStrings:DefaultConnection` entry exists.
+
+---
+
+## 3. Start the application
+
+From the repository root:
+
+```powershell
+dotnet build MyERP.slnx
+dotnet run --project MyERP.Web
+```
+
+Expected URLs:
+
+- `https://localhost:7025`
+- `http://localhost:5164`
+
+Leave this terminal running. Use a second terminal for the smoke script and
+manual checks.
+
+### Seed the database (first run or after a new seeder)
+
+Stop the web app, or use a second terminal:
+
+```powershell
+dotnet run --project MyERP.Web -- --seed
+```
+
+Expected: Categories, Products, and Inventory seeders run. On a fresh database,
+the Inventory seeder creates one zero-stock row per product.
+
+---
+
+## 4. Automated route check
+
+With the app running:
+
+```powershell
+.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164
+```
+
+If the HTTP-to-HTTPS redirect gives you trouble:
+
+```powershell
+.\Scripts\Smoke-Test.ps1 -BaseUrl https://localhost:7025 -SkipBuild
+```
+
+The script:
+
+- builds the solution unless `-SkipBuild` is supplied;
+- checks all Phase 1–4 GET routes;
+- checks the product create/edit forms and the stock adjust form (the edit and
+  adjust ids are discovered from the list pages);
+- verifies page markers on the implemented pages;
+- prints PASS/FAIL per route and exits non-zero on failure.
+
+Writes are not automated. Continue with the manual sections below.
+
+---
+
+## 5. Phase 1 — Foundation
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| P1-01 | Solution builds | Run `dotnet build MyERP.slnx` | Build succeeds with 0 errors | ✓ |
+| P1-02 | App starts | Run `dotnet run --project MyERP.Web` | Console shows the app listening on 7025/5164 | ✓ |
+| P1-03 | Home redirects | Open `/` | Redirects to `/Modules` | ✓ |
+| P1-04 | Modules launcher | Open `/Modules` | Welcome heading, POS and CRM module cards | ✓ |
+| P1-05 | Layout/assets | Inspect any page | Bootstrap, Font Awesome, site CSS, navbar, footer, toast container load | ✓ |
+| P1-06 | Missing connection string | Temporarily remove the secret, start the app, restore it afterwards | Startup fails with a clear `DefaultConnection` message, not a silent blank page | ✓ |
+| P1-07 | Unknown route | Open `/does-not-exist` | 404 response, not a 500 | ✓ |
+
+---
+
+## 6. Phase 2 — Module shells
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
+| P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
+| P2-03 | POS placeholders | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 and shows its placeholder page | ✓ |
+| P2-04 | CRM placeholders | Open `/CRM/Customers`, `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
+| P2-05 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
+| P2-06 | Module cards | Click POS and CRM on `/Modules` | Correct module dashboard opens | ✓ |
+
+---
+
+## 7. Phase 3 — Database and seeding
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| P3-01 | Migrations applied | Run `.\Scripts\List-Migrations.ps1` | Existing migrations are listed; database is up to date | ✓ |
+| P3-02 | Seed succeeds | Run `dotnet run --project MyERP.Web -- --seed` | Console reports Categories, Products, Inventory; exit code 0 | ✓ |
+| P3-03 | Seed is repeatable | Run the seed command twice | Second run adds 0 categories, 0 products, 0 inventory rows | ✓ |
+| P3-04 | Seeder flags exist | Run the SQL in section 10 | `Categories`, `Products`, `Inventory` rows exist and are enabled | ✓ |
+| P3-05 | Lookup data | Query PaymentMethods, LeadStatuses, OpportunityStages, LeadSources, ActivityTypes | Lookup rows are present | ✓ |
+| P3-06 | No pending model changes | Run `dotnet ef migrations has-pending-model-changes --project MyERP.Infrastructure --startup-project MyERP.Web` | Reports no changes | ✓ |
+| P3-07 | Seeding guard | Run with `ASPNETCORE_ENVIRONMENT=Production` and `--seed`, commands: `dotnet run --project MyERP.Web --launch-profile production-seeder` | Seeding is refused and exit code is non-zero | ✓ |
+| P3-08 | Unique constraints | Create a duplicate category name and duplicate product SKU | Friendly validation message, not a 500 | ✓ |
+
+---
+
+## 8. Phase 4 — POS catalog and stock
+
+### 8.1 Categories (regression)
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| C-01 | List categories | Open `/POS/Categories` | Seeded categories and product counts show | ✓ |
+| C-02 | Create category | Add a category with a new name | Success message; row appears | ✓ |
+| C-03 | Duplicate name | Create the same name again | Message `A category named "..." already exists.`; no 500 |✓ |
+| C-04 | Create idempotency | On Create, double-click Submit (or submit twice with the same hidden key) | Only one category is created | ✓ |
+| C-05 | Edit category | Edit the name/description | Changes save; list updates | ✓ |
+| C-06 | Deactivate / activate | Deactivate then activate a category | Status pill changes; no row is deleted | ✓ |
+
+### 8.2 Products
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| P-01 | List products | Open `/POS/Products` | Seeded products show with category, price, stock, status | ✓ |
+| P-02 | Search | Search by name, SKU, and barcode | Matching rows show; clear link resets | ✓ |
+| P-03 | Category filter | Choose a category in the dropdown | Only that category's products show | ✓ |
+| P-04 | Create product | Add a product with a unique SKU, a category, prices, reorder level | Success message; product appears | ✓ |
+| P-05 | Companion stock row | Open `/POS/Inventory` after creating the product | The product appears with `0` on hand | ✓ |
+| P-06 | Duplicate SKU | Create another product with the same SKU | Message `Another product already uses the SKU "..."`; no 500 | ✓ |
+| P-07 | Duplicate barcode | Create another product with the same non-empty barcode | Message `Another product already uses the barcode "..."`; no 500 | ✓ |
+| P-08 | Category required | Submit Create without choosing a category | Client/server validation message; form stays open | ✓ |
+| P-09 | No categories | Use a fresh database with no categories, then open `/POS/Products/Create` | Redirects to `/POS/Categories/Create` with `Add a category first — every product needs one.` | ✓ |
+| P-10 | Edit product | Change name, prices, reorder level, category | Changes save; list updates | ✓ |
+| P-11 | Deactivate / activate | Deactivate then activate a product | Status changes; product is not hard-deleted | ✓ |
+| P-12 | Low-stock badge | Set a product's stock at or below its reorder level | `Low` badge appears on Products and Inventory | ✓ |
+
+### 8.3 Inventory
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| I-01 | List stock | Open `/POS/Inventory` | Active products show with on-hand, reserved, reorder level, updated time | ✓ |
+| I-02 | Search | Search by product name or SKU | Matching rows show; clear link resets | ✓ |
+| I-03 | Add stock | Adjust a product: `Add`, quantity `10` | On-hand increases by 10; success message | ✓ |
+| I-04 | Remove stock | Adjust the same product: `Remove`, quantity `3` | On-hand decreases by 3 | ✓ |
+| I-05 | Over-remove | Try to remove more than the current on-hand | Message `Cannot remove N unit(s); only M on hand.`; stock unchanged | ✓ |
+| I-06 | Set exact count | Adjust: `Set`, quantity `25` | On-hand becomes exactly 25 | ✓ |
+| I-07 | Adjustment idempotency | On Adjust, submit twice with the same hidden key | Stock changes once; one transaction row | ✓ |
+| I-08 | Backfill | Run `--seed` on a database with products that have no stock rows | Inventory seeder adds zero-stock rows | ✓ |
+| I-09 | Ledger matches balance | Run the inventory-transaction SQL in section 10 | Sum of transaction quantities for the product matches its on-hand count since the last reset | ✓ |
+| I-10 | Inactive product | Deactivate a product | It disappears from `/POS/Inventory`; history is kept | ✓ |
+
+### 8.4 POS Dashboard
+
+| ID | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| D-01 | Real dashboard | Open `/POS` | Tiles come from the database; no hardcoded numbers | ✓ |
+| D-02 | Product count | Add or deactivate a product, then reload `/POS` | `Total Products` changes | ✓ |
+| D-03 | Low stock | Lower stock to the reorder level, then reload `/POS` | `Low Stock` increases | ✓ |
+| D-04 | Sales tiles | Fresh database with no sales | `Today's Sales` is ₱0.00 and transactions are 0 | ✓ |
+| D-05 | Voided sales | Insert a test sale with status `Voided` (optional) | It is excluded from today's sales and transaction count | ☐ |
+
+---
+
+## 9. Regression checks
+
+| ID | Test | Expected | Result |
+|---|---|---|---|
+| R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
+| R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
+| R-03 | No placeholder text on implemented pages | Products and Inventory no longer show “will be built” placeholder copy | ✓ |
+| R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
+| R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
+
+---
+
+## 10. Optional SQL checks
+
+Run these against the MyERP database.
+
+### Seeder flags
+
+```sql
+SELECT Feature, IsEnabled, LastRunAtUtc
+FROM SeederFlags
+ORDER BY Feature;
+```
+
+Expected: `Categories`, `Products`, `Inventory` (and any later features).
+
+### Products and stock rows
+
+```sql
+SELECT p.SKU, p.Name, i.QuantityOnHand, p.ReorderLevel
+FROM Products AS p
+LEFT JOIN Inventory AS i ON i.ProductID = p.ProductID
+ORDER BY p.SKU;
+```
+
+Expected: every product has an inventory row after seeding.
+
+### Recent stock movements
+
+```sql
+SELECT TOP (20)
+    t.InventoryTransactionID,
+    p.SKU,
+    t.TransactionType,
+    t.Quantity,
+    t.Remarks,
+    t.TransactionDate
+FROM InventoryTransactions AS t
+JOIN Products AS p ON p.ProductID = t.ProductID
+ORDER BY t.TransactionDate DESC;
+```
+
+Expected: every Add/Remove/Set produces one row with the signed delta.
+
+### Lookup seed data
+
+```sql
+SELECT COUNT(*) AS PaymentMethods FROM PaymentMethods;
+SELECT COUNT(*) AS LeadStatuses FROM LeadStatuses;
+SELECT COUNT(*) AS OpportunityStages FROM OpportunityStages;
+SELECT COUNT(*) AS LeadSources FROM LeadSources;
+SELECT COUNT(*) AS ActivityTypes FROM ActivityTypes;
+```
+
+Expected: each count is greater than zero.
+
+---
+
+## 11. Results summary
+
+| Phase | Passed | Failed | Notes |
+|---|---:|---:|---|
+| Phase 1 — Foundation |Yes|  |  |
+| Phase 2 — Module shells |Yes |  |  |
+| Phase 3 — Database/seeding |Yes |  |  |
+| Phase 4 — Categories |Yes|  |  |
+| Phase 4 — Products |Yes  |  |  |
+| Phase 4 — Inventory |Yes  |  |  |
+| Phase 4 — Dashboard |Yes|  |D-05 - Voided sales   |
+| Regression |Yes|  |  |
+
+Tester: ____________________  
+Date: ____________________  
+Build/commit: ____________________
+
+---
+
+## 12. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| App fails at startup with a `DefaultConnection` error | User secret missing | Set `ConnectionStrings:DefaultConnection` in `MyERP.Web` user secrets |
+| `Invoke-WebRequest` fails on the HTTPS redirect | Local development certificate is not trusted | Use the `http://localhost:5164` URL, or run the script with `-BaseUrl https://localhost:7025` (PowerShell 6+ skips the certificate check) |
+| Smoke script reports 404 for a module page | App is not running, or the route is wrong | Start the app and confirm the URL in the browser first |
+| `Invalid object name` / `Invalid column name` | Migrations are behind the model | Run `.\Scripts\Update-Database.ps1` |
+| `Pending model changes` warning | A model change has no migration | Run `.\Scripts\Add-Migration.ps1 -Name DescriptiveName`, review it, then update the database |
+| Seeder adds no rows | The matching `SeederFlags` row is disabled | Enable the flag or delete the row so the next run recreates it enabled |
+| Duplicate category/product appears after seeding | Seeders were changed in a non-idempotent way | Keep the existence checks; rerun `--seed` and compare counts |
+| Inventory page is empty | No active products, or all stock rows are missing | Add a product or run `--seed` to backfill inventory rows |
+| Remove adjustment says stock cannot go below zero | Expected business rule | Reduce the quantity or use `Set` to the correct count |
+
+---
+
+## 13. Notes
+
+- There is no automated test project in this solution. `Scripts/Smoke-Test.ps1`
+  covers read-only route checks; this document covers write paths.
+- The POS Terminal, Sales, Payments, and Returns pages are still placeholders.
+  Dashboard sales tiles will stay at zero until the Terminal is implemented.
+- Inventory adjustments and product creation are idempotent: the same hidden
+  key cannot apply the same write twice.

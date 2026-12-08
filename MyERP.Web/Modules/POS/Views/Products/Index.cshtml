@@ -1,7 +1,164 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.POS.ViewModels.Products.ProductIndexViewModel
+
 @{
     ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.PageTitle</h1>
+        <p>@Model.PageDescription</p>
+    </div>
+
+    <a asp-controller="Products" asp-action="Create" class="module-card__btn">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add Product
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <p class="text-muted mb-1">Products Shown</p>
+            <h3>@Model.TotalProducts</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="stat-card">
+            <p class="text-muted mb-1">Active</p>
+            <h3>@Model.ActiveProducts</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="stat-card">
+            <p class="text-muted mb-1">Low Stock</p>
+            <h3>@Model.LowStockProducts</h3>
+        </div>
+    </div>
+</div>
+
+<form method="get" asp-controller="Products" asp-action="Index" class="table-toolbar">
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Search name, SKU, or barcode" />
+
+    <select name="categoryId" class="form-select" onchange="this.form.submit()">
+        <option value="">All categories</option>
+        @foreach (var option in Model.CategoryOptions.Where(o => !string.IsNullOrEmpty(o.Value)))
+        {
+            <option value="@option.Value" selected="@(option.Value == Model.CategoryID?.ToString())">@option.Text</option>
+        }
+    </select>
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.CategoryID.HasValue)
+    {
+        <a asp-controller="Products" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th class="text-end">Price</th>
+                <th class="text-end">Stock</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        No products match — try a different search, or add one.
+                    </td>
+                </tr>
+            }
+            @foreach (var product in Model.Items)
+            {
+                var deactivateMessage = $"\"{product.Name}\" will be hidden from the Terminal and new sales, but its history is kept.";
+                <tr>
+                    <td class="text-muted">@product.SKU</td>
+                    <td class="fw-semibold">@product.Name</td>
+                    <td class="text-muted">@(product.CategoryName ?? "—")</td>
+                    <td class="text-end">&#8369;@product.SellingPrice.ToString("N2")</td>
+                    <td class="text-end">
+                        @product.QuantityOnHand
+                        @if (product.IsLowStock)
+                        {
+                            <span class="status-pill status-pill--warning ms-1">Low</span>
+                        }
+                    </td>
+                    <td>
+                        @if (product.IsActive)
+                        {
+                            <span class="status-pill status-pill--active">Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-pill--inactive">Inactive</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-controller="Products"
+                           asp-action="Edit"
+                           asp-route-id="@product.ProductID"
+                           class="icon-btn"
+                           title="Edit">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+
+                        @if (product.IsActive)
+                        {
+                            <form method="post"
+                                  asp-controller="Products"
+                                  asp-action="Deactivate"
+                                  asp-route-id="@product.ProductID"
+                                  class="d-inline"
+                                  data-confirm-message="@deactivateMessage"
+                                  data-confirm-text="Deactivate">
+                                <button type="submit" class="icon-btn icon-btn--danger" title="Deactivate">
+                                    <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form method="post"
+                                  asp-controller="Products"
+                                  asp-action="Activate"
+                                  asp-route-id="@product.ProductID"
+                                  class="d-inline">
+                                <button type="submit" class="icon-btn" title="Activate">
+                                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

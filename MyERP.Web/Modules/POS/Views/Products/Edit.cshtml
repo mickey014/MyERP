@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.POS.ViewModels.Products.ProductFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Product";
+    ViewData["Description"] = "Change the catalog details of this product.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Product</h1>
+    <p>Stock levels are managed separately, from the Inventory page.</p>
+</div>
+
+<partial name="_ProductForm" model="Model" />

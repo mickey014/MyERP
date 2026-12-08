@@ -122,12 +122,18 @@ Not built yet: deleting old rows. `IdempotencyRecords.CreatedAtUtc` is indexed f
 
 ## Smoke tests
 
-`MyERP.SmokeTests` is a console app with no test-framework package:
+There is no automated test project in this solution, so verification is a build plus a manual smoke run.
 
-    dotnet run --project MyERP.SmokeTests
+- `docs/SMOKE-TESTS.md` — Phase 1–4 manual checklist (routes, writes, seeding, regression) with SQL checks.
+- `Scripts/Smoke-Test.ps1` — read-only route checker. Run the app first, then:
 
-It builds the app with the real MediatR pipeline, handlers, domain service and controller, and replaces only the
-database with an in-memory fake that has all-or-nothing commits, the idempotency primary key, unique category names,
-and switches for "fail the next commit" and "make two requests commit at the same instant".
-Exit code 0 = all passed. Output is split into GOOD PATH (must work) and BAD PATH (must be refused or survived).
-Add a test by adding a `[Smoke(SmokeKind.Good|Bad, "title")]` method to a class that derives from `SmokeSuite`.
+```powershell
+.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164
+```
+
+It builds `MyERP.slnx`, requests every Phase 1–4 GET route, checks HTTP 200 and a page marker, prints PASS/FAIL,
+and exits non-zero on failure. Write flows (create/edit/activate/adjust) stay manual because they need antiforgery
+tokens and form input; those steps are in `docs/SMOKE-TESTS.md`.
+
+A build alone is not enough: also run `--seed` and `dotnet ef migrations has-pending-model-changes` to catch
+seeder and schema drift.

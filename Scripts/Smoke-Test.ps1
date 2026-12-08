@@ -1,0 +1,147 @@
+#requires -Version 5.1
+<#
+.SYNOPSIS
+    Read-only smoke check for MyERP Phase 1-4 routes.
+
+.DESCRIPTION
+    Builds the solution (unless -SkipBuild is set), then checks that the
+    important GET routes respond with HTTP 200 and the expected page marker.
+
+    The app must already be running. Start it in another terminal:
+        dotnet run --project MyERP.Web
+
+.EXAMPLE
+    .\Scripts\Smoke-Test.ps1
+
+.EXAMPLE
+    .\Scripts\Smoke-Test.ps1 -BaseUrl https://localhost:7025 -SkipBuild
+
+.NOTES
+    Writes (create/edit/deactivate/adjust) are covered manually in
+    docs/SMOKE-TESTS.md because they need antiforgery tokens and form input.
+#>
+[CmdletBinding()]
+param(
+    [string]$BaseUrl = "http://localhost:5164",
+    [switch]$SkipBuild
+)
+
+$ErrorActionPreference = "Stop"
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$solution = Join-Path $repoRoot "MyERP.slnx"
+
+if (-not $SkipBuild) {
+    Write-Host "==> Building $solution" -ForegroundColor Cyan
+
+    & dotnet build $solution
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "BUILD FAILED - smoke test stopped." -ForegroundColor Red
+        exit 1
+    }
+}
+
+$checks = @(
+    @{ Name = "Home -> Modules";          Path = "/";                 Contains = "Select a module to continue." },
+    @{ Name = "Modules launcher";         Path = "/Modules";          Contains = "Select a module to continue." },
+    @{ Name = "POS dashboard";            Path = "/POS";              Contains = "POS Dashboard" },
+    @{ Name = "CRM dashboard";            Path = "/CRM";              Contains = "CRM Dashboard" },
+    @{ Name = "POS categories";           Path = "/POS/Categories";   Contains = "Add Category" },
+    @{ Name = "POS products";             Path = "/POS/Products";     Contains = "Add Product" },
+    @{ Name = "POS inventory";            Path = "/POS/Inventory";    Contains = "Current stock on hand" },
+    @{ Name = "POS terminal placeholder"; Path = "/POS/Terminal";     Contains = $null },
+    @{ Name = "POS sales placeholder";    Path = "/POS/Sales";        Contains = $null },
+    @{ Name = "POS payments placeholder"; Path = "/POS/Payments";     Contains = $null },
+    @{ Name = "POS returns placeholder";  Path = "/POS/Returns";      Contains = $null },
+    @{ Name = "CRM customers placeholder"; Path = "/CRM/Customers";   Contains = $null },
+    @{ Name = "CRM leads placeholder";    Path = "/CRM/Leads";        Contains = $null },
+    @{ Name = "CRM opportunities placeholder"; Path = "/CRM/Opportunities"; Contains = $null },
+    @{ Name = "CRM activities placeholder"; Path = "/CRM/Activities"; Contains = $null },
+    @{ Name = "CRM follow-ups placeholder"; Path = "/CRM/FollowUps";  Contains = $null }
+)
+
+$failures = 0
+$passed = 0
+
+function Test-Route([string]$Name, [string]$Path, [string]$Contains) {
+    $url = "$BaseUrl$Path"
+
+    try {
+        $request = @{
+            Uri                = $url
+            UseBasicParsing    = $true
+            MaximumRedirection = 5
+            TimeoutSec         = 30
+        }
+
+        # PowerShell 6+ can ignore the local ASP.NET development certificate.
+        if ($PSVersionTable.PSVersion.Major -ge 6) {
+            $request.SkipCertificateCheck = $true
+        }
+
+        $response = Invoke-WebRequest @request
+        $ok = $response.StatusCode -eq 200
+
+        if ($ok -and $Contains) {
+            $ok = $response.Content -match [regex]::Escape($Contains)
+        }
+
+        if ($ok) {
+            $script:passed++
+            Write-Host ("PASS  {0,-38} {1}" -f $Name, $Path) -ForegroundColor Green
+        }
+        else {
+            $script:failures++
+            $reason = if ($response.StatusCode -ne 200) {
+                "HTTP $($response.StatusCode)"
+            } else {
+                "page marker not found: $Contains"
+            }
+            Write-Host ("FAIL  {0,-38} {1} - {2}" -f $Name, $Path, $reason) -ForegroundColor Red
+        }
+
+        return $response
+    }
+    catch {
+        $script:failures++
+        Write-Host ("FAIL  {0,-38} {1} - {2}" -f $Name, $Path, $_.Exception.Message) -ForegroundColor Red
+        return $null
+    }
+}
+
+Write-Host "==> Checking $BaseUrl" -ForegroundColor Cyan
+Write-Host ""
+
+foreach ($check in $checks) {
+    $null = Test-Route -Name $check.Name -Path $check.Path -Contains $check.Contains
+}
+
+# --- Form pages, discovered from the list pages (ids are database-dependent) ---
+
+$productsPage = Test-Route -Name "POS products list (for edit link)" -Path "/POS/Products" -Contains "Add Product"
+if ($productsPage) {
+    $editMatch = [regex]::Match($productsPage.Content, '/POS/Products/Edit/(\d+)')
+    if ($editMatch.Success) {
+        $null = Test-Route -Name "POS product edit form" -Path "/POS/Products/Edit/$($editMatch.Groups[1].Value)" -Contains "Save changes"
+    }
+}
+
+$null = Test-Route -Name "POS product create form" -Path "/POS/Products/Create" -Contains "Create product"
+
+$inventoryPage = Test-Route -Name "POS inventory list (for adjust link)" -Path "/POS/Inventory" -Contains "Current stock on hand"
+if ($inventoryPage) {
+    $adjustMatch = [regex]::Match($inventoryPage.Content, '/POS/Inventory/Adjust/(\d+)')
+    if ($adjustMatch.Success) {
+        $null = Test-Route -Name "POS stock adjust form" -Path "/POS/Inventory/Adjust/$($adjustMatch.Groups[1].Value)" -Contains "Apply adjustment"
+    }
+}
+
+Write-Host ""
+Write-Host ("Result: {0} passed, {1} failed." -f $passed, $failures) -ForegroundColor Cyan
+Write-Host "Manual write tests: docs/SMOKE-TESTS.md" -ForegroundColor DarkGray
+
+if ($failures -gt 0) {
+    exit 1
+}
+
+exit 0

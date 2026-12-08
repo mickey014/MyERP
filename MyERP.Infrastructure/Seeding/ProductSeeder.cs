@@ -54,21 +54,19 @@ public sealed class ProductSeeder(ILogger<ProductSeeder> logger) : ISeeder
                 continue;
             }
 
-            var now = DateTime.UtcNow;
+            var newProduct = Product.Create(
+                product.Sku,
+                null,
+                product.Name,
+                categoryId,
+                null,
+                product.CostPrice,
+                product.SellingPrice,
+                product.ReorderLevel);
 
-            db.Products.Add(new Product
-            {
-                SKU = product.Sku,
-                Name = product.Name,
-                CategoryID = categoryId,
-                CostPrice = product.CostPrice,
-                SellingPrice = product.SellingPrice,
-                ReorderLevel = product.ReorderLevel,
-                IsActive = true,
-                CreatedAt = now,
-                UpdatedAt = now
-            });
+            newProduct.Inventory = Inventory.CreateFor(newProduct);
 
+            db.Products.Add(newProduct);
             added++;
         }
 

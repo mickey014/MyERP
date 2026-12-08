@@ -1,7 +1,107 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.POS.ViewModels.Inventory.InventoryIndexViewModel
+
 @{
     ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header">
+    <h1>@Model.PageTitle</h1>
+    <p>@Model.PageDescription</p>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="stat-card">
+            <p class="text-muted mb-1">Active Products</p>
+            <h3>@Model.TotalProducts</h3>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="stat-card">
+            <p class="text-muted mb-1">Low Stock</p>
+            <h3>@Model.LowStockProducts</h3>
+        </div>
+    </div>
+</div>
+
+<form method="get" asp-controller="Inventory" asp-action="Index" class="table-toolbar">
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Search name or SKU" />
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search))
+    {
+        <a asp-controller="Inventory" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th class="text-end">On Hand</th>
+                <th class="text-end">Reserved</th>
+                <th class="text-end">Reorder At</th>
+                <th>Updated</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        No products to show yet — add one from the Products page.
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td class="text-muted">@item.SKU</td>
+                    <td class="fw-semibold">@item.Name</td>
+                    <td class="text-muted">@(item.CategoryName ?? "—")</td>
+                    <td class="text-end">
+                        @item.QuantityOnHand
+                        @if (item.IsLowStock)
+                        {
+                            <span class="status-pill status-pill--warning ms-1">Low</span>
+                        }
+                    </td>
+                    <td class="text-end">@item.ReservedQuantity</td>
+                    <td class="text-end text-muted">@item.ReorderLevel</td>
+                    <td class="text-muted">@(item.UpdatedAt?.ToString("MMM d, h:mm tt") ?? "—")</td>
+                    <td class="text-end">
+                        <a asp-controller="Inventory"
+                           asp-action="Adjust"
+                           asp-route-productId="@item.ProductID"
+                           class="icon-btn"
+                           title="Adjust stock">
+                            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

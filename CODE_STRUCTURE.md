@@ -139,7 +139,7 @@ Each module has its own `_ViewStart.cshtml`: POS uses `_POSLayout.cshtml`, CRM u
 - `IdempotencyStore` uses the same scoped `ApplicationDbContext`, so the key record is saved by the same commit as the business change.
 - A failed command detaches the staged key so the caller can retry with the same key.
 - `IdempotencyRecords` has primary key `(IdempotencyKey, Scope)`.
-- The current example is category creation; its form posts a hidden `IdempotencyKey` and uses `data-submit-once`.
+- The current examples are category and product creation and stock adjustment; each form posts a hidden `IdempotencyKey` and uses `data-submit-once`.
 
 ## Seeding
 
@@ -147,7 +147,7 @@ Each module has its own `_ViewStart.cshtml`: POS uses `_POSLayout.cshtml`, CRM u
 - `DatabaseSeeder` orders `ISeeder` implementations by `Order`.
 - Each seeder has a feature name; `SeederFlags` rows enable or disable it.
 - Missing flags are created enabled on the first seed run.
-- Current features: categories and products.
+- Current features: categories, products, and inventory (backfills a stock row for products that lack one).
 
 ## Database workflow
 

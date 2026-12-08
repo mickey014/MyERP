@@ -30,6 +30,26 @@ namespace MyERP.Domain.Entities
 
         public string? CreatedBy { get; set; }
 
+        /// <summary>Creates a signed adjustment entry for a stock movement.</summary>
+        public static InventoryTransaction CreateAdjustment(
+            int productId,
+            int quantity,
+            string? remarks,
+            string? createdBy = null)
+        {
+            var transaction = new InventoryTransaction
+            {
+                ProductID = productId,
+                Quantity = quantity,
+                Remarks = remarks,
+                TransactionDate = DateTime.UtcNow,
+                CreatedBy = createdBy
+            };
+
+            transaction.AdjustmentType();
+            return transaction;
+        }
+
         public void PurchaseType()
         {
             TransactionType = InventoryTransactionType.Purchase;
