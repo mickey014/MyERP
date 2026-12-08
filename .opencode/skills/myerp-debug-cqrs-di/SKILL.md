@@ -95,3 +95,5 @@ Pitfalls:
 - Don't add manual registrations for `*Repository`, `*Service`, `*DomainService`, `ISeeder`, or MediatR handlers.
 - Don't put business rules in handlers or controllers — entities (`Category.Create`, `category.Update`) and `*DomainService` own them.
 - Don't split one feature across several handler classes to "organise" it.
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.

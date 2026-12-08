@@ -76,3 +76,5 @@ Reproduce a double submit: open `/POS/Categories/Create`, submit, then resend th
 - Don't assume `Result<T>` commands are covered; they are not, and nothing warns you.
 - Don't store the key in session, TempData, or a `Guid.NewGuid()` inside the POST action.
 - Don't delete `IdempotencyRecords` rows that are still inside a user's editing window; without them a retry duplicates the write.
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.

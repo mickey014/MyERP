@@ -80,3 +80,5 @@ A correct 200 means a `.cshtml` was found; check the HTML for the layout markers
 - Don't move module views to the root `Views/` folder.
 - Don't introduce Areas — the expander and routes assume none.
 - Don't duplicate the layout path in every view; `_ViewStart.cshtml` owns it.
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.

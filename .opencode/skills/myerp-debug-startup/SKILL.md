@@ -82,3 +82,5 @@ Until an `Error` action is added, reproduce the failure with `ASPNETCORE_ENVIRON
 - Don't add `Database.Migrate()` to `Program.cs` to fix "table not found" — schema is applied with `.\Scripts\Update-Database.ps1` (see `myerp-debug-ef-migrations`).
 - Don't remove the `?? throw` guard; a missing secret should fail loudly.
 - Don't assume `appsettings.json` holds secrets — it is intentionally empty.
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.

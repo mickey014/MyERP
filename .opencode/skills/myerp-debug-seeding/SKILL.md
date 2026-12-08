@@ -70,3 +70,5 @@ Headers are not involved; the seeder writes directly through `ApplicationDbConte
 - Don't rely on `--seed` to create tables — it runs after migrations and assumes the schema exists.
 - Don't make seeders non-idempotent; `ISeeder` requires them to be safe to run repeatedly.
 - Don't reorder `Order` values casually: `ProductSeeder` needs `CategorySeeder` first.
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.

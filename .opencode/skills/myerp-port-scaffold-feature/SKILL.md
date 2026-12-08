@@ -178,3 +178,5 @@ Then start the app (`dotnet run --project MyERP.Web`, ports 7025/5164) and:
 | adding a manual DI registration | duplicate/odd resolution | rely on Scrutor naming conventions |
 | new entity without `DbSet`/configuration | `Invalid object name` | add both, then migrate |
 | non-idempotent seeder | duplicate rows on second `--seed` | existence check per row |
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.

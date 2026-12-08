@@ -76,3 +76,5 @@ Exit code 0 / "No changes" means the snapshot matches the model.
 - Don't hand-edit `ApplicationDbContextModelSnapshot.cs` or a generated `*.Designer.cs`.
 - Don't run `Update-Database` against a shared or production database.
 - Don't delete migrations that have already been applied somewhere.
+
+Repo-wide conventions (project map, DI/EF wiring, commands): `docs/AGENTS-detail.md`.
