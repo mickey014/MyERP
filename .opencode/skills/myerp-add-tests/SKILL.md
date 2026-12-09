@@ -1,0 +1,137 @@
+---
+name: MyERP Add Tests
+description: Use when a MyERP feature is finished or being changed and needs test coverage — deciding what belongs in unit vs integration vs Selenium tests, writing the tests, and running the suites.
+---
+
+# Adding tests to MyERP
+
+Every finished feature ships with tests. This skill says which suite owns which
+behaviour and how to write the tests without fighting the harness.
+
+Full guide: `docs/TESTING.md`. Run order and commands are at the bottom.
+
+## 0. Pick the right suite
+
+| The change is… | Test it in | Why |
+|---|---|---|
+| entity rule, `*DomainService`, `Result`, idempotency behavior | `MyERP.UnitTests` | no database or HTTP needed |
+| command/query handler | `MyERP.UnitTests/Handlers` | mock the repositories |
+| route, model binding, antiforgery, EF mapping, seeder, full HTTP flow | `MyERP.IntegrationTests` | real pipeline on EF InMemory |
+| a user clicking through a page | `MyERP.SeleniumTests` | real browser against a running app |
+
+If a change spans layers, add one test per layer — do not try to cover an entity
+rule only through Selenium.
+
+## 1. Unit tests (`tests/MyERP.UnitTests`)
+
+- Mirror the source folder: `Domain/`, `Services/`, `Handlers/`, `Behaviors/`,
+  `Modules/`, `Common/`.
+- Name the class `<SystemUnderTest>Tests`; name methods as sentences
+  (`Duplicate_Name_Is_Rejected`, `Voided_Sale_Cannot_Be_Returned`).
+- Use plain `Assert`; use `NSubstitute` for interfaces. Do not add
+  FluentAssertions (v8 licensing).
+- Build entities through their factories. Use `TestHelpers.With<T>` only when a
+  test needs a specific private id.
+- Handlers: assert the result kind and that the repository got the expected
+  call, then `CommitAsync` once.
+- MediatR 12.5.0: handler delegates take a `CancellationToken`, so use
+  `_ => ...` in test lambdas.
+
+Template:
+
+```csharp
+public class WidgetTests
+{
+    [Fact]
+    public void Negative_Count_Is_Rejected()
+    {
+        var result = Assert.Throws<DomainException>(() => Widget.Create(-1));
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+    }
+}
+```
+
+## 2. Integration tests (`tests/MyERP.IntegrationTests`)
+
+Derive from `IntegrationTestBase`; each test gets a clean InMemory database that
+is reseeded from `DatabaseSeeder`.
+
+Rules that matter:
+
+- **InMemory, not SQLite.** Read repositories `SumAsync` over `decimal`, which
+  SQLite cannot translate.
+- **Do not test duplicate keys through the database.** InMemory ignores unique
+  indexes; duplicates are rejected by domain services before saving, so assert
+  the form error (`"already exists"`, `"already uses the SKU"`) instead.
+- Forms: `var token = await GetAntiforgeryTokenAsync(path);` then
+  `PostFormAsync(path, token, ("Field", "value"), ...)`.
+- JSON: `PostJsonAsync(path, body, token)` sends `X-CSRF-TOKEN`.
+- Clear tracking before DB assertions: `Db.ChangeTracker.Clear();`.
+- Resolve seeded ids with a query, never hardcode.
+- `AllowAutoRedirect = false`: assert `HttpStatusCode.Redirect` and the
+  `Location` header, or follow with a separate `GetHtmlAsync`.
+
+Phase folders map to `docs/SMOKE-TESTS.md`. Put a new route test in the phase
+it belongs to.
+
+Template:
+
+```csharp
+[Fact]
+public async Task Creating_A_Widget_Persists_It()
+{
+    var token = await GetAntiforgeryTokenAsync("/POS/Widgets/Create");
+
+    var response = await PostFormAsync(
+        "/POS/Widgets/Create", token,
+        ("IdempotencyKey", Guid.NewGuid().ToString()),
+        ("Name", "Test Widget"));
+
+    Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+    Db.ChangeTracker.Clear();
+    Assert.NotNull(await Db.Widgets.SingleOrDefaultAsync(w => w.Name == "Test Widget"));
+}
+```
+
+Cover the tear-off points for the feature: create, duplicate rejection,
+idempotent replay (same key + payload adds one row), edit, activate/deactivate,
+and stock/return limits where they apply.
+
+## 3. Selenium tests (`tests/MyERP.SeleniumTests`)
+
+- Read-only journeys use `[E2EFact]` / `[E2ETheory]`; data-creating journeys use
+  `[E2EWriteFact]`.
+- These attributes set `Skip` at discovery: without `MYERP_E2E=1` (and
+  `MYERP_E2E_WRITES=1` for writes) nothing runs.
+- Derive from `E2ETestBase`; use `Open(path)`, `WaitForText(...)`,
+  `Wait(Driver).Until(...)`. Never use implicit waits or `Thread.Sleep`.
+- Always wait for client-rendered content (for example
+  `.terminal__product-card`) before asserting.
+- Write journeys must use unique values (a `Guid` suffix) and cleartext hidden
+  fields, not fixed names.
+
+## 4. Required verification
+
+```powershell
+dotnet build MyERP.slnx
+dotnet test tests/MyERP.UnitTests/MyERP.UnitTests.csproj
+dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj
+dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj
+```
+
+Selenium is skipped by default; to actually run it, start the app and set the
+environment variables in `docs/TESTING.md`. Do not report the work as done while
+any of the first three commands fails.
+
+## 5. Pitfalls
+
+| Pitfall | Symptom | Fix |
+|---|---|---|
+| asserting DB state from a tracked context | stale values after an HTTP write | `Db.ChangeTracker.Clear()` first |
+| expecting InMemory to enforce a unique index | duplicate row saved in the test | rely on the domain-service check / assert the error message |
+| forgetting the antiforgery token | `400 Bad Request` on a form POST | scrape the token from the page you post to |
+| reusing a consumed idempotency key with different data | `Conflict` result | replay only with the identical payload |
+| hardcoding identity ids | test breaks when seed order changes | query by SKU/name |
+| starting the app inside Selenium tests | port clashes, slow suite | drive the external `MYERP_E2E_BASE_URL` |
+| `Thread.Sleep` in a browser test | flaky on slower machines | explicit `WebDriverWait` |

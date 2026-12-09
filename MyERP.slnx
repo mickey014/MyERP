@@ -23,6 +23,12 @@
   <Folder Name="/ai/skills/myerp-port-scaffold-feature/">
     <File Path=".opencode/skills/myerp-port-scaffold-feature/SKILL.md" />
   </Folder>
+  <Folder Name="/ai/skills/myerp-add-tests/">
+    <File Path=".opencode/skills/myerp-add-tests/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/agents/">
+    <File Path=".opencode/agents/myerp-tester.md" />
+  </Folder>
   <Folder Name="/markdown/">
     <File Path="AGENTS.md" />
     <File Path="CODE_STRUCTURE.md" />
@@ -30,6 +36,7 @@
     <File Path="docs/CQRS.md" />
     <File Path="docs/RUNNING.md" />
     <File Path="docs/SMOKE-TESTS.md" />
+    <File Path="docs/TESTING.md" />
     <File Path="Scripts/README.md" />
     <File Path="MyERP.Web/wwwroot/lib/jquery-validation/LICENSE.md" />
   </Folder>
@@ -47,5 +54,9 @@
   <Folder Name="/src/Presentation/">
     <Project Path="MyERP.Web/MyERP.Web.csproj" />
   </Folder>
-  <Folder Name="/tests/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/MyERP.UnitTests/MyERP.UnitTests.csproj" />
+    <Project Path="tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj" />
+    <Project Path="tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj" />
+  </Folder>
 </Solution>

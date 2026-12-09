@@ -3,7 +3,7 @@
 ## Repository
 - .NET 10 MVC app in `MyERP.slnx`: `MyERP.Domain` → `MyERP.Application` → `MyERP.Infrastructure` → `MyERP.Web`.
 - `MyERP.Web` is the only startup/host project; `Scripts/Scripts.csproj` only carries the PowerShell scripts.
-- No CI, lint, formatter, or test project. Verify with `dotnet build MyERP.slnx`; there is no `dotnet test` target.
+- Tests live in `tests/MyERP.UnitTests`, `tests/MyERP.IntegrationTests`, and `tests/MyERP.SeleniumTests` (xUnit). Verify with `dotnet build MyERP.slnx` and `dotnet test MyERP.slnx`; Selenium is skipped unless `MYERP_E2E=1`. No CI, lint, or formatter.
 - Detail (project map, wiring, full conventions): `docs/AGENTS-detail.md`. Structure: `CODE_STRUCTURE.md`.
 
 ## Git
@@ -13,6 +13,7 @@
 - Build: `dotnet build MyERP.slnx` (quiet: add `-v q -nologo` and pipe through `Select-String "error|warning"`).
 - Run: `dotnet run --project MyERP.Web` — profile `development`; https://localhost:7025, http://localhost:5164. Profiles/environments/seeding: `docs/RUNNING.md`.
 - Smoke (app must be running): `.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164 -SkipBuild`; manual checklist: `docs/SMOKE-TESTS.md`.
+- Tests: `dotnet test MyERP.slnx`; per project `dotnet test tests/<Project>/<Project>.csproj`. Selenium needs `MYERP_E2E=1` and a running app (`MYERP_E2E_WRITES=1` for write journeys). Guide: `docs/TESTING.md`.
 - Seed: `dotnet run --project MyERP.Web -- --seed` — Development/Staging only; features gated by `SeederFlags` rows.
 - Migrations (dotnet-ef 10.0.12, Infrastructure with Web as startup): `.\Scripts\Add-Migration.ps1 -Name <Name>`, `Update-Database.ps1`, `List-Migrations.ps1`, `Remove-Migration.ps1`.
 - Connection string: `ConnectionStrings:DefaultConnection` in `MyERP.Web` user secrets. `appsettings.json` is intentionally empty; startup fails until this is set.
@@ -25,6 +26,7 @@
 - Idempotent creates implement `IIdempotentCommand`; the form posts a hidden `IdempotencyKey` and uses `data-submit-once`. Reference: `POS/Categories`.
 - Module code lives in `MyERP.Web/Modules/<Module>/…` with absolute attribute routes; MVC Areas are not used. Module views stay in the module folder, never the root `Views/`.
 - MediatR is pinned to 12.5.0 — do not upgrade to 13+ without a licensing review.
+- A finished feature ships with tests: unit tests for entities/handlers, integration tests for routes/forms/JSON, Selenium for user journeys. Run the suites before reporting done; see `docs/TESTING.md` and the `myerp-add-tests` skill.
 
 ## Debugging skills
-- Load the matching skill before debugging: `myerp-debug-startup`, `myerp-debug-cqrs-di`, `myerp-debug-razor-views`, `myerp-debug-ef-migrations`, `myerp-debug-seeding`, `myerp-debug-idempotency`; porting scaffold features: `myerp-port-scaffold-feature`.
+- Load the matching skill before debugging: `myerp-debug-startup`, `myerp-debug-cqrs-di`, `myerp-debug-razor-views`, `myerp-debug-ef-migrations`, `myerp-debug-seeding`, `myerp-debug-idempotency`; porting scaffold features: `myerp-port-scaffold-feature`; adding tests: `myerp-add-tests`.

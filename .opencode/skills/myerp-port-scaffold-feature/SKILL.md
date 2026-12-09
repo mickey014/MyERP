@@ -149,10 +149,24 @@ Scaffold dashboards are hardcoded numbers. Replace with a query:
 4. A mapping class that turns the read model into the existing `ModuleDashboardPageViewModel`
    (`Modules/Module/ViewModels`) so the module's dashboard view does not change.
 
-## 6. Verify (required, in this order)
+## 6. Tests, then verify (both required)
+
+A port is not finished until the feature has tests. Before verifying, add:
+
+- unit tests for the new entity rules / domain service / handler in `tests/MyERP.UnitTests`;
+- integration tests for every new route, form, and JSON endpoint in the matching
+  `tests/MyERP.IntegrationTests/Phase<N>` folder (create, duplicate rejection,
+  idempotent replay, edit, activate/deactivate, stock limits);
+- a Selenium read-only check for a new navigable page, and a gated write journey
+  only if it is stable and uses unique data.
+
+See `docs/TESTING.md` and the `myerp-add-tests` skill.
+
+Then, in this order:
 
 ```powershell
 dotnet build MyERP.slnx
+dotnet test MyERP.slnx                            # Selenium skipped unless MYERP_E2E=1
 dotnet run --project MyERP.Web -- --seed          # run twice: second run must add 0 rows
 dotnet ef migrations has-pending-model-changes --project MyERP.Infrastructure --startup-project MyERP.Web
 ```

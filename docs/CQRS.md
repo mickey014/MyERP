@@ -120,20 +120,26 @@ Nothing else changes. A command that must return a value on replay needs the val
 
 Not built yet: deleting old rows. `IdempotencyRecords.CreatedAtUtc` is indexed for a cleanup job (e.g. delete rows older than 24 h).
 
-## Smoke tests
+## Tests and smoke checks
 
-There is no automated test project in this solution, so verification is a build plus a manual smoke run.
+Automated coverage lives in `tests/` (see `docs/TESTING.md`):
 
-- `docs/SMOKE-TESTS.md` — Phase 1–4 manual checklist (routes, writes, seeding, regression) with SQL checks.
-- `Scripts/Smoke-Test.ps1` — read-only route checker. Run the app first, then:
+- `tests/MyERP.UnitTests` — entities, domain services, handlers, idempotency behavior.
+- `tests/MyERP.IntegrationTests` — the full MVC pipeline over EF InMemory, including
+  idempotent replay and the write flows.
+- `tests/MyERP.SeleniumTests` — opt-in browser journeys (`MYERP_E2E=1`).
+
+Run them with `dotnet test MyERP.slnx`. Beyond that:
+
+- `docs/SMOKE-TESTS.md` — Phase 1–5 manual checklist (routes, writes, seeding, regression) with SQL checks.
+- `Scripts/Smoke-Test.ps1` — read-only route checker against a running app:
 
 ```powershell
 .\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164
 ```
 
-It builds `MyERP.slnx`, requests every Phase 1–4 GET route, checks HTTP 200 and a page marker, prints PASS/FAIL,
-and exits non-zero on failure. Write flows (create/edit/activate/adjust) stay manual because they need antiforgery
-tokens and form input; those steps are in `docs/SMOKE-TESTS.md`.
+It builds `MyERP.slnx`, requests every Phase 1–5 GET route, checks HTTP 200 and a page marker, prints PASS/FAIL,
+and exits non-zero on failure.
 
 A build alone is not enough: also run `--seed` and `dotnet ef migrations has-pending-model-changes` to catch
 seeder and schema drift.

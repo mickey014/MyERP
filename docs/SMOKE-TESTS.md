@@ -377,8 +377,10 @@ Build/commit: ____________________
 
 ## 14. Notes
 
-- There is no automated test project in this solution. `Scripts/Smoke-Test.ps1`
-  covers read-only route checks; this document covers write paths.
+- Automated coverage lives in `tests/` — `MyERP.UnitTests`,
+  `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
+  `Scripts/Smoke-Test.ps1` covers read-only route checks against a running app;
+  this document covers the manual write paths. Guide: `docs/TESTING.md`.
 - The Terminal, Sales, Payments, and Returns pages are implemented in Phase 5.
   Only the CRM feature pages remain placeholders.
 - Inventory adjustments, product creation, checkout, return processing, and

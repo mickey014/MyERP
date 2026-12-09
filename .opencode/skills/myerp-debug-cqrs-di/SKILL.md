@@ -27,7 +27,7 @@ Controller (thin adapter, ISender)
 "Logging": { "LogLevel": { "Microsoft.EntityFrameworkCore.Database.Command": "Information" } }
 ```
 
-There is no test project. Verify through `dotnet run --project MyERP.Web` and real HTTP. The `MyERP.SmokeTests` section in `docs/CQRS.md` is stale — that project does not exist.
+Fastest check: reproduce in `tests/MyERP.IntegrationTests` (EF InMemory over the real pipeline), then confirm with `dotnet run --project MyERP.Web` and real HTTP. See `docs/TESTING.md`.
 
 ## Symptom → cause → fix
 

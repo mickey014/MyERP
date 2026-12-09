@@ -10,9 +10,10 @@ the wiring, or the non-obvious conventions.
   `MyERP.Infrastructure` → `MyERP.Web`.
 - `MyERP.Web` is the only startup/host project. `Scripts/Scripts.csproj` only carries
   the PowerShell migration scripts into the solution; it has no code.
-- No CI, lint, formatter, or test project is configured. Verify changes with
-  `dotnet build MyERP.slnx`; there is no `dotnet test` target. The `MyERP.SmokeTests`
-  section in `docs/CQRS.md` is stale — that project does not exist.
+- Tests live in `tests/MyERP.UnitTests`, `tests/MyERP.IntegrationTests`, and
+  `tests/MyERP.SeleniumTests`. There is still no CI, lint, or formatter. Verify
+  with `dotnet build MyERP.slnx` and `dotnet test MyERP.slnx` (Selenium is
+  skipped unless `MYERP_E2E=1`). Guide: `docs/TESTING.md`.
 - See `CODE_STRUCTURE.md` for the detailed project and module map, and `docs/CQRS.md`
   for the request flow.
 
@@ -32,6 +33,13 @@ the wiring, or the non-obvious conventions.
   `.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164 -SkipBuild`
   - Manual Phase 1–4 checklist, including write paths and SQL checks:
     `docs/SMOKE-TESTS.md`
+- Tests: `dotnet test MyERP.slnx` (or one project at a time).
+  - Unit: `dotnet test tests/MyERP.UnitTests/MyERP.UnitTests.csproj`
+  - Integration: `dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj`
+  - Selenium: `dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj`
+    — skipped unless the app is running and `MYERP_E2E=1`; add
+    `MYERP_E2E_WRITES=1` for journeys that create data.
+  - Details and environment variables: `docs/TESTING.md`.
 - Seed: `dotnet run --project MyERP.Web --launch-profile seeder` or
   `dotnet run --project MyERP.Web -- --seed`
   - Seeding is allowed only in Development/Staging. Seeder features are
