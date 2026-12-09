@@ -13,7 +13,7 @@ not every edge case.
 ## 1. Scope
 
 | Phase | What is covered |
-|---|---|
+| --- | --- |
 | Phase 1 | Solution build, startup, layout, `/Modules` launcher |
 | Phase 2 | POS and CRM module shells, dashboards, placeholder routes, sidebars |
 | Phase 3 | EF Core migrations, lookup seed data, seeder flags, idempotent seeding |
@@ -103,7 +103,7 @@ Writes are not automated. Continue with the manual sections below.
 ## 5. Phase 1 — Foundation
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | P1-01 | Solution builds | Run `dotnet build MyERP.slnx` | Build succeeds with 0 errors | ✓ |
 | P1-02 | App starts | Run `dotnet run --project MyERP.Web` | Console shows the app listening on 7025/5164 | ✓ |
 | P1-03 | Home redirects | Open `/` | Redirects to `/Modules` | ✓ |
@@ -117,7 +117,7 @@ Writes are not automated. Continue with the manual sections below.
 ## 6. Phase 2 — Module shells
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
 | P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
 | P2-03 | POS pages | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 (implemented in Phase 5 — see section 9) | ✓ |
@@ -130,7 +130,7 @@ Writes are not automated. Continue with the manual sections below.
 ## 7. Phase 3 — Database and seeding
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | P3-01 | Migrations applied | Run `.\Scripts\List-Migrations.ps1` | Existing migrations are listed; database is up to date | ✓ |
 | P3-02 | Seed succeeds | Run `dotnet run --project MyERP.Web -- --seed` | Console reports Categories, Products, Inventory, PosDemo; exit code 0 | ✓ |
 | P3-03 | Seed is repeatable | Run the seed command twice | Second run adds 0 categories, 0 products, 0 inventory rows, and 0 demo customers/sales | ✓ |
@@ -147,10 +147,10 @@ Writes are not automated. Continue with the manual sections below.
 ### 8.1 Categories (regression)
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | C-01 | List categories | Open `/POS/Categories` | Seeded categories and product counts show | ✓ |
 | C-02 | Create category | Add a category with a new name | Success message; row appears | ✓ |
-| C-03 | Duplicate name | Create the same name again | Message `A category named "..." already exists.`; no 500 |✓ |
+| C-03 | Duplicate name | Create the same name again | Message `A category named "..." already exists.`; no 500 | ✓ |
 | C-04 | Create idempotency | On Create, double-click Submit (or submit twice with the same hidden key) | Only one category is created | ✓ |
 | C-05 | Edit category | Edit the name/description | Changes save; list updates | ✓ |
 | C-06 | Deactivate / activate | Deactivate then activate a category | Status pill changes; no row is deleted | ✓ |
@@ -158,7 +158,7 @@ Writes are not automated. Continue with the manual sections below.
 ### 8.2 Products
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | P-01 | List products | Open `/POS/Products` | Seeded products show with category, price, stock, status | ✓ |
 | P-02 | Search | Search by name, SKU, and barcode | Matching rows show; clear link resets | ✓ |
 | P-03 | Category filter | Choose a category in the dropdown | Only that category's products show | ✓ |
@@ -175,7 +175,7 @@ Writes are not automated. Continue with the manual sections below.
 ### 8.3 Inventory
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | I-01 | List stock | Open `/POS/Inventory` | Active products show with on-hand, reserved, reorder level, updated time | ✓ |
 | I-02 | Search | Search by product name or SKU | Matching rows show; clear link resets | ✓ |
 | I-03 | Add stock | Adjust a product: `Add`, quantity `10` | On-hand increases by 10; success message | ✓ |
@@ -190,12 +190,12 @@ Writes are not automated. Continue with the manual sections below.
 ### 8.4 POS Dashboard
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | D-01 | Real dashboard | Open `/POS` | Tiles come from the database; no hardcoded numbers | ✓ |
 | D-02 | Product count | Add or deactivate a product, then reload `/POS` | `Total Products` changes | ✓ |
 | D-03 | Low stock | Lower stock to the reorder level, then reload `/POS` | `Low Stock` increases | ✓ |
 | D-04 | Sales tiles | Fresh database with no sales | `Today's Sales` is ₱0.00 and transactions are 0 | ✓ |
-| D-05 | Voided sales | Insert a test sale with status `Voided` (optional) | It is excluded from today's sales and transaction count | ☐ |
+| D-05 | Voided sales | Insert a test sale with status `Voided` (optional) | It is excluded from today's sales and transaction count | ✓ |
 
 ---
 
@@ -207,63 +207,63 @@ The demo seeder gives you a working sale to click through: customers
 ### 9.1 Terminal
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
-| T-01 | Terminal renders | Open `/POS/Terminal` | Product grid with stock counts, category pills, cart, payment panel | ☐ |
-| T-02 | Add to cart | Click a product card | Line appears; subtotal and total update | ☐ |
-| T-03 | Stock cap | Click a product more times than it has on hand | Quantity stops at on-hand; the card shows `Out of stock` | ☐ |
-| T-04 | Search and filter | Type a name/SKU/barcode; click a category pill | Grid filters to matching products | ☐ |
-| T-05 | Discount and tax | Enter a discount and a tax amount | Total = subtotal − discount + tax | ☐ |
-| T-06 | Payment gate | Add a payment smaller than the total | `Complete Sale` stays disabled and balance shows | ☐ |
-| T-07 | Checkout | Pay the total, then `Complete Sale` | Receipt modal: invoice number, lines, totals, tendered, change | ☐ |
-| T-08 | New sale | Click `New Sale` on the receipt | Cart, payments, customer and discount clear; grid stock refreshes | ☐ |
-| T-09 | Checkout double-submit | Replay Checkout with the same idempotency key (double-click, or retry after a lost response) | Only one sale exists; the original receipt is returned | ☐ |
-| T-10 | Quick-add customer | `New` in the cart, enter a name, `Add Customer` | Customer is added to the dropdown and selected; only one row is created | ☐ |
+| --- | --- | --- | --- | --- |
+| T-01 | Terminal renders | Open `/POS/Terminal` | Product grid with stock counts, category pills, cart, payment panel | ✓ |
+| T-02 | Add to cart | Click a product card | Line appears; subtotal and total update | ✓ |
+| T-03 | Stock cap | Click a product more times than it has on hand | Quantity stops at on-hand; the card shows `Out of stock` | ✓ |
+| T-04 | Search and filter | Type a name/SKU/barcode; click a category pill | Grid filters to matching products | ✓ |
+| T-05 | Discount and tax | Enter a discount and a tax amount | Total = subtotal − discount + tax | ✓ |
+| T-06 | Payment gate | Add a payment smaller than the total | `Complete Sale` stays disabled and balance shows | ✓ |
+| T-07 | Checkout | Pay the total, then `Complete Sale` | Receipt modal: invoice number, lines, totals, tendered, change | ✓ |
+| T-08 | New sale | Click `New Sale` on the receipt | Cart, payments, customer and discount clear; grid stock refreshes | ✓ |
+| T-09 | Checkout double-submit | Replay Checkout with the same idempotency key (double-click, or retry after a lost response) | Only one sale exists; the original receipt is returned | ✓ |
+| T-10 | Quick-add customer | `New` in the cart, enter a name, `Add Customer` | Customer is added to the dropdown and selected; only one row is created | ✓ |
 
 ### 9.2 Sales
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
-| S-01 | List sales | Open `/POS/Sales` | Demo sale shows with invoice, date, customer, total, status | ☐ |
-| S-02 | Search | Search by invoice number, then by customer name | Matching rows show; `Clear` resets | ☐ |
-| S-03 | Date range | Set `From`/`To` around today | Only sales in range show | ☐ |
-| S-04 | Details | Open a sale | Lines, totals, and payments match the receipt | ☐ |
-| S-05 | Void | `Void Sale` on a completed sale | Status becomes `Voided`; stock is restored; a ledger row is written | ☐ |
-| S-06 | Void twice | Void the same sale again | Refused with a friendly message, not a 500 | ☐ |
-| S-07 | Voided excluded from returns | Look up the voided invoice on `/POS/Returns` | `No sale found with invoice number "..."` | ☐ |
+| --- | --- | --- | --- | --- |
+| S-01 | List sales | Open `/POS/Sales` | Demo sale shows with invoice, date, customer, total, status | ✓ |
+| S-02 | Search | Search by invoice number, then by customer name | Matching rows show; `Clear` resets | ✓ |
+| S-03 | Date range | Set `From`/`To` around today | Only sales in range show | ✓ |
+| S-04 | Details | Open a sale | Lines, totals, and payments match the receipt | ✓ |
+| S-05 | Void | `Void Sale` on a completed sale | Status becomes `Voided`; stock is restored; a ledger row is written | ✓ |
+| S-06 | Void twice | Void the same sale again | Refused with a friendly message, not a 500 | ✓ |
+| S-07 | Voided excluded from returns | Look up the voided invoice on `/POS/Returns` | `No sale found with invoice number "..."` | ✓ |
 
 ### 9.3 Payments
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
-| Y-01 | List payments | Open `/POS/Payments` | Rows show date, invoice, method, reference, amount | ☐ |
-| Y-02 | Search | Search by invoice or reference number | Matching rows show | ☐ |
-| Y-03 | Date range | Set `From`/`To` around today | Only payments in range show | ☐ |
-| Y-04 | Invoice link | Click an invoice number | The matching sale details page opens | ☐ |
+| --- | --- | --- | --- | --- |
+| Y-01 | List payments | Open `/POS/Payments` | Rows show date, invoice, method, reference, amount | ✓ |
+| Y-02 | Search | Search by invoice or reference number | Matching rows show | ✓ |
+| Y-03 | Date range | Set `From`/`To` around today | Only payments in range show | ✓ |
+| Y-04 | Invoice link | Click an invoice number | The matching sale details page opens | ✓ |
 
 ### 9.4 Returns
 
 | ID | Test | Steps | Expected | Result |
-|---|---|---|---|---|
-| N-01 | Lookup | On `/POS/Returns`, enter `INV-DEMO-0001` | Redirects to the return form for that sale | ☐ |
-| N-02 | Unknown invoice | Enter a made-up invoice number | `No sale found with invoice number "..."`; no 500 | ☐ |
-| N-03 | Return quantities | Enter a quantity above `Returnable` | Validation blocks the submit; nothing is written | ☐ |
-| N-04 | Process return | Return 1 unit with a reason | Success with the refund amount; stock increases; ledger `Return` row; `Recent Returns` lists it | ☐ |
-| N-05 | Return cap after return | Reopen the same sale's return form | `Already Returned` reflects the first return; `Returnable` is reduced | ☐ |
-| N-06 | Return idempotency | Submit the same return twice (same hidden key) | One return row and one refund | ☐ |
-| N-07 | Voided sale | Look up a voided invoice | Not found (voided sales cannot be returned) | ☐ |
+| --- | --- | --- | --- | --- |
+| N-01 | Lookup | On `/POS/Returns`, enter `INV-DEMO-0001` | Redirects to the return form for that sale | ✓ |
+| N-02 | Unknown invoice | Enter a made-up invoice number | `No sale found with invoice number "..."`; no 500 | ✓ |
+| N-03 | Return quantities | Enter a quantity above `Returnable` | Validation blocks the submit; nothing is written | ✓ |
+| N-04 | Process return | Return 1 unit with a reason | Success with the refund amount; stock increases; ledger `Return` row; `Recent Returns` lists it | ✓ |
+| N-05 | Return cap after return | Reopen the same sale's return form | `Already Returned` reflects the first return; `Returnable` is reduced | ✓ |
+| N-06 | Return idempotency | Submit the same return twice (same hidden key) | One return row and one refund | ✓ |
+| N-07 | Voided sale | Look up a voided invoice | Not found (voided sales cannot be returned) | ✓ |
 
 ---
 
 ## 10. Regression checks
 
 | ID | Test | Expected | Result |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
 | R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
 | R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, and Returns no longer show “will be built” placeholder copy | ✓ |
 | R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
-| R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ☐ |
+| R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
 
 ---
 
@@ -346,11 +346,11 @@ Expected: each count is greater than zero.
 | Phase 4 — Categories |Yes|  |  |
 | Phase 4 — Products |Yes  |  |  |
 | Phase 4 — Inventory |Yes  |  |  |
-| Phase 4 — Dashboard |Yes|  |D-05 - Voided sales   |
-| Phase 5 — Terminal | |  |  |
-| Phase 5 — Sales | |  |  |
-| Phase 5 — Payments | |  |  |
-| Phase 5 — Returns | |  |  |
+| Phase 4 — Dashboard |Yes|    |
+| Phase 5 — Terminal |Yes|  |  |
+| Phase 5 — Sales |Yes|  |  |
+| Phase 5 — Payments |Yes|  |  |
+| Phase 5 — Returns |Yes|  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -362,7 +362,7 @@ Build/commit: ____________________
 ## 13. Troubleshooting
 
 | Symptom | Likely cause | Fix |
-|---|---|---|
+| --- | --- | --- |
 | App fails at startup with a `DefaultConnection` error | User secret missing | Set `ConnectionStrings:DefaultConnection` in `MyERP.Web` user secrets |
 | `Invoke-WebRequest` fails on the HTTPS redirect | Local development certificate is not trusted | Use the `http://localhost:5164` URL, or run the script with `-BaseUrl https://localhost:7025` (PowerShell 6+ skips the certificate check) |
 | Smoke script reports 404 for a module page | App is not running, or the route is wrong | Start the app and confirm the URL in the browser first |

@@ -37,7 +37,7 @@ in the file is the default, so `dotnet run --project MyERP.Web` and
 `--launch-profile development` are the same thing.
 
 | Profile | Environment | URLs | Args | Purpose |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `development` | Development | `https://localhost:7025`, `http://localhost:5164` | — | Normal local development (default) |
 | `seeder` | Development | `http://localhost:5164` | `--seed` | Seed the development database |
 | `staging` | Staging | `https://localhost:7026`, `http://localhost:5165` | — | Staging-like run (no dev exception page) |
@@ -114,7 +114,7 @@ Configuration is layered: `appsettings.json`, then
 `appsettings.{Environment}.json`, then environment variables.
 
 | Environment | User secrets | Where the connection string comes from |
-|---|---|---|
+| --- | --- | --- |
 | Development | Loaded | `dotnet user-secrets` (`ConnectionStrings:DefaultConnection`) |
 | Staging | Not loaded | `appsettings.Staging.json`, an env var, or a secrets provider |
 | Production | Not loaded | A secrets provider / env var — never a committed file |
@@ -165,7 +165,7 @@ dotnet run --project MyERP.Web --launch-profile production-seeder
 ### 5.2 Registered seeders
 
 | Order | Feature | Class | What it adds |
-|---:|---|---|---|
+| ---: | --- | --- | --- |
 | 10 | `Categories` | `CategorySeeder` | Beverages, Snacks, Household |
 | 20 | `Products` | `ProductSeeder` | 8 demo SKUs with prices and reorder levels |
 | 30 | `Inventory` | `InventorySeeder` | A zero-stock row for any product missing one |
@@ -179,7 +179,7 @@ inserting, so a second `--seed` adds nothing.
 Every seeder is gated by a row in `SeederFlags` (primary key = feature name):
 
 | Column | Meaning |
-|---|---|
+| --- | --- |
 | `Feature` | Matches `SeederFeatures` / `ISeeder.Feature` |
 | `IsEnabled` | `false` skips the seeder without a code change |
 | `LastRunAtUtc` | Set after the seeder finishes |
@@ -209,7 +209,7 @@ UPDATE SeederFlags SET IsEnabled = 1 WHERE Feature = 'PosDemo';
 idempotent even if run outside the flag system.
 
 | Item | Value |
-|---|---|
+| --- | --- |
 | Customer 1 | `CUST-DEMO-001` — Maria Santos, `0917-000-0001` |
 | Customer 2 | `CUST-DEMO-002` — Juan Dela Cruz, `0917-000-0002` |
 | Sale | `INV-DEMO-0001`, status `Completed` |
@@ -289,7 +289,7 @@ Manual write-path checks (checkout, void, return, replay) are in
 ## 7. Troubleshooting
 
 | Symptom | Likely cause | Fix |
-|---|---|---|
+| --- | --- | --- |
 | Startup throws about `DefaultConnection` | No connection string for the current environment | Set the user secret (Development) or an env var (Staging/Production) |
 | Staging run cannot find the connection string | User secrets are Development-only | Set `ConnectionStrings__DefaultConnection` or `appsettings.Staging.json` |
 | `--seed` logs a warning and exits with code 1 | Environment is not Development/Staging | Use the `seeder` profile, or run with `ASPNETCORE_ENVIRONMENT=Development` |
@@ -304,7 +304,7 @@ Manual write-path checks (checkout, void, return, replay) are in
 ## 8. Quick reference
 
 | Task | Command |
-|---|---|
+| --- | --- |
 | Run (default = development) | `dotnet run --project MyERP.Web` |
 | Run development explicitly | `dotnet run --project MyERP.Web --launch-profile development` |
 | Run staging | `dotnet run --project MyERP.Web --launch-profile staging` |
