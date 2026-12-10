@@ -19,8 +19,51 @@ the wiring, or the non-obvious conventions.
 
 ## Git
 
-- Never run `git add` or `git commit`. When the work is done, only suggest a commit
-  message and let the user run it.
+Branch model:
+
+- `kirk/*` — the user's branches, including `kirk/agents-review`, the branch the user
+  reads and runs. Agents never checkout, commit, merge, rebase, or push these.
+- `phase1-5` and earlier — history. Never write to them either.
+- `agents/<feature>` — one branch per feature, cut from the latest
+  `origin/kirk/agents-review`. Agents commit and push here.
+
+Agent workflow on an `agents/*` branch:
+
+```powershell
+git fetch origin
+git switch -c agents/<feature> origin/kirk/agents-review
+git add -A
+git commit -m "feat(<module>): <what>"
+git push -u origin agents/<feature>
+```
+
+One commit per logical change, never `--amend` a pushed commit, never `git merge`,
+never `git rebase`, never push anything except `agents/*`. Never touch `main`,
+`development`, `staging`, or `uat`. When the feature is done, report the branch
+name, commit hashes, a one-line diff summary, and the merge command the user should
+run (`git merge --no-ff agents/<feature>` on `kirk/agents-review`).
+
+Anywhere else — i.e. no `agents/*` branch checked out — the old rule stands: do not
+run `git add` or `git commit`; suggest a commit message and let the user run it.
+
+Agents work in a separate worktree, `..\MyERP-agents`, so the user's checkout stays
+put:
+
+```powershell
+git worktree add --detach ..\MyERP-agents origin/kirk/agents-review
+git worktree list
+git worktree remove ..\MyERP-agents        # when the folder is no longer needed
+```
+
+Because `MyERP.Web` has a fixed `UserSecretsId`, both worktrees resolve the same
+`ConnectionStrings:DefaultConnection`. Point the agents worktree at its own database
+before running the app or migrations:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "<same server>;Database=MyERP_Agents;..."
+dotnet run --project MyERP.Web                  # https://localhost:7025
+dotnet run --project MyERP.Web -- --urls "https://localhost:7125;http://localhost:5264"
+```
 
 ## Commands (run from the repo root)
 

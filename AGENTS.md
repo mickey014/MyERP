@@ -7,7 +7,12 @@
 - Detail (project map, wiring, full conventions): `docs/AGENTS-detail.md`. Structure: `CODE_STRUCTURE.md`.
 
 ## Git
-- Never run `git add` or `git commit`. When the work is done, suggest a commit message and let the user run it.
+- Branch model: `kirk/*` branches belong to the user — never checkout, commit, merge, rebase, or push them. `phase1-5` and lower are history: never write to them either.
+- Agent work happens only on `agents/<feature>`, in the `MyERP-agents` worktree. Start each feature with `git fetch origin` and `git switch -c agents/<feature> origin/kirk/agents-review`.
+- On an `agents/*` branch you may run `git add -A`, `git commit`, and `git push -u origin agents/<feature>`. One commit per logical change, message `feat(<module>): <what>`; never `--amend` a pushed commit, never `git merge`, never `git rebase`.
+- Never push anything except `agents/*`. Never touch `main`, `development`, `staging`, or `uat`.
+- Everywhere else (no `agents/*` branch checked out): no `git add` / `git commit` — suggest a message and let the user run it.
+- When a feature is done, report the branch name, commit hashes, a one-line diff summary, and the merge command for the user.
 
 ## Commands (run from the repo root)
 - Build: `dotnet build MyERP.slnx` (quiet: add `-v q -nologo` and pipe through `Select-String "error|warning"`).
