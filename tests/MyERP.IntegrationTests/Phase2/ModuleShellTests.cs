@@ -28,8 +28,17 @@ public class ModuleShellTests : IntegrationTestBase
         Assert.Contains("CRM Dashboard", html);
     }
 
+    [Fact]
+    public async Task Crm_Customers_Page_Renders()
+    {
+        var (status, html) = await GetHtmlAsync("/CRM/Customers");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains("Maria Santos", html);
+        Assert.Contains("Add Customer", html);
+    }
+
     [Theory]
-    [InlineData("/CRM/Customers", "Customers")]
     [InlineData("/CRM/Leads", "Leads")]
     [InlineData("/CRM/Opportunities", "Opportunities")]
     [InlineData("/CRM/Activities", "Activities")]

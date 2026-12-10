@@ -8,5 +8,7 @@ namespace MyERP.Domain.RepositoryInterface
     /// </summary>
     public interface ICustomerRepository : IGenericRepository<Customer>
     {
+        /// <summary>Stages a note for this customer's history.</summary>
+        Task AddNoteAsync(CustomerNote note);
     }
 }

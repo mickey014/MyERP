@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Customers.CustomerFormViewModel
+
+@{
+    ViewData["Title"] = "Add Customer";
+    ViewData["Description"] = "A customer code is assigned automatically once saved.";
+}
+
+<div class="module-page-header">
+    <h1>Add Customer</h1>
+    <p>A customer code is assigned automatically once saved.</p>
+</div>
+
+<partial name="_CustomerForm" model="Model" />

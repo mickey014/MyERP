@@ -1,7 +1,131 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.CRM.ViewModels.Customers.CustomerIndexViewModel
+
 @{
     ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.PageTitle</h1>
+        <p>@Model.PageDescription</p>
+    </div>
+
+    <a asp-controller="Customers" asp-action="Create" class="module-card__btn">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add Customer
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<form method="get" asp-controller="Customers" asp-action="Index" class="table-toolbar">
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Name, company, phone, or email" />
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search))
+    {
+        <a asp-controller="Customers" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Company</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No customers match — try a different search, or add one.
+                    </td>
+                </tr>
+            }
+            @foreach (var customer in Model.Items)
+            {
+                var deactivateMessage = $"\"{customer.FullName}\" will no longer appear in the POS Terminal's customer picker. Their sales history is kept.";
+                <tr>
+                    <td>
+                        <a asp-controller="Customers"
+                           asp-action="Details"
+                           asp-route-id="@customer.CustomerID"
+                           class="fw-semibold">@customer.FullName</a>
+                        <div class="text-muted small">@customer.CustomerCode</div>
+                    </td>
+                    <td class="text-muted">@(customer.CompanyName ?? "—")</td>
+                    <td class="text-muted">@(customer.Phone ?? "—")</td>
+                    <td class="text-muted">@(customer.Email ?? "—")</td>
+                    <td>
+                        @if (customer.IsActive)
+                        {
+                            <span class="status-pill status-pill--active">Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-pill--inactive">Inactive</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-controller="Customers"
+                           asp-action="Edit"
+                           asp-route-id="@customer.CustomerID"
+                           class="icon-btn"
+                           title="Edit">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+
+                        @if (customer.IsActive)
+                        {
+                            <form method="post"
+                                  asp-controller="Customers"
+                                  asp-action="Deactivate"
+                                  asp-route-id="@customer.CustomerID"
+                                  class="d-inline"
+                                  data-confirm-message="@deactivateMessage"
+                                  data-confirm-text="Deactivate">
+                                <button type="submit" class="icon-btn icon-btn--danger" title="Deactivate">
+                                    <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form method="post"
+                                  asp-controller="Customers"
+                                  asp-action="Activate"
+                                  asp-route-id="@customer.CustomerID"
+                                  class="d-inline">
+                                <button type="submit" class="icon-btn" title="Activate">
+                                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

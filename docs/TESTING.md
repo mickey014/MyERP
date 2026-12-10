@@ -6,7 +6,7 @@ Three xUnit projects under `tests/` cover the app. They are part of
 | Project | What it proves | Speed |
 | --- | --- | --- |
 | `MyERP.UnitTests` | Entity rules, domain services, command/query handlers, pipeline behaviors, navigation metadata. No database, no HTTP. | Fast |
-| `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, and the Phase 1–5 HTTP flows. | Seconds |
+| `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, and the Phase 1–6 HTTP flows. | Seconds |
 | `MyERP.SeleniumTests` | Real browser journeys against an already-running app. Opt-in, because they need Chrome/Edge and a live server. | Slow |
 
 There is no CI workflow. Run the suites locally before suggesting a commit.
@@ -74,7 +74,7 @@ Conventions:
 - Tear-off points that are worth a test: duplicate rejection, idempotent replay
   (same key and payload), over-removal, over-return, voiding restores stock.
 
-Phase folders (`Phase1/` … `Phase5/`) follow `docs/SMOKE-TESTS.md`, so a manual
+Phase folders (`Phase1/` … `Phase6/`) follow `docs/SMOKE-TESTS.md`, so a manual
 smoke step has a matching automated check.
 
 ## Selenium tests
@@ -106,7 +106,7 @@ Manager supplies the driver, cached per browser under `~/.cache/selenium/`.
 
 | Class | Tests | Needs writes |
 | --- | --- | --- |
-| `ReadOnlyJourneyTests` | 16 — 10 `Page_Shows_Expected_Content` rows, `Terminal_Renders_The_Product_Grid`, 5 `Crm_Placeholder_Pages_Render` rows | no |
+| `ReadOnlyJourneyTests` | 16 — 11 `Page_Shows_Expected_Content` rows, `Terminal_Renders_The_Product_Grid`, 4 `Crm_Placeholder_Pages_Render` rows | no |
 | `WriteJourneyTests` | 2 — create a category, quick-add a customer at the terminal | yes |
 
 Theory rows are separate tests, so a green run is **18 passed**. With writes

@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Read-only smoke check for MyERP Phase 1-5 routes.
+    Read-only smoke check for MyERP Phase 1-6 routes.
 
 .DESCRIPTION
     Builds the solution (unless -SkipBuild is set), then checks that the
@@ -53,7 +53,7 @@ $checks = @(
     @{ Name = "POS sales";                 Path = "/POS/Sales";        Contains = "Every transaction rung up at the Terminal." },
     @{ Name = "POS payments";              Path = "/POS/Payments";     Contains = "Every payment recorded against a sale, across all methods." },
     @{ Name = "POS returns";               Path = "/POS/Returns";      Contains = "Look up a sale by invoice number to process a return." },
-    @{ Name = "CRM customers placeholder"; Path = "/CRM/Customers";   Contains = $null },
+    @{ Name = "CRM customers";            Path = "/CRM/Customers";   Contains = "Add Customer" },
     @{ Name = "CRM leads placeholder";    Path = "/CRM/Leads";        Contains = $null },
     @{ Name = "CRM opportunities placeholder"; Path = "/CRM/Opportunities"; Contains = $null },
     @{ Name = "CRM activities placeholder"; Path = "/CRM/Activities"; Contains = $null },
@@ -143,6 +143,16 @@ if ($inventoryPage) {
         $null = Test-Route -Name "POS stock adjust form" -Path "/POS/Inventory/Adjust/$($adjustMatch.Groups[1].Value)" -Contains "Apply adjustment"
     }
 }
+
+$customersPage = Test-Route -Name "CRM customers list (for profile link)" -Path "/CRM/Customers" -Contains "Add Customer"
+if ($customersPage) {
+    $profileMatch = [regex]::Match($customersPage.Content, '/CRM/Customers/Details/(\d+)')
+    if ($profileMatch.Success) {
+        $null = Test-Route -Name "CRM customer profile" -Path "/CRM/Customers/Details/$($profileMatch.Groups[1].Value)" -Contains "Add Note"
+    }
+}
+
+$null = Test-Route -Name "CRM customer create form" -Path "/CRM/Customers/Create" -Contains "Create customer"
 
 Write-Host ""
 Write-Host ("Result: {0} passed, {1} failed." -f $passed, $failures) -ForegroundColor Cyan
