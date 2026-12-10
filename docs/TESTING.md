@@ -91,17 +91,48 @@ The suite drives an app that is already running; it does not start one.
 ```powershell
 dotnet run --project MyERP.Web -- --seed        # in one terminal
 $env:MYERP_E2E='1'; $env:MYERP_E2E_WRITES='1'
-dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj
-Remove-Item Env:\MYERP_E2E, Env:\MYERP_E2E_WRITES
+$env:MYERP_E2E_BASE_URL='http://localhost:5164'; $env:MYERP_E2E_BROWSER='chrome'
+dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj `
+  --logger "trx;LogFileName=selenium.trx" --logger "console;verbosity=normal"
+Remove-Item Env:\MYERP_E2E*
 ```
 
 xUnit v2 cannot skip a test at run time, so `E2EFactAttribute` /
 `E2ETheoryAttribute` / `E2EWriteFactAttribute` set `Skip` at discovery.
 `E2EFixture` creates one headless browser per class, lazily, and Selenium
-Manager supplies the driver.
+Manager supplies the driver, cached per browser under `~/.cache/selenium/`.
 
-Write journeys must use unique values (a `Guid` suffix) so reruns do not collide
-with existing rows.
+### What the suite contains
+
+| Class | Tests | Needs writes |
+| --- | --- | --- |
+| `ReadOnlyJourneyTests` | 16 — 10 `Page_Shows_Expected_Content` rows, `Terminal_Renders_The_Product_Grid`, 5 `Crm_Placeholder_Pages_Render` rows | no |
+| `WriteJourneyTests` | 2 — create a category, quick-add a customer at the terminal | yes |
+
+Theory rows are separate tests, so a green run is **18 passed**. With writes
+enabled each run adds rows to the Development database: unique `E2E <guid>`
+categories and `E2E<hex>` customers, so reruns never collide.
+
+### Proving the variables took effect
+
+The suite never prints its configuration, so a typo shows up only as a skip.
+Check each one:
+
+- `MYERP_E2E=1` — `Skipped: 0`. Without it all 18 report *NotExecuted* with
+  "Set MYERP_E2E=1…".
+- `MYERP_E2E_WRITES=1` — both `WriteJourneyTests` are **Passed**, not skipped
+  with "Set MYERP_E2E_WRITES=1…", and the new rows show on `/POS/Categories`
+  and in the `/POS/Terminal` customer `<select>`.
+- `MYERP_E2E_BASE_URL` — negative control: rerun one test against an unused
+  port (`http://localhost:5999`) and expect `net::ERR_CONNECTION_REFUSED`.
+  Passing on `:5164` then proves the variable is read.
+- `MYERP_E2E_BROWSER` — `edge` must actually launch Edge; Selenium Manager then
+  caches `msedgedriver` beside `chromedriver`. Anything other than `edge` uses
+  Chrome.
+
+Read per-class counts from `TestResults/selenium.trx`, not the console summary:
+map `UnitTest.testId` → `TestMethod.className` and group
+`UnitTestResult.outcome` (`Passed` / `Failed` / `NotExecuted`).
 
 ## Adding tests for a finished feature
 

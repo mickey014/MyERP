@@ -111,13 +111,24 @@ and stock/return limits where they apply.
 - Write journeys must use unique values (a `Guid` suffix) and cleartext hidden
   fields, not fixed names.
 
+Current suite: `ReadOnlyJourneyTests` has 16 tests (theory rows count
+individually) and `WriteJourneyTests` has 2 — a green full run is 18 passed.
+Adding a journey means bumping that number; report pass/fail/skip per class.
+
+A skipped test is the only symptom of a mistyped variable, so prove the ones you
+set: `MYERP_E2E=1` → `Skipped: 0`; `MYERP_E2E_WRITES=1` → both write journeys
+passed and new rows exist; `MYERP_E2E_BASE_URL` → point one test at a dead port
+and expect `ERR_CONNECTION_REFUSED`; `MYERP_E2E_BROWSER=edge` → an
+`msedgedriver` appears in `~/.cache/selenium/`, otherwise Chrome is used.
+
 ## 4. Required verification
 
 ```powershell
 dotnet build MyERP.slnx
 dotnet test tests/MyERP.UnitTests/MyERP.UnitTests.csproj
 dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj
-dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj
+dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj `
+  --logger "trx;LogFileName=selenium.trx"   # add this when you need per-class counts
 ```
 
 Selenium is skipped by default; to actually run it, start the app and set the
