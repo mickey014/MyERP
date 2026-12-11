@@ -1,0 +1,186 @@
+@using MyERP.Domain.Enums
+@model MyERP.Web.Modules.CRM.ViewModels.Customers.CustomerProfileViewModel
+
+@{
+    ViewData["Title"] = Model.FullName;
+    ViewData["Description"] = "Customer profile — contact details, POS purchase history, and notes.";
+}
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.FullName</h1>
+        <p>
+            @Model.CustomerCode
+            @if (!string.IsNullOrEmpty(Model.CompanyName))
+            {
+                <text> &middot; @Model.CompanyName</text>
+            }
+            @if (!Model.IsActive)
+            {
+                <span class="status-pill status-pill--inactive ms-2">Inactive</span>
+            }
+        </p>
+    </div>
+
+    <a asp-controller="Customers"
+       asp-action="Edit"
+       asp-route-id="@Model.CustomerID"
+       class="btn btn-soft">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit
+    </a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.TotalPurchases.ToString("N2")</div>
+            <div class="stat-card__label">Total Purchases</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.OrderCount.ToString("N0")</div>
+            <div class="stat-card__label">Orders</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@(Model.LastPurchaseDate?.ToString("MMM d, yyyy") ?? "—")</div>
+            <div class="stat-card__label">Last Purchase</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="data-table-card p-4">
+            <h2 class="h6 mb-3">Contact Information</h2>
+            <dl class="profile-dl">
+                <dt>Phone</dt><dd>@(Model.Phone ?? "—")</dd>
+                <dt>Email</dt><dd>@(Model.Email ?? "—")</dd>
+                <dt>Address</dt><dd>@(Model.Address ?? "—")</dd>
+                <dt>City</dt><dd>@(Model.City ?? "—")</dd>
+                <dt>Customer since</dt><dd>@Model.CreatedAt.ToString("MMM yyyy")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <ul class="nav nav-tabs profile-tabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-sales" type="button">Sales</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-activities" type="button">Activities</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-leads" type="button">Leads</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-opportunities" type="button">Opportunities</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-followups" type="button">Follow-ups</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-notes" type="button">Notes</button></li>
+        </ul>
+
+        <div class="tab-content profile-tab-content">
+            <div class="tab-pane fade show active" id="tab-sales" role="tabpanel">
+                @if (!Model.RecentSales.Any())
+                {
+                    <p class="text-muted mb-0">No purchases yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th class="text-end">Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sale in Model.RecentSales)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Sales"
+                                           asp-action="Details"
+                                           asp-route-id="@sale.SaleID">@sale.InvoiceNumber</a>
+                                    </td>
+                                    <td class="text-muted">@sale.SaleDate.ToString("MMM d, yyyy")</td>
+                                    <td class="text-end">&#8369;@sale.TotalAmount.ToString("N2")</td>
+                                    <td>
+                                        @if (sale.Status == SaleStatus.Voided)
+                                        {
+                                            <span class="status-pill status-pill--inactive">Voided</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-pill--active">@sale.Status</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+
+            <div class="tab-pane fade" id="tab-activities" role="tabpanel">
+                <p class="text-muted mb-0">Activities will show up here once CRM Activities is built.</p>
+            </div>
+            <div class="tab-pane fade" id="tab-leads" role="tabpanel">
+                <p class="text-muted mb-0">Leads will show up here once CRM Leads is built.</p>
+            </div>
+            <div class="tab-pane fade" id="tab-opportunities" role="tabpanel">
+                <p class="text-muted mb-0">Opportunities will show up here once CRM Opportunities is built.</p>
+            </div>
+            <div class="tab-pane fade" id="tab-followups" role="tabpanel">
+                <p class="text-muted mb-0">Follow-ups will show up here once CRM Follow-ups is built.</p>
+            </div>
+
+            <div class="tab-pane fade" id="tab-notes" role="tabpanel">
+                <form method="post"
+                      asp-controller="Customers"
+                      asp-action="AddNote"
+                      asp-route-id="@Model.CustomerID"
+                      class="mb-3"
+                      data-submit-once>
+                    @* Not asp-for: the key is issued by this page view, not posted earlier. *@
+                    <input type="hidden" name="IdempotencyKey" value="@Model.AddNoteIdempotencyKey" />
+
+                    <textarea name="Note"
+                              class="form-control mb-2"
+                              rows="2"
+                              maxlength="2000"
+                              required
+                              placeholder="Add a note about this customer..."></textarea>
+                    <button type="submit" class="btn btn-soft">Add Note</button>
+                </form>
+
+                @if (!Model.Notes.Any())
+                {
+                    <p class="text-muted mb-0">No notes yet.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var note in Model.Notes)
+                        {
+                            <div class="profile-note">
+                                <p class="mb-1">@note.Note</p>
+                                <span class="text-muted small">@note.CreatedAt.ToString("MMM d, yyyy h:mm tt")</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

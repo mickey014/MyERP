@@ -1,0 +1,48 @@
+using MyERP.Domain.Enums;
+
+namespace MyERP.Web.Modules.CRM.ViewModels.Customers
+{
+    /// <summary>
+    /// The customer profile page: contact card, purchase summary from the
+    /// shared POS sales, recent sales, and notes.
+    /// </summary>
+    public class CustomerProfileViewModel
+    {
+        public int CustomerID { get; set; }
+        public string CustomerCode { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string? CompanyName { get; set; }
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
+        public string? Address { get; set; }
+        public string? City { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+
+        public decimal TotalPurchases { get; set; }
+        public int OrderCount { get; set; }
+        public DateTime? LastPurchaseDate { get; set; }
+
+        public IReadOnlyList<CustomerSaleRowViewModel> RecentSales { get; set; } = [];
+        public IReadOnlyList<CustomerNoteRowViewModel> Notes { get; set; } = [];
+
+        /// <summary>A fresh key for the note form this page view renders.</summary>
+        public Guid AddNoteIdempotencyKey { get; set; }
+    }
+
+    public class CustomerSaleRowViewModel
+    {
+        public long SaleID { get; set; }
+        public string InvoiceNumber { get; set; } = string.Empty;
+        public DateTime SaleDate { get; set; }
+        public decimal TotalAmount { get; set; }
+        public SaleStatus Status { get; set; }
+    }
+
+    public class CustomerNoteRowViewModel
+    {
+        public string Note { get; set; } = string.Empty;
+        public string? CreatedBy { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+}

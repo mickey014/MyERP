@@ -1,27 +1,22 @@
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using MyERP.Web.Modules.Module.ViewModels;
+using MyERP.Application.Queries.Dashboard;
+using MyERP.Web.Modules.CRM.ViewModels.Dashboard;
 
-namespace MyERP.Web.Modules.CRM.Controllers;
-[Route("/CRM")]
-public class DashboardController : Controller
+namespace MyERP.Web.Modules.CRM.Controllers
 {
-    [HttpGet("")]
-    public IActionResult Index()
+    /// <summary>CRM module entry point at /CRM, backed by real data.</summary>
+    [Route("/CRM")]
+    public class DashboardController(ISender sender) : Controller
     {
-        var model = new ModuleDashboardPageViewModel
+        [HttpGet("")]
+        public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            PageTitle = "CRM Dashboard",
-            PageSubtitle = "Where customer relationships stand today.",
-            Stats = new List<DashboardStatViewModel>
-        {
-            new() { Label = "Total Customers", Value = "1,245", Icon = "fa-solid fa-address-book" },
-            new() { Label = "New Customers", Value = "32", Icon = "fa-solid fa-user-plus" },
-            new() { Label = "Open Leads", Value = "84", Icon = "fa-solid fa-bullseye" },
-            new() { Label = "Open Opportunities", Value = "32", Icon = "fa-solid fa-handshake" },
-            new() { Label = "Pending Follow-ups", Value = "17", Icon = "fa-solid fa-bell" }
-        }
-        };
+            var dashboard = await sender.Send(
+                new GetCrmDashboardQuery(),
+                cancellationToken);
 
-        return View(model);
+            return View(dashboard.ToViewModel());
+        }
     }
 }

@@ -13,5 +13,12 @@ namespace MyERP.Infrastructure.Repository
             : base(applicationDbContext)
         {
         }
+
+        public Task AddNoteAsync(CustomerNote note)
+        {
+            applicationDbContext.CustomerNotes.Add(note);
+
+            return Task.CompletedTask;
+        }
     }
 }

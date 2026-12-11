@@ -1,6 +1,7 @@
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
+using MyERP.UnitTests.Common;
 
 namespace MyERP.UnitTests.Domain;
 
@@ -30,6 +31,43 @@ public class CustomerTests
         Assert.Null(customer.Phone);
     }
 
+    [Fact]
+    public void Create_TrimsAndStoresOptionalDetails()
+    {
+        var customer = Customer.Create(
+            "Jane",
+            "Doe",
+            " 0917 ",
+            companyName: "  Acme Co  ",
+            email: "  jane@example.com  ",
+            address: "  1 Main St  ",
+            city: "  Cebu  ");
+
+        Assert.Equal("Acme Co", customer.CompanyName);
+        Assert.Equal("jane@example.com", customer.Email);
+        Assert.Equal("1 Main St", customer.Address);
+        Assert.Equal("Cebu", customer.City);
+    }
+
+    [Fact]
+    public void Create_BlankOptionalDetails_BecomeNull()
+    {
+        var customer = Customer.Create(
+            "Jane",
+            "Doe",
+            "   ",
+            companyName: "   ",
+            email: null,
+            address: "",
+            city: "  ");
+
+        Assert.Null(customer.Phone);
+        Assert.Null(customer.CompanyName);
+        Assert.Null(customer.Email);
+        Assert.Null(customer.Address);
+        Assert.Null(customer.City);
+    }
+
     [Theory]
     [InlineData("", "Doe")]
     [InlineData("   ", "Doe")]
@@ -53,6 +91,97 @@ public class CustomerTests
 
         Assert.Throws<DomainException>(() =>
             Customer.Create("Jane", "Doe", new string('9', 31)));
+    }
+
+    [Fact]
+    public void Create_InvalidEmail_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Customer.Create("Jane", "Doe", null, email: "not-an-email"));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+    }
+
+    [Fact]
+    public void Create_OverlongCompany_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Customer.Create("Jane", "Doe", null, companyName: new string('a', 151)));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+    }
+
+    [Fact]
+    public void Update_ChangesProfileFieldsAndActivity()
+    {
+        var customer = Customer.Create("Jane", "Doe", null);
+
+        customer.Update(
+            "  Jean  ",
+            "  Smith  ",
+            "Acme",
+            "jean@example.com",
+            "0999",
+            "2 Side St",
+            "Davao",
+            isActive: false);
+
+        Assert.Equal("Jean", customer.FirstName);
+        Assert.Equal("Smith", customer.LastName);
+        Assert.Equal("Acme", customer.CompanyName);
+        Assert.Equal("jean@example.com", customer.Email);
+        Assert.Equal("0999", customer.Phone);
+        Assert.Equal("2 Side St", customer.Address);
+        Assert.Equal("Davao", customer.City);
+        Assert.False(customer.IsActive);
+    }
+
+    [Theory]
+    [InlineData("", "Doe")]
+    [InlineData("Jane", "")]
+    public void Update_MissingName_ThrowsValidation(string first, string last)
+    {
+        var customer = Customer.Create("Jane", "Doe", null);
+
+        var exception = Assert.Throws<DomainException>(() =>
+            customer.Update(first, last, null, null, null, null, null, true));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+    }
+
+    [Fact]
+    public void Update_InvalidEmail_ThrowsValidation()
+    {
+        var customer = Customer.Create("Jane", "Doe", null);
+
+        var exception = Assert.Throws<DomainException>(() =>
+            customer.Update("Jane", "Doe", null, "nope", null, null, null, true));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+    }
+
+    [Fact]
+    public void AddNote_AppendsToHistoryWithCustomerId()
+    {
+        var customer = Customer.Create("Jane", "Doe", null).With("CustomerID", 7);
+
+        var note = customer.AddNote("  Called about an order  ");
+
+        Assert.Equal("Called about an order", note.Note);
+        Assert.Equal(7, note.CustomerID);
+        Assert.Single(customer.Notes);
+        Assert.Same(note, customer.Notes.Single());
+    }
+
+    [Fact]
+    public void AddNote_Blank_ThrowsValidation()
+    {
+        var customer = Customer.Create("Jane", "Doe", null);
+
+        var exception = Assert.Throws<DomainException>(() => customer.AddNote("   "));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Empty(customer.Notes);
     }
 
     [Fact]

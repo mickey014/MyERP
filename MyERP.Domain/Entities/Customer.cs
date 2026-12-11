@@ -1,10 +1,19 @@
-﻿using MyERP.Domain.Enums;
+﻿using System.Net.Mail;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
 {
     public class Customer
     {
+        public const int FirstNameMaxLength = 100;
+        public const int LastNameMaxLength = 100;
+        public const int CompanyNameMaxLength = 150;
+        public const int EmailMaxLength = 256;
+        public const int PhoneMaxLength = 30;
+        public const int AddressMaxLength = 300;
+        public const int CityMaxLength = 100;
+
         private Customer()
         {
         }
@@ -51,17 +60,100 @@ namespace MyERP.Domain.Entities
         /// Creates a customer with a generated code. The code can be supplied
         /// instead for deterministic seed data.
         /// </summary>
-        /// <exception cref="DomainException">The name is missing or too long.</exception>
+        /// <exception cref="DomainException">A value is not acceptable.</exception>
         public static Customer Create(
             string firstName,
             string lastName,
             string? phone,
             Guid? idempotencyKey = null,
-            string? customerCode = null)
+            string? customerCode = null,
+            string? companyName = null,
+            string? email = null,
+            string? address = null,
+            string? city = null,
+            bool isActive = true)
+        {
+            var customer = new Customer
+            {
+                CustomerCode = string.IsNullOrWhiteSpace(customerCode)
+                    ? GenerateCustomerCode()
+                    : customerCode.Trim(),
+                IsActive = isActive,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+                IdempotencyKey = idempotencyKey
+            };
+
+            customer.SetDetails(firstName, lastName, companyName, email, phone, address, city);
+
+            return customer;
+        }
+
+        public static string GenerateCustomerCode()
+        {
+            return $"CUST-{DateTime.UtcNow:yyMMdd}-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
+        }
+
+        // Business behavior
+
+        /// <summary>Changes the editable profile fields, enforcing the same rules as Create.</summary>
+        /// <exception cref="DomainException">A value is not acceptable.</exception>
+        public void Update(
+            string firstName,
+            string lastName,
+            string? companyName,
+            string? email,
+            string? phone,
+            string? address,
+            string? city,
+            bool isActive)
+        {
+            SetDetails(firstName, lastName, companyName, email, phone, address, city);
+
+            IsActive = isActive;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        /// <summary>Adds a note to this customer's history.</summary>
+        /// <exception cref="DomainException">The note is empty or too long.</exception>
+        public CustomerNote AddNote(string note, string? createdBy = null)
+        {
+            var customerNote = CustomerNote.Create(CustomerID, note, createdBy);
+
+            Notes.Add(customerNote);
+
+            return customerNote;
+        }
+
+        /// <summary>A deactivated customer is hidden from new sales; history is kept.</summary>
+        public void Deactivate()
+        {
+            IsActive = false;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void Activate()
+        {
+            IsActive = true;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        private void SetDetails(
+            string firstName,
+            string lastName,
+            string? companyName,
+            string? email,
+            string? phone,
+            string? address,
+            string? city)
         {
             firstName = (firstName ?? string.Empty).Trim();
             lastName = (lastName ?? string.Empty).Trim();
+            companyName = string.IsNullOrWhiteSpace(companyName) ? null : companyName.Trim();
+            email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
             phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+            address = string.IsNullOrWhiteSpace(address) ? null : address.Trim();
+            city = string.IsNullOrWhiteSpace(city) ? null : city.Trim();
 
             if (firstName.Length == 0)
             {
@@ -73,52 +165,67 @@ namespace MyERP.Domain.Entities
                 throw new DomainException(ErrorKind.Validation, "Last name is required.");
             }
 
-            if (firstName.Length > 100)
+            if (firstName.Length > FirstNameMaxLength)
             {
-                throw new DomainException(ErrorKind.Validation, "First name cannot be longer than 100 characters.");
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"First name cannot be longer than {FirstNameMaxLength} characters.");
             }
 
-            if (lastName.Length > 100)
+            if (lastName.Length > LastNameMaxLength)
             {
-                throw new DomainException(ErrorKind.Validation, "Last name cannot be longer than 100 characters.");
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"Last name cannot be longer than {LastNameMaxLength} characters.");
             }
 
-            if (phone is { Length: > 30 })
+            if (companyName is { Length: > CompanyNameMaxLength })
             {
-                throw new DomainException(ErrorKind.Validation, "Phone cannot be longer than 30 characters.");
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"Company cannot be longer than {CompanyNameMaxLength} characters.");
             }
 
-            return new Customer
+            if (email is { Length: > EmailMaxLength })
             {
-                CustomerCode = string.IsNullOrWhiteSpace(customerCode)
-                    ? GenerateCustomerCode()
-                    : customerCode.Trim(),
-                FirstName = firstName,
-                LastName = lastName,
-                Phone = phone,
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                IdempotencyKey = idempotencyKey
-            };
-        }
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"Email cannot be longer than {EmailMaxLength} characters.");
+            }
 
-        public static string GenerateCustomerCode()
-        {
-            return $"CUST-{DateTime.UtcNow:yyMMdd}-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
-        }
+            if (email is not null && !MailAddress.TryCreate(email, out _))
+            {
+                throw new DomainException(ErrorKind.Validation, "Enter a valid email address.");
+            }
 
-        // Business behavior
-        public void Deactivate()
-        {
-            IsActive = false;
-            UpdatedAt = DateTime.UtcNow;
-        }
+            if (phone is { Length: > PhoneMaxLength })
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"Phone cannot be longer than {PhoneMaxLength} characters.");
+            }
 
-        public void Activate()
-        {
-            IsActive = true;
-            UpdatedAt = DateTime.UtcNow;
+            if (address is { Length: > AddressMaxLength })
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"Address cannot be longer than {AddressMaxLength} characters.");
+            }
+
+            if (city is { Length: > CityMaxLength })
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"City cannot be longer than {CityMaxLength} characters.");
+            }
+
+            FirstName = firstName;
+            LastName = lastName;
+            CompanyName = companyName;
+            Email = email;
+            Phone = phone;
+            Address = address;
+            City = city;
         }
     }
 }

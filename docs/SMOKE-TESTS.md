@@ -1,8 +1,8 @@
-# MyERP Smoke Tests — Phase 1 to Phase 5
+# MyERP Smoke Tests — Phase 1 to Phase 6
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
-database seeding, the Phase 4 POS catalog/stock features, and the Phase 5
-Terminal/sales/payments/returns flow.
+database seeding, the Phase 4 POS catalog/stock features, the Phase 5
+Terminal/sales/payments/returns flow, and the Phase 6 CRM customers feature.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -19,8 +19,10 @@ not every edge case.
 | Phase 3 | EF Core migrations, lookup seed data, seeder flags, idempotent seeding |
 | Phase 4 | Categories, Products, Inventory, POS Dashboard |
 | Phase 5 | Terminal checkout, Sales, Payments, Returns |
+| Phase 6 | CRM Customers, customer profile, notes, CRM Dashboard |
 
-CRM feature pages are still placeholders and are checked only for HTTP 200.
+CRM Leads, Opportunities, Activities, and Follow-ups are still placeholders and
+are checked only for HTTP 200.
 
 ---
 
@@ -90,9 +92,10 @@ If the HTTP-to-HTTPS redirect gives you trouble:
 The script:
 
 - builds the solution unless `-SkipBuild` is supplied;
-- checks all Phase 1–5 GET routes;
-- checks the product create/edit forms, the stock adjust form, and a sale
-  details page (ids are discovered from the list pages);
+- checks all Phase 1–6 GET routes;
+- checks the product create/edit forms, the stock adjust form, a sale
+  details page, the customer create form, and a customer profile page (ids are
+  discovered from the list pages);
 - verifies page markers on the implemented pages;
 - prints PASS/FAIL per route and exits non-zero on failure.
 
@@ -121,9 +124,10 @@ Writes are not automated. Continue with the manual sections below.
 | P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
 | P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
 | P2-03 | POS pages | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 (implemented in Phase 5 — see section 9) | ✓ |
-| P2-04 | CRM placeholders | Open `/CRM/Customers`, `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
-| P2-05 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
-| P2-06 | Module cards | Click POS and CRM on `/Modules` | Correct module dashboard opens | ✓ |
+| P2-04 | CRM placeholders | Open `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
+| P2-05 | CRM customers | Open `/CRM/Customers` | Real customer list with seeded customers; implemented in Phase 6 — see section 10 | ✓ |
+| P2-06 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
+| P2-07 | Module cards | Click POS and CRM on `/Modules` | Correct module dashboard opens | ✓ |
 
 ---
 
@@ -134,7 +138,7 @@ Writes are not automated. Continue with the manual sections below.
 | P3-01 | Migrations applied | Run `.\Scripts\List-Migrations.ps1` | Existing migrations are listed; database is up to date | ✓ |
 | P3-02 | Seed succeeds | Run `dotnet run --project MyERP.Web -- --seed` | Console reports Categories, Products, Inventory, PosDemo; exit code 0 | ✓ |
 | P3-03 | Seed is repeatable | Run the seed command twice | Second run adds 0 categories, 0 products, 0 inventory rows, and 0 demo customers/sales | ✓ |
-| P3-04 | Seeder flags exist | Run the SQL in section 11 | `Categories`, `Products`, `Inventory`, `PosDemo` rows exist and are enabled | ✓ |
+| P3-04 | Seeder flags exist | Run the SQL in section 12 | `Categories`, `Products`, `Inventory`, `PosDemo` rows exist and are enabled | ✓ |
 | P3-05 | Lookup data | Query PaymentMethods, LeadStatuses, OpportunityStages, LeadSources, ActivityTypes | Lookup rows are present | ✓ |
 | P3-06 | No pending model changes | Run `dotnet ef migrations has-pending-model-changes --project MyERP.Infrastructure --startup-project MyERP.Web` | Reports no changes | ✓ |
 | P3-07 | Seeding guard | Run with `ASPNETCORE_ENVIRONMENT=Production` and `--seed`, commands: `dotnet run --project MyERP.Web --launch-profile production-seeder` | Seeding is refused and exit code is non-zero | ✓ |
@@ -184,7 +188,7 @@ Writes are not automated. Continue with the manual sections below.
 | I-06 | Set exact count | Adjust: `Set`, quantity `25` | On-hand becomes exactly 25 | ✓ |
 | I-07 | Adjustment idempotency | On Adjust, submit twice with the same hidden key | Stock changes once; one transaction row | ✓ |
 | I-08 | Backfill | Run `--seed` on a database with products that have no stock rows | Inventory seeder adds zero-stock rows | ✓ |
-| I-09 | Ledger matches balance | Run the inventory-transaction SQL in section 11 | Sum of transaction quantities for the product matches its on-hand count since the last reset | ✓ |
+| I-09 | Ledger matches balance | Run the inventory-transaction SQL in section 12 | Sum of transaction quantities for the product matches its on-hand count since the last reset | ✓ |
 | I-10 | Inactive product | Deactivate a product | It disappears from `/POS/Inventory`; history is kept | ✓ |
 
 ### 8.4 POS Dashboard
@@ -254,20 +258,63 @@ The demo seeder gives you a working sale to click through: customers
 
 ---
 
-## 10. Regression checks
+## 10. Phase 6 — CRM Customers
+
+The demo seeder gives you two customers to look at:
+`CUST-DEMO-001` (Maria Santos, one ₱190.00 sale) and `CUST-DEMO-002`
+(Juan Dela Cruz, no purchases).
+
+### 10.1 Customers list and forms
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| CR-01 | List customers | Open `/CRM/Customers` | Seeded customers show with code, company, phone, email, status | ✓ |
+| CR-02 | Search | Search by name, company, phone, or email; then `Clear` | Matching rows show; clear resets | ✓ |
+| CR-03 | Create customer | `Add Customer`, enter a name and contact details, save | Redirects to the list; success message; new row appears with a generated `CUST-…` code | ✓ |
+| CR-04 | Create validation | Submit without a first or last name | Form stays open with a validation message; nothing is saved | ✓ |
+| CR-05 | Create idempotency | On Create, submit twice with the same hidden key | Only one customer is created | ✓ |
+| CR-06 | Edit customer | Edit name/company/contact details | Changes save; list updates | ✓ |
+| CR-07 | Deactivate / activate | Deactivate then activate a customer | Status pill changes; sales history is kept; no row is deleted | ✓ |
+| CR-08 | Inactive in POS | Deactivate a customer, then open the Terminal customer picker | The customer is not offered for new sales | ✓ |
+
+### 10.2 Customer profile
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| CP-01 | Profile totals | Open the profile for `CUST-DEMO-001` | `Total Purchases` ₱190.00, `Orders` 1, a `Last Purchase` date | ✓ |
+| CP-02 | Sales history | Inspect the `Sales` tab | `INV-DEMO-0001` listed with date, total, status and a link to the sale | ✓ |
+| CP-03 | Voided sale excluded | Void `INV-DEMO-0001`, then reopen the profile | Its amount and order count drop; the voided row still shows in the tab | ✓ |
+| CP-04 | Placeholder tabs | Open the Activities, Leads, Opportunities, and Follow-ups tabs | Each shows an honest "will show up once built" message | ✓ |
+| CP-05 | Add note | On the `Notes` tab, type a note and save | Redirects back to the profile; the note appears newest-first | ✓ |
+| CP-06 | Note validation | Submit a blank note | Error message; no row is written | ✓ |
+| CP-07 | Note idempotency | Submit the same note twice with the same hidden key | Only one note is created | ✓ |
+
+### 10.3 CRM Dashboard
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| CD-01 | Real dashboard | Open `/CRM` | Tiles come from the database; no hardcoded numbers | ✓ |
+| CD-02 | Customer tile | Create or deactivate a customer, then reload `/CRM` | `Total Customers` changes | ✓ |
+| CD-03 | New customers tile | Seed data is recent | `New Customers (30d)` counts active customers created in the last 30 days | ✓ |
+| CD-04 | Placeholder tiles | Open `/CRM` | `Open Leads`, `Open Opportunities`, `Pending Follow-ups` read zero until those phases land | ✓ |
+
+---
+
+## 11. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
 | R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
 | R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
-| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, and Returns no longer show “will be built” placeholder copy | ✓ |
+| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, and CRM Customers no longer show “will be built” placeholder copy | ✓ |
 | R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
 | R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
+| R-07 | CRM customers still work | List/search/create/edit/deactivate and note add all succeed after the CRM dashboard change | ✓ |
 
 ---
 
-## 11. Optional SQL checks
+## 12. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -336,7 +383,7 @@ Expected: each count is greater than zero.
 
 ---
 
-## 12. Results summary
+## 13. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -351,6 +398,9 @@ Expected: each count is greater than zero.
 | Phase 5 — Sales |Yes|  |  |
 | Phase 5 — Payments |Yes|  |  |
 | Phase 5 — Returns |Yes|  |  |
+| Phase 6 — CRM Customers |Yes|  |  |
+| Phase 6 — Customer profile |Yes|  |  |
+| Phase 6 — CRM Dashboard |Yes|  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -359,7 +409,7 @@ Build/commit: ____________________
 
 ---
 
-## 13. Troubleshooting
+## 14. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -375,15 +425,17 @@ Build/commit: ____________________
 
 ---
 
-## 14. Notes
+## 15. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
   `Scripts/Smoke-Test.ps1` covers read-only route checks against a running app;
   this document covers the manual write paths. Guide: `docs/TESTING.md`.
-- The Terminal, Sales, Payments, and Returns pages are implemented in Phase 5.
-  Only the CRM feature pages remain placeholders.
-- Inventory adjustments, product creation, checkout, return processing, and
-  quick-add customer are idempotent: the same hidden key cannot apply the same
-  write twice.
+- The Terminal, Sales, Payments, and Returns pages are implemented in Phase 5;
+  CRM Customers and the CRM Dashboard are implemented in Phase 6.
+  Only the CRM Leads, Opportunities, Activities, and Follow-ups pages remain
+  placeholders.
+- Inventory adjustments, product creation, customer creation, checkout, return
+  processing, note adding, and quick-add customer are idempotent: the same
+  hidden key cannot apply the same write twice.
 - A voided sale cannot be returned; the Returns lookup excludes it.

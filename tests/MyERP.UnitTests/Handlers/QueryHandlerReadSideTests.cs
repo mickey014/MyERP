@@ -1,11 +1,13 @@
 using NSubstitute;
 using MyERP.Application.QueryHandlers;
 using MyERP.Application.Queries.Categories;
+using MyERP.Application.Queries.Customers;
 using MyERP.Application.Queries.Dashboard;
 using MyERP.Application.Queries.Inventory;
 using MyERP.Application.Queries.Payments;
 using MyERP.Application.Queries.Products;
 using MyERP.Application.ReadModels.Categories;
+using MyERP.Application.ReadModels.Customers;
 using MyERP.Application.ReadModels.Dashboard;
 using MyERP.Application.ReadModels.Inventory;
 using MyERP.Application.ReadModels.Payments;
@@ -96,6 +98,71 @@ public class InventoryQueryHandlersTests
         var handlers = new InventoryQueryHandlers(queries);
 
         Assert.Same(row, await handlers.Handle(new GetInventoryByProductIdQuery(1), default));
+    }
+}
+
+public class CustomerQueryHandlersTests
+{
+    [Fact]
+    public async Task GetAll_ForwardsSearchAndReturnsRows()
+    {
+        var queries = Substitute.For<ICustomerQueryRepository>();
+        var row = new CustomerReadModel { CustomerID = 1, FirstName = "Maria" };
+        queries.GetAllAsync("mar", false, Arg.Any<CancellationToken>()).Returns([row]);
+        var handlers = new CustomerQueryHandlers(queries);
+
+        var result = await handlers.Handle(new GetCustomersQuery("mar", false), default);
+
+        Assert.Single(result);
+        Assert.Same(row, result[0]);
+    }
+
+    [Fact]
+    public async Task GetById_DelegatesAndReturnsNullWhenMissing()
+    {
+        var queries = Substitute.For<ICustomerQueryRepository>();
+        var row = new CustomerReadModel { CustomerID = 2, FirstName = "Juan" };
+        queries.GetByIdAsync(2, Arg.Any<CancellationToken>()).Returns(row);
+        queries.GetByIdAsync(3, Arg.Any<CancellationToken>()).Returns((CustomerReadModel?)null);
+        var handlers = new CustomerQueryHandlers(queries);
+
+        Assert.Same(row, await handlers.Handle(new GetCustomerByIdQuery(2), default));
+        Assert.Null(await handlers.Handle(new GetCustomerByIdQuery(3), default));
+    }
+
+    [Fact]
+    public async Task GetProfile_DelegatesAndReturnsNullWhenMissing()
+    {
+        var queries = Substitute.For<ICustomerQueryRepository>();
+        var row = new CustomerProfileReadModel { CustomerID = 4, TotalPurchases = 120m };
+        queries.GetProfileAsync(4, Arg.Any<CancellationToken>()).Returns(row);
+        queries.GetProfileAsync(5, Arg.Any<CancellationToken>())
+            .Returns((CustomerProfileReadModel?)null);
+        var handlers = new CustomerQueryHandlers(queries);
+
+        var profile = await handlers.Handle(new GetCustomerProfileQuery(4), default);
+        Assert.Same(row, profile);
+        Assert.Equal(120m, profile!.TotalPurchases);
+
+        Assert.Null(await handlers.Handle(new GetCustomerProfileQuery(5), default));
+    }
+}
+
+public class CrmDashboardQueryHandlersTests
+{
+    [Fact]
+    public async Task Handle_DelegatesToRepository()
+    {
+        var queries = Substitute.For<ICrmDashboardQueryRepository>();
+        var row = new CrmDashboardReadModel { TotalCustomers = 12, NewCustomersLast30Days = 3 };
+        queries.GetAsync(Arg.Any<CancellationToken>()).Returns(row);
+        var handlers = new CrmDashboardQueryHandlers(queries);
+
+        var result = await handlers.Handle(new GetCrmDashboardQuery(), default);
+
+        Assert.Same(row, result);
+        Assert.Equal(12, result.TotalCustomers);
+        Assert.Equal(3, result.NewCustomersLast30Days);
     }
 }
 
