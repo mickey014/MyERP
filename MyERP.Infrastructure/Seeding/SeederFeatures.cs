@@ -6,4 +6,5 @@ public static class SeederFeatures
     public const string Products = "Products";
     public const string Inventory = "Inventory";
     public const string PosDemo = "PosDemo";
+    public const string CrmDemo = "CrmDemo";
 }

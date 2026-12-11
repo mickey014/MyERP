@@ -1,8 +1,9 @@
-# MyERP Smoke Tests — Phase 1 to Phase 6
+# MyERP Smoke Tests — Phase 1 to Phase 7
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
 database seeding, the Phase 4 POS catalog/stock features, the Phase 5
-Terminal/sales/payments/returns flow, and the Phase 6 CRM customers feature.
+Terminal/sales/payments/returns flow, the Phase 6 CRM customers feature, and the
+Phase 7 CRM lead pipeline.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -20,9 +21,10 @@ not every edge case.
 | Phase 4 | Categories, Products, Inventory, POS Dashboard |
 | Phase 5 | Terminal checkout, Sales, Payments, Returns |
 | Phase 6 | CRM Customers, customer profile, notes, CRM Dashboard |
+| Phase 7 | CRM Leads pipeline, lead conversion, customer-profile Leads tab |
 
-CRM Leads, Opportunities, Activities, and Follow-ups are still placeholders and
-are checked only for HTTP 200.
+CRM Opportunities, Activities, and Follow-ups are still placeholders and are
+checked only for HTTP 200.
 
 ---
 
@@ -124,10 +126,11 @@ Writes are not automated. Continue with the manual sections below.
 | P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
 | P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
 | P2-03 | POS pages | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 (implemented in Phase 5 — see section 9) | ✓ |
-| P2-04 | CRM placeholders | Open `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
+| P2-04 | CRM placeholders | Open `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
 | P2-05 | CRM customers | Open `/CRM/Customers` | Real customer list with seeded customers; implemented in Phase 6 — see section 10 | ✓ |
-| P2-06 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
-| P2-07 | Module cards | Click POS and CRM on `/Modules` | Correct module dashboard opens | ✓ |
+| P2-06 | CRM leads | Open `/CRM/Leads` | Real leads pipeline; implemented in Phase 7 — see section 11 | ✓ |
+| P2-07 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
+| P2-08 | Module cards | Click POS and CRM on `/Modules` | Correct module dashboard opens | ✓ |
 
 ---
 
@@ -284,10 +287,11 @@ The demo seeder gives you two customers to look at:
 | CP-01 | Profile totals | Open the profile for `CUST-DEMO-001` | `Total Purchases` ₱190.00, `Orders` 1, a `Last Purchase` date | ✓ |
 | CP-02 | Sales history | Inspect the `Sales` tab | `INV-DEMO-0001` listed with date, total, status and a link to the sale | ✓ |
 | CP-03 | Voided sale excluded | Void `INV-DEMO-0001`, then reopen the profile | Its amount and order count drop; the voided row still shows in the tab | ✓ |
-| CP-04 | Placeholder tabs | Open the Activities, Leads, Opportunities, and Follow-ups tabs | Each shows an honest "will show up once built" message | ✓ |
+| CP-04 | Placeholder tabs | Open the Activities, Opportunities, and Follow-ups tabs | Each shows an honest "will show up once built" message | ✓ |
 | CP-05 | Add note | On the `Notes` tab, type a note and save | Redirects back to the profile; the note appears newest-first | ✓ |
 | CP-06 | Note validation | Submit a blank note | Error message; no row is written | ✓ |
 | CP-07 | Note idempotency | Submit the same note twice with the same hidden key | Only one note is created | ✓ |
+| CP-08 | Leads tab | Open the `Leads` tab for `CUST-DEMO-001` | The linked `Maria Santos` lead shows with its status and value; `New Lead` opens a pre-filled form | ✓ |
 
 ### 10.3 CRM Dashboard
 
@@ -296,17 +300,57 @@ The demo seeder gives you two customers to look at:
 | CD-01 | Real dashboard | Open `/CRM` | Tiles come from the database; no hardcoded numbers | ✓ |
 | CD-02 | Customer tile | Create or deactivate a customer, then reload `/CRM` | `Total Customers` changes | ✓ |
 | CD-03 | New customers tile | Seed data is recent | `New Customers (30d)` counts active customers created in the last 30 days | ✓ |
-| CD-04 | Placeholder tiles | Open `/CRM` | `Open Leads`, `Open Opportunities`, `Pending Follow-ups` read zero until those phases land | ✓ |
+| CD-04 | Lead tile | Open `/CRM` | `Open Leads` counts every lead that is not `Converted` or `Lost` | ✓ |
+| CD-05 | Placeholder tiles | Open `/CRM` | `Open Opportunities` and `Pending Follow-ups` read zero until those phases land | ✓ |
 
 ---
 
-## 11. Regression checks
+## 11. Phase 7 — CRM Leads
+
+The demo seeder adds four leads across the pipeline: `Maria Santos` (Qualified,
+linked to `CUST-DEMO-001`), `Acme Trading` (New), `Carlo Mendoza` (Contacted),
+and `Bayanihan Foods` (Lost).
+
+### 11.1 Pipeline and forms
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| LD-01 | List leads | Open `/CRM/Leads` | Seeded leads show with name, contact, source, estimated value, status, and added date | ✓ |
+| LD-02 | Pipeline chips | Inspect the chips above the list | Every status shows a count; `All` shows the total | ✓ |
+| LD-03 | Status filter | Click a chip, then `All` | Only leads in that stage show; counts stay unchanged; `All` resets | ✓ |
+| LD-04 | Search | Search by name, email, or phone; then `Clear` | Matching rows show; clear resets | ✓ |
+| LD-05 | Create lead | `Add Lead`, enter a name and details, save | Redirects to the list; success message; new row appears | ✓ |
+| LD-06 | Create validation | Submit without a name or status | Form stays open with validation messages; nothing is saved | ✓ |
+| LD-07 | Create idempotency | Submit the same Create form twice with the same hidden key | Only one lead is created | ✓ |
+| LD-08 | Edit lead | Change name, contact, status, source, or value | Changes save; list and chips update | ✓ |
+
+### 11.2 Conversion
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| CV-01 | Convert an unlinked lead | Convert `Acme Trading` | A customer `Acme` / `Trading` is created; the lead becomes Converted and links to it; browser opens the profile | ✓ |
+| CV-02 | Convert a linked lead | Convert `Maria Santos` | The existing customer is reused; no duplicate is created; the lead becomes Converted | ✓ |
+| CV-03 | Convert idempotency | Submit the same convert action twice with the same key | Only one customer is created; the lead is converted once | ✓ |
+| CV-04 | Single-word name | Create a lead named `Solo`, then convert it | Conversion is refused with a clear message; the lead and customer count are unchanged | ✓ |
+| CV-05 | No convert on Converted | Inspect a Converted row | The convert button is gone; the customer link remains | ✓ |
+
+### 11.3 Profile and dashboard
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| LP-01 | Profile Leads tab | Open `CUST-DEMO-001`, then the `Leads` tab | The linked `Maria Santos` lead shows with status and value | ✓ |
+| LP-02 | New lead from profile | Click `New Lead` on the profile | Create form is pre-filled from the customer and links the lead on save | ✓ |
+| LP-03 | Open Leads tile | Convert a New lead, then reload `/CRM` | `Open Leads` drops by one; Converted and Lost leads are not counted | ✓ |
+
+---
+
+## 12. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
 | R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
 | R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
-| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, and CRM Customers no longer show “will be built” placeholder copy | ✓ |
+| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, CRM Customers, and CRM Leads no longer show “will be built” placeholder copy | ✓ |
 | R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
 | R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
@@ -314,7 +358,7 @@ The demo seeder gives you two customers to look at:
 
 ---
 
-## 12. Optional SQL checks
+## 13. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -383,7 +427,7 @@ Expected: each count is greater than zero.
 
 ---
 
-## 13. Results summary
+## 14. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -401,6 +445,9 @@ Expected: each count is greater than zero.
 | Phase 6 — CRM Customers |Yes|  |  |
 | Phase 6 — Customer profile |Yes|  |  |
 | Phase 6 — CRM Dashboard |Yes|  |  |
+| Phase 7 — CRM Leads |Yes|  |  |
+| Phase 7 — Lead conversion |Yes|  |  |
+| Phase 7 — Profile/dashboard |Yes|  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -409,7 +456,7 @@ Build/commit: ____________________
 
 ---
 
-## 14. Troubleshooting
+## 15. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -425,17 +472,18 @@ Build/commit: ____________________
 
 ---
 
-## 15. Notes
+## 16. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
   `Scripts/Smoke-Test.ps1` covers read-only route checks against a running app;
   this document covers the manual write paths. Guide: `docs/TESTING.md`.
 - The Terminal, Sales, Payments, and Returns pages are implemented in Phase 5;
-  CRM Customers and the CRM Dashboard are implemented in Phase 6.
-  Only the CRM Leads, Opportunities, Activities, and Follow-ups pages remain
+  CRM Customers and the CRM Dashboard are implemented in Phase 6; the CRM Leads
+  pipeline and the profile's Leads tab are implemented in Phase 7.
+  Only the CRM Opportunities, Activities, and Follow-ups pages remain
   placeholders.
-- Inventory adjustments, product creation, customer creation, checkout, return
-  processing, note adding, and quick-add customer are idempotent: the same
-  hidden key cannot apply the same write twice.
+- Inventory adjustments, product creation, customer creation, lead creation,
+  lead conversion, checkout, return processing, note adding, and quick-add
+  customer are idempotent: the same hidden key cannot apply the same write twice.
 - A voided sale cannot be returned; the Returns lookup excludes it.

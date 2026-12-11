@@ -1,7 +1,157 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.CRM.ViewModels.Leads.LeadIndexViewModel
+
 @{
     ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.PageTitle</h1>
+        <p>@Model.PageDescription</p>
+    </div>
+
+    <a asp-controller="Leads" asp-action="Create" class="module-card__btn">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add Lead
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="filter-pills">
+    <a asp-controller="Leads"
+       asp-action="Index"
+       asp-route-search="@Model.Search"
+       class="filter-pill@(Model.StatusId is null ? " is-active" : "")">
+        All <span class="filter-pill__count">@Model.TotalCount</span>
+    </a>
+    @foreach (var status in Model.StatusFilters)
+    {
+        <a asp-controller="Leads"
+           asp-action="Index"
+           asp-route-statusId="@status.LeadStatusID"
+           asp-route-search="@Model.Search"
+           class="filter-pill@(Model.StatusId == status.LeadStatusID ? " is-active" : "")">
+            @status.Name <span class="filter-pill__count">@status.Count</span>
+        </a>
+    }
+</div>
+
+<form method="get" asp-controller="Leads" asp-action="Index" class="table-toolbar">
+    @if (Model.StatusId.HasValue)
+    {
+        <input type="hidden" name="statusId" value="@Model.StatusId" />
+    }
+
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Name, email, or phone" />
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search))
+    {
+        <a asp-controller="Leads"
+           asp-action="Index"
+           asp-route-statusId="@Model.StatusId"
+           class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Lead</th>
+                <th>Source</th>
+                <th class="text-end">Est. Value</th>
+                <th>Status</th>
+                <th>Added</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No leads match — try a different filter, or add one.
+                    </td>
+                </tr>
+            }
+            @foreach (var lead in Model.Items)
+            {
+                var contactLine = string.Join(" · ", new[] { lead.Email, lead.Phone }
+                    .Where(value => !string.IsNullOrEmpty(value)));
+                var convertMessage = $"\"{lead.LeadName}\" will be marked Converted"
+                    + (lead.CustomerID.HasValue
+                        ? "."
+                        : " and a customer record will be created from their details.");
+
+                <tr>
+                    <td>
+                        <span class="fw-semibold">@lead.LeadName</span>
+                        @if (!string.IsNullOrEmpty(contactLine))
+                        {
+                            <div class="text-muted small">@contactLine</div>
+                        }
+                    </td>
+                    <td class="text-muted">@(lead.SourceName ?? "—")</td>
+                    <td class="text-end">
+                        @(lead.EstimatedValue.HasValue
+                            ? "₱" + lead.EstimatedValue.Value.ToString("N2")
+                            : "—")
+                    </td>
+                    <td><span class="status-pill @lead.StatusCssClass">@lead.StatusName</span></td>
+                    <td class="text-muted">@lead.CreatedAt.ToString("MMM d, yyyy")</td>
+                    <td class="text-end">
+                        @if (lead.CustomerID.HasValue)
+                        {
+                            <a asp-controller="Customers"
+                               asp-action="Details"
+                               asp-route-id="@lead.CustomerID"
+                               class="icon-btn"
+                               title="View customer">
+                                <i class="fa-solid fa-address-book" aria-hidden="true"></i>
+                            </a>
+                        }
+                        <a asp-controller="Leads"
+                           asp-action="Edit"
+                           asp-route-id="@lead.LeadID"
+                           class="icon-btn"
+                           title="Edit">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+                        @if (!lead.IsConverted)
+                        {
+                            <form method="post"
+                                  asp-controller="Leads"
+                                  asp-action="Convert"
+                                  asp-route-id="@lead.LeadID"
+                                  class="d-inline"
+                                  data-confirm-message="@convertMessage"
+                                  data-confirm-text="Convert">
+                                @* Not asp-for: the key is issued by this page view, not posted earlier. *@
+                                <input type="hidden" name="IdempotencyKey" value="@lead.ConversionIdempotencyKey" />
+                                <button type="submit" class="icon-btn" title="Convert to customer">
+                                    <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

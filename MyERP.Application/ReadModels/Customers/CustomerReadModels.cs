@@ -44,6 +44,9 @@ public class CustomerProfileReadModel
 
     public IReadOnlyList<CustomerSaleReadModel> RecentSales { get; set; } = [];
     public IReadOnlyList<CustomerNoteReadModel> Notes { get; set; } = [];
+
+    /// <summary>Leads captured for this customer (the profile's Leads tab).</summary>
+    public IReadOnlyList<CustomerLeadReadModel> Leads { get; set; } = [];
 }
 
 public class CustomerSaleReadModel
@@ -59,5 +62,14 @@ public class CustomerNoteReadModel
 {
     public string Note { get; set; } = string.Empty;
     public string? CreatedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class CustomerLeadReadModel
+{
+    public int LeadID { get; set; }
+    public string LeadName { get; set; } = string.Empty;
+    public string StatusName { get; set; } = string.Empty;
+    public decimal? EstimatedValue { get; set; }
     public DateTime CreatedAt { get; set; }
 }

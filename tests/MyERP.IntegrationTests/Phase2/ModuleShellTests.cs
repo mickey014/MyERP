@@ -39,7 +39,6 @@ public class ModuleShellTests : IntegrationTestBase
     }
 
     [Theory]
-    [InlineData("/CRM/Leads", "Leads")]
     [InlineData("/CRM/Opportunities", "Opportunities")]
     [InlineData("/CRM/Activities", "Activities")]
     [InlineData("/CRM/FollowUps", "Follow-ups")]
