@@ -1,0 +1,65 @@
+using OpenQA.Selenium;
+using MyERP.SeleniumTests.Infrastructure;
+
+namespace MyERP.SeleniumTests.Journeys;
+
+/// <summary>
+/// CRM journeys that create real records through the UI and read them back.
+/// They share the serialized <c>E2E</c> collection with the POS journeys.
+/// </summary>
+[Collection("E2E")]
+public class CrmJourneyTests : E2ETestBase
+{
+    public CrmJourneyTests(E2EFixture fixture) : base(fixture)
+    {
+    }
+
+    [E2EWriteFact]
+    public void Customer_Journey_Creates_And_Updates_A_Customer()
+    {
+        var lastName = E2EJourney.NextLastName();
+        var phone = E2EJourney.NextPhone();
+
+        Journey.CreateCustomer("E2E", lastName, phone);
+
+        Journey.OpenCustomerDetails(lastName);
+        Journey.WaitForText(phone);
+
+        Journey.Click(Driver.FindElement(By.CssSelector("a[href*='/CRM/Customers/Edit/']")));
+        Journey.WaitForUrlContaining("/CRM/Customers/Edit/");
+
+        var updatedPhone = E2EJourney.NextPhone();
+        Journey.Fill("Phone", updatedPhone);
+        Journey.Submit();
+        Journey.WaitForPathEndsWith("/CRM/Customers");
+        Journey.WaitForText($"Customer \"E2E {lastName}\" was updated.");
+
+        Journey.OpenCustomerDetails(lastName);
+        Journey.WaitForText(updatedPhone);
+    }
+
+    [E2EWriteFact]
+    public void Terminal_Quick_Add_Journey_Creates_A_Customer_For_The_Picker()
+    {
+        var lastName = E2EJourney.NextLastName();
+
+        Journey.Open("/POS/Terminal");
+        Journey.WaitForTerminalGrid();
+
+        Journey.Click(Driver.FindElement(By.CssSelector("[data-bs-target='#quickAddCustomerModal']")));
+
+        var modal = Wait(Driver).Until(d => d.FindElement(By.Id("quickAddCustomerModal")));
+        Wait(Driver).Until(_ => modal.Displayed);
+
+        Driver.FindElement(By.Id("newCustomerFirstName")).SendKeys("E2E");
+        Driver.FindElement(By.Id("newCustomerLastName")).SendKeys(lastName);
+        Journey.Click(Driver.FindElement(By.Id("btnSaveCustomer")));
+
+        Wait(Driver).Until(d =>
+            d.FindElements(By.CssSelector("#terminalCustomer option"))
+                .Any(option => option.Text.Contains(lastName)));
+
+        Journey.Open($"/CRM/Customers?search={Uri.EscapeDataString(lastName)}");
+        Journey.WaitForRow(lastName);
+    }
+}
