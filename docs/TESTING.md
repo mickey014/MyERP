@@ -7,7 +7,7 @@ Three xUnit projects under `tests/` cover the app. They are part of
 | --- | --- | --- |
 | `MyERP.UnitTests` | Entity rules, domain services, command/query handlers, pipeline behaviors, navigation metadata. No database, no HTTP. | Fast |
 | `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, and the Phase 1–6 HTTP flows. | Seconds |
-| `MyERP.SeleniumTests` | Real browser journeys against an already-running app. Opt-in, because they need Chrome/Edge and a live server. | Slow |
+| `MyERP.SeleniumTests` | Real-data browser journeys that create and verify records against a seeded, running app. Opt-in, because they need Chrome/Edge and a live server. | Slow |
 
 There is no CI workflow. Run the suites locally before suggesting a commit.
 
@@ -79,17 +79,32 @@ smoke step has a matching automated check.
 
 ## Selenium tests
 
-The suite drives an app that is already running; it does not start one.
+The suite is a **real-data end-to-end gate**. Every journey drives the UI to
+create unique records and then proves them by reading them back — a list row, a
+details page, the receipt, the stock ledger. There are no read-only page-text
+checks: a journey that cannot prove its own records did not run.
 
-| Environment variable | Meaning |
-| --- | --- |
-| `MYERP_E2E=1` | Run the read-only journeys. Without it every Selenium test is skipped. |
-| `MYERP_E2E_WRITES=1` | Also run journeys that create data. Requires `MYERP_E2E=1`. |
-| `MYERP_E2E_BASE_URL` | App URL; defaults to `http://localhost:5164`. |
-| `MYERP_E2E_BROWSER` | `chrome` (default) or `edge`. |
+The app is external, backed by the Development database. Each run leaves
+`E2E <guid>` rows behind; that is intentional, so reruns never collide. Run the
+runner instead of assembling the pieces by hand:
 
 ```powershell
-dotnet run --project MyERP.Web -- --seed        # in one terminal
+.\Scripts\Run-Selenium.ps1
+```
+
+It builds, seeds, reuses or starts the app on `-BaseUrl`, runs the journeys with
+the gates enabled, writes `tests/MyERP.SeleniumTests/TestResults/selenium.trx`,
+prints per-class counts, and **fails on any failure or skip**. It stops only the
+app it started.
+
+Useful options: `-SkipBuild`, `-SkipSeed`, `-Browser edge`,
+`-BaseUrl http://localhost:5000`, `-Filter "FullyQualifiedName~PosJourneyTests"`.
+
+Manual run (seed once, then start the app in another terminal):
+
+```powershell
+dotnet run --project MyERP.Web -- --seed                      # exits immediately
+dotnet run --project MyERP.Web --launch-profile development   # second terminal
 $env:MYERP_E2E='1'; $env:MYERP_E2E_WRITES='1'
 $env:MYERP_E2E_BASE_URL='http://localhost:5164'; $env:MYERP_E2E_BROWSER='chrome'
 dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj `
@@ -97,41 +112,63 @@ dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj `
 Remove-Item Env:\MYERP_E2E*
 ```
 
-xUnit v2 cannot skip a test at run time, so `E2EFactAttribute` /
-`E2ETheoryAttribute` / `E2EWriteFactAttribute` set `Skip` at discovery.
-`E2EFixture` creates one headless browser per class, lazily, and Selenium
-Manager supplies the driver, cached per browser under `~/.cache/selenium/`.
+`--seed` short-circuits `Program.Main`, so it never starts a web server; the app
+must be started separately. The runner does both.
+
+| Environment variable | Meaning |
+| --- | --- |
+| `MYERP_E2E=1` | Run the journeys. Without it every Selenium test is skipped. |
+| `MYERP_E2E_WRITES=1` | Required as well: every journey creates records. |
+| `MYERP_E2E_BASE_URL` | App URL; defaults to `http://localhost:5164`. |
+| `MYERP_E2E_BROWSER` | `chrome` (default) or `edge`. |
+
+xUnit v2 cannot skip a test at run time, so `E2EWriteFactAttribute` sets `Skip`
+at discovery when either gate is missing. Journeys share the serialized `E2E`
+xUnit collection because they write to one database, and `E2EFixture` creates
+one headless browser per class. Selenium Manager supplies the driver, cached per
+browser under `~/.cache/selenium/`.
 
 ### What the suite contains
 
-| Class | Tests | Needs writes |
-| --- | --- | --- |
-| `ReadOnlyJourneyTests` | 16 — 11 `Page_Shows_Expected_Content` rows, `Terminal_Renders_The_Product_Grid`, 4 `Crm_Placeholder_Pages_Render` rows | no |
-| `WriteJourneyTests` | 2 — create a category, quick-add a customer at the terminal | yes |
+| Class | Tests | Journeys |
+| --- | ---: | --- |
+| `PosJourneyTests` | 6 | category create → edit → deactivate; product create + terminal card; stock add + "N left"; sale + payment (sales, details, payments); return + stock restore; void + stock restore |
+| `CrmJourneyTests` | 2 | customer create → edit; terminal quick-add customer |
 
-Theory rows are separate tests, so a green run is **18 passed**. With writes
-enabled each run adds rows to the Development database: unique `E2E <guid>`
-categories and `E2E<hex>` customers, so reruns never collide.
+A green full run is **8 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
+a failure, because under the runner a skip means the gate is misconfigured.
 
 ### Proving the variables took effect
 
 The suite never prints its configuration, so a typo shows up only as a skip.
 Check each one:
 
-- `MYERP_E2E=1` — `Skipped: 0`. Without it all 18 report *NotExecuted* with
+- `MYERP_E2E=1` — `Skipped: 0`. Without it all 8 report *NotExecuted* with
   "Set MYERP_E2E=1…".
-- `MYERP_E2E_WRITES=1` — both `WriteJourneyTests` are **Passed**, not skipped
-  with "Set MYERP_E2E_WRITES=1…", and the new rows show on `/POS/Categories`
-  and in the `/POS/Terminal` customer `<select>`.
-- `MYERP_E2E_BASE_URL` — negative control: rerun one test against an unused
-  port (`http://localhost:5999`) and expect `net::ERR_CONNECTION_REFUSED`.
-  Passing on `:5164` then proves the variable is read.
+- `MYERP_E2E_WRITES=1` — without it all 8 are skipped with
+  "Set MYERP_E2E_WRITES=1…"; with it they create rows on `/POS/Categories`,
+  `/POS/Products`, `/POS/Inventory`, `/POS/Sales`, `/POS/Payments` and
+  `/CRM/Customers`.
+- `MYERP_E2E_BASE_URL` — negative control: set it to an unused port and run one
+  journey outside the runner; it must fail with `ERR_CONNECTION_REFUSED`:
+
+  ```powershell
+  $env:MYERP_E2E='1'; $env:MYERP_E2E_WRITES='1'
+  $env:MYERP_E2E_BASE_URL='http://localhost:5999'
+  dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj `
+    --filter "FullyQualifiedName~Product_Journey"
+  Remove-Item Env:\MYERP_E2E*
+  ```
+
+  Passing on `:5164` then proves the variable is read. (The runner treats
+  `-BaseUrl` as the address it should start the app on, so it is not a
+  connection-refused control.)
 - `MYERP_E2E_BROWSER` — `edge` must actually launch Edge; Selenium Manager then
   caches `msedgedriver` beside `chromedriver`. Anything other than `edge` uses
   Chrome.
 
-Read per-class counts from `TestResults/selenium.trx`, not the console summary:
-map `UnitTest.testId` → `TestMethod.className` and group
+Read per-class counts from `TestResults/selenium.trx` — the runner prints the
+same table from it: map `UnitTest.testId` → `TestMethod.className` and group
 `UnitTestResult.outcome` (`Passed` / `Failed` / `NotExecuted`).
 
 ## Adding tests for a finished feature
@@ -142,8 +179,8 @@ A feature is not done until the matching tests exist:
 2. **New command/query/handler** → unit test in `MyERP.UnitTests/Handlers`.
 3. **New route, form, or JSON endpoint** → integration test in the matching
    `Phase` folder.
-4. **New user journey** → Selenium read-only check; add a gated write journey
-   only if it is stable and unique.
+4. **New user journey** → a real-data Selenium journey that creates unique
+   records and reads them back, then `.\Scripts\Run-Selenium.ps1` (8 → 9 tests).
 5. Run all three suites and `dotnet build MyERP.slnx`.
 
 See the `myerp-add-tests` skill for the concrete templates.
