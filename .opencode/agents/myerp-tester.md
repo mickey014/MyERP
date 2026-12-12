@@ -28,9 +28,12 @@ its tests exist and pass. Follow the repo conventions in `AGENTS.md` and read
   - browser journey → `tests/MyERP.SeleniumTests`
 - Integration tests use EF **InMemory** via `MyERPWebFactory`; SQLite cannot
   translate `SumAsync` over `decimal`.
-- Selenium tests never start the app; they drive an external
-  `MYERP_E2E_BASE_URL` and are skipped unless `MYERP_E2E=1` /
-  `MYERP_E2E_WRITES=1`.
+- Selenium journeys create real records through the UI and verify them; there
+  are no read-only page-text checks. They are skipped unless `MYERP_E2E=1` and
+  `MYERP_E2E_WRITES=1`, so always run them through `Scripts/Run-Selenium.ps1`
+  with a seeded Development database.
+- Every task must finish with the real-data Selenium gate and `Skipped: 0`. A
+  skip under the runner means the gate is misconfigured — treat it as a failure.
 
 ## Workflow
 
@@ -47,10 +50,13 @@ its tests exist and pass. Follow the repo conventions in `AGENTS.md` and read
 dotnet build MyERP.slnx
 dotnet test tests/MyERP.UnitTests/MyERP.UnitTests.csproj
 dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj
-dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj
+.\Scripts\Run-Selenium.ps1        # seeds, starts the app, fails on any skip
 ```
 
-Selenium is expected to report skipped unless the environment is enabled.
+The runner expects **8 passed, 0 skipped**. Report the per-class counts and the
+records the journeys created (`E2E <guid>` categories, products, customers,
+stock adjustments, sales, payments, returns). Never report Selenium as
+"skipped" when the runner is available.
 
 ## Boundaries
 

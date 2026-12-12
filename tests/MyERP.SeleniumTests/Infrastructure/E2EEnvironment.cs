@@ -3,11 +3,12 @@ namespace MyERP.SeleniumTests.Infrastructure;
 /// <summary>
 /// How the browser suite is switched on. The tests never start the app
 /// themselves — they drive an already-running instance, so a missing
-/// environment variable means "skip", not "fail".
+/// environment variable means "skip", not "fail". Every journey creates real
+/// data, hence <c>MYERP_E2E_WRITES=1</c> is required as well.
 /// </summary>
 public static class E2EEnvironment
 {
-    /// <summary>Set <c>MYERP_E2E=1</c> to run the read-only browser journeys.</summary>
+    /// <summary>Set <c>MYERP_E2E=1</c> to enable the browser journeys.</summary>
     public static bool IsEnabled =>
         Environment.GetEnvironmentVariable("MYERP_E2E") == "1";
 
@@ -25,9 +26,6 @@ public static class E2EEnvironment
         (Environment.GetEnvironmentVariable("MYERP_E2E_BROWSER") ?? "chrome")
         .Trim()
         .ToLowerInvariant();
-
-    public static string? ReadOnlySkipReason =>
-        IsEnabled ? null : "Set MYERP_E2E=1 (and start the app) to run browser tests.";
 
     public static string? WriteSkipReason =>
         !IsEnabled
