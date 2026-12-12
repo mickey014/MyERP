@@ -24,6 +24,7 @@ public class ReadOnlyJourneyTests : E2ETestBase
     [InlineData("/POS/Payments", "INV-DEMO-0001")]
     [InlineData("/POS/Returns", "Invoice number")]
     [InlineData("/CRM/Customers", "Maria Santos")]
+    [InlineData("/CRM/Leads", "Maria Santos")]
     public void Page_Shows_Expected_Content(string path, string expectedText)
     {
         Open(path);
@@ -41,7 +42,6 @@ public class ReadOnlyJourneyTests : E2ETestBase
     }
 
     [E2ETheory]
-    [InlineData("/CRM/Leads", "Leads")]
     [InlineData("/CRM/Opportunities", "Opportunities")]
     [InlineData("/CRM/Activities", "Activities")]
     [InlineData("/CRM/FollowUps", "Follow-ups")]

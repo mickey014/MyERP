@@ -24,6 +24,7 @@ public class SeedingTests : IntegrationTestBase
         Assert.Equal(2, await Db.Customers.CountAsync());
         Assert.Equal(1, await Db.Sales.CountAsync());
         Assert.Equal(1, await Db.Payments.CountAsync());
+        Assert.Equal(4, await Db.Leads.CountAsync());
     }
 
     [Fact]
@@ -33,12 +34,13 @@ public class SeedingTests : IntegrationTestBase
 
         var flags = await Db.SeederFlags.ToListAsync();
 
-        Assert.Equal(4, flags.Count);
+        Assert.Equal(5, flags.Count);
         Assert.All(flags, flag => Assert.True(flag.IsEnabled));
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Categories);
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Products);
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Inventory);
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.PosDemo);
+        Assert.Contains(flags, flag => flag.Feature == SeederFeatures.CrmDemo);
     }
 
     [Fact]
@@ -55,6 +57,7 @@ public class SeedingTests : IntegrationTestBase
         Assert.Equal(8, await Db.Inventory.CountAsync());
         Assert.Equal(2, await Db.Customers.CountAsync());
         Assert.Equal(1, await Db.Sales.CountAsync());
+        Assert.Equal(4, await Db.Leads.CountAsync());
     }
 
     [Fact]
