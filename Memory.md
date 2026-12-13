@@ -159,6 +159,7 @@ Phase (7) End
   `MyERP.Infrastructure/Repository/OpportunityQueryRepository.cs`,
   `MyERP.Infrastructure/Seeding/CrmDemoSeeder.cs`,
   `tests/MyERP.IntegrationTests/Phase8/CrmOpportunitiesTests.cs`.
+- Branch / commits: `agents/crm-opportunities` — `54c7ae9` (feature).
 - Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
   249 unit + 83 integration passed; `has-pending-model-changes` clean; seeding
   twice adds no duplicates; `Smoke-Test.ps1` 32 passed; `Run-Selenium.ps1`
