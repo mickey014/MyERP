@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Read-only smoke check for MyERP Phase 1-6 routes.
+    Read-only smoke check for MyERP Phase 1-7 routes.
 
 .DESCRIPTION
     Builds the solution (unless -SkipBuild is set), then checks that the
@@ -54,7 +54,7 @@ $checks = @(
     @{ Name = "POS payments";              Path = "/POS/Payments";     Contains = "Every payment recorded against a sale, across all methods." },
     @{ Name = "POS returns";               Path = "/POS/Returns";      Contains = "Look up a sale by invoice number to process a return." },
     @{ Name = "CRM customers";            Path = "/CRM/Customers";   Contains = "Add Customer" },
-    @{ Name = "CRM leads placeholder";    Path = "/CRM/Leads";        Contains = $null },
+    @{ Name = "CRM leads";                Path = "/CRM/Leads";        Contains = "Add Lead" },
     @{ Name = "CRM opportunities placeholder"; Path = "/CRM/Opportunities"; Contains = $null },
     @{ Name = "CRM activities placeholder"; Path = "/CRM/Activities"; Contains = $null },
     @{ Name = "CRM follow-ups placeholder"; Path = "/CRM/FollowUps";  Contains = $null }
@@ -153,6 +153,16 @@ if ($customersPage) {
 }
 
 $null = Test-Route -Name "CRM customer create form" -Path "/CRM/Customers/Create" -Contains "Create customer"
+
+$leadsPage = Test-Route -Name "CRM leads list (for edit link)" -Path "/CRM/Leads" -Contains "Add Lead"
+if ($leadsPage) {
+    $leadMatch = [regex]::Match($leadsPage.Content, '/CRM/Leads/Edit/(\d+)')
+    if ($leadMatch.Success) {
+        $null = Test-Route -Name "CRM lead edit form" -Path "/CRM/Leads/Edit/$($leadMatch.Groups[1].Value)" -Contains "Save changes"
+    }
+}
+
+$null = Test-Route -Name "CRM lead create form" -Path "/CRM/Leads/Create" -Contains "Lead name"
 
 Write-Host ""
 Write-Host ("Result: {0} passed, {1} failed." -f $passed, $failures) -ForegroundColor Cyan

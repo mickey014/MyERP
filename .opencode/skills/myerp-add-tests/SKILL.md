@@ -100,26 +100,43 @@ and stock/return limits where they apply.
 
 ## 3. Selenium tests (`tests/MyERP.SeleniumTests`)
 
-- Read-only journeys use `[E2EFact]` / `[E2ETheory]`; data-creating journeys use
-  `[E2EWriteFact]`.
-- These attributes set `Skip` at discovery: without `MYERP_E2E=1` (and
-  `MYERP_E2E_WRITES=1` for writes) nothing runs.
-- Derive from `E2ETestBase`; use `Open(path)`, `WaitForText(...)`,
-  `Wait(Driver).Until(...)`. Never use implicit waits or `Thread.Sleep`.
+The suite is a **real-data gate**: every journey creates unique records through
+the UI and then proves them by reading them back (list row, details page,
+receipt, stock count). No read-only page-text checks.
+
+- Every journey uses `[E2EWriteFact]`; both `MYERP_E2E=1` and
+  `MYERP_E2E_WRITES=1` are required, or the test is skipped at discovery.
+- Derive from `E2ETestBase` and mark the class `[Collection("E2E")]` — the
+  journeys share one database and must not run in parallel.
+- Use the `Journey` helpers (`CreateCategory`, `CreateProduct`, `AddStock`,
+  `SellOne`, `OpenSaleDetails`, `CreateCustomer`, `Click`, `Fill`,
+  `FillByName`, `WaitForRow`, `WaitForText`). They already wait explicitly;
+  never add `Thread.Sleep` or implicit waits.
+- Use `E2EJourney.NextCategoryName()` / `NextProductSku()` / `NextLastName()` /
+  `NextPhone()` for unique values. Names are `E2E <guid>`; reruns accumulate
+  rows on purpose.
+- `Journey.Click` scrolls to the element and falls back to a DOM click, which
+  handles sticky headers and long accumulated tables. Prefer it over
+  `element.Click()`.
 - Always wait for client-rendered content (for example
   `.terminal__product-card`) before asserting.
-- Write journeys must use unique values (a `Guid` suffix) and cleartext hidden
-  fields, not fixed names.
 
-Current suite: `ReadOnlyJourneyTests` has 16 tests (theory rows count
-individually) and `WriteJourneyTests` has 2 — a green full run is 18 passed.
-Adding a journey means bumping that number; report pass/fail/skip per class.
+Current suite — a green full run is **8 passed, 0 skipped**:
+
+| Class | Tests | Journeys |
+| --- | ---: | --- |
+| `PosJourneyTests` | 6 | category create/edit/deactivate, product create + terminal, stock add, sale + payment, return + stock restore, void + stock restore |
+| `CrmJourneyTests` | 2 | customer create/edit, terminal quick-add |
+
+Adding a journey means bumping the total; report per-class pass/fail/skip and
+the records created.
 
 A skipped test is the only symptom of a mistyped variable, so prove the ones you
-set: `MYERP_E2E=1` → `Skipped: 0`; `MYERP_E2E_WRITES=1` → both write journeys
-passed and new rows exist; `MYERP_E2E_BASE_URL` → point one test at a dead port
-and expect `ERR_CONNECTION_REFUSED`; `MYERP_E2E_BROWSER=edge` → an
-`msedgedriver` appears in `~/.cache/selenium/`, otherwise Chrome is used.
+set: `MYERP_E2E=1` → `Skipped: 0`; `MYERP_E2E_WRITES=1` → the records appear;
+`MYERP_E2E_BASE_URL` → set it to `http://localhost:5999` and run one journey
+with `dotnet test --filter ...`; it must fail with `ERR_CONNECTION_REFUSED`;
+`MYERP_E2E_BROWSER=edge` → an `msedgedriver` appears in
+`~/.cache/selenium/`, otherwise Chrome is used.
 
 ## 4. Required verification
 
@@ -127,13 +144,13 @@ and expect `ERR_CONNECTION_REFUSED`; `MYERP_E2E_BROWSER=edge` → an
 dotnet build MyERP.slnx
 dotnet test tests/MyERP.UnitTests/MyERP.UnitTests.csproj
 dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj
-dotnet test tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj `
-  --logger "trx;LogFileName=selenium.trx"   # add this when you need per-class counts
+.\Scripts\Run-Selenium.ps1        # seeds, starts the app, writes a TRX, fails on a skip
 ```
 
-Selenium is skipped by default; to actually run it, start the app and set the
-environment variables in `docs/TESTING.md`. Do not report the work as done while
-any of the first three commands fails.
+The runner expects **8 passed, 0 skipped** and reports per-class counts from
+`tests/MyERP.SeleniumTests/TestResults/selenium.trx`. Do not report the work as
+done while any of these fails, and never report Selenium as "skipped" when the
+runner is available.
 
 ## 5. Pitfalls
 
@@ -144,5 +161,10 @@ any of the first three commands fails.
 | forgetting the antiforgery token | `400 Bad Request` on a form POST | scrape the token from the page you post to |
 | reusing a consumed idempotency key with different data | `Conflict` result | replay only with the identical payload |
 | hardcoding identity ids | test breaks when seed order changes | query by SKU/name |
-| starting the app inside Selenium tests | port clashes, slow suite | drive the external `MYERP_E2E_BASE_URL` |
+| clicking a Bootstrap radio input with `btn-check` | `ElementClickInterceptedException` from its `<label>` | click `label[for='<id>']` |
+| clicking a row action deep in a long accumulated table | `ElementClickInterceptedException` at a far-off point | `Journey.Click(element)` (scrolls to centre, DOM fallback) |
+| using the Razor expression as an element id | `NoSuchElementException` for `Items[0].X` | tag helper renders `Items_0__X` |
+| assuming an input has an `id` | `NoSuchElementException` on the returns lookup box | `Journey.FillByName("invoiceNumber", ...)` |
+| `$ErrorActionPreference = "Stop"` around a native tool | script aborts when xUnit writes `[FAIL]` to stderr | wrap `dotnet` calls and check `$LASTEXITCODE` |
+| starting the app inside Selenium tests | port clashes, slow suite | let `Scripts/Run-Selenium.ps1` own the lifecycle |
 | `Thread.Sleep` in a browser test | flaky on slower machines | explicit `WebDriverWait` |

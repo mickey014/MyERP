@@ -9,6 +9,7 @@ public abstract class E2ETestBase : IClassFixture<E2EFixture>
     protected E2ETestBase(E2EFixture fixture)
     {
         Fixture = fixture;
+        Journey = new E2EJourney(fixture.Driver, E2EEnvironment.BaseUrl);
     }
 
     protected E2EFixture Fixture { get; }
@@ -16,6 +17,9 @@ public abstract class E2ETestBase : IClassFixture<E2EFixture>
     protected IWebDriver Driver => Fixture.Driver;
 
     protected string BaseUrl => E2EEnvironment.BaseUrl;
+
+    /// <summary>Writes records through the UI and proves them by reading them back.</summary>
+    protected E2EJourney Journey { get; }
 
     /// <summary>Loads a path and waits for the document to finish loading.</summary>
     protected void Open(string path)

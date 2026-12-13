@@ -127,7 +127,8 @@ Automated coverage lives in `tests/` (see `docs/TESTING.md`):
 - `tests/MyERP.UnitTests` — entities, domain services, handlers, idempotency behavior.
 - `tests/MyERP.IntegrationTests` — the full MVC pipeline over EF InMemory, including
   idempotent replay and the write flows.
-- `tests/MyERP.SeleniumTests` — opt-in browser journeys (`MYERP_E2E=1`).
+- `tests/MyERP.SeleniumTests` — opt-in real-data browser journeys
+  (`MYERP_E2E=1` + `MYERP_E2E_WRITES=1`; run via `.\Scripts\Run-Selenium.ps1`).
 
 Run them with `dotnet test MyERP.slnx`. Beyond that:
 

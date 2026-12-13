@@ -21,6 +21,7 @@ MyERP/
     ├── Update-Database.ps1
     ├── Remove-Migration.ps1
     ├── List-Migrations.ps1
+    ├── Run-Selenium.ps1
     └── README.md
 ```
 
@@ -155,6 +156,22 @@ Usage:
 ```
 
 Use this to review migration history when troubleshooting database updates.
+
+### 4.5 Run-Selenium.ps1
+
+Runs the real-data browser journeys against a seeded Development database. It
+builds, seeds, reuses or starts the app, runs the Selenium project with the E2E
+gate enabled, writes `tests/MyERP.SeleniumTests/TestResults/selenium.trx`, and
+exits non-zero when a test fails **or is skipped**.
+
+```powershell
+.\Scripts\Run-Selenium.ps1
+.\Scripts\Run-Selenium.ps1 -SkipBuild -SkipSeed          # app already running
+.\Scripts\Run-Selenium.ps1 -Browser edge -Filter "FullyQualifiedName~PosJourneyTests"
+```
+
+A green run is 8 passed, 0 skipped. The journeys create `E2E <guid>` rows, which
+is intended. The gate is documented in `docs/TESTING.md`.
 
 ## 5. .NET User Secrets
 
@@ -374,6 +391,7 @@ Do not suppress vulnerability warnings simply to obtain a successful build.
 | Update database         | `.\Scripts\Update-Database.ps1`                                                                                                 |
 | Remove latest migration | `.\Scripts\Remove-Migration.ps1`                                                                                                |
 | List migrations         | `.\Scripts\List-Migrations.ps1`                                                                                                 |
+| Selenium real-data gate | `.\Scripts\Run-Selenium.ps1`                                                                                                    |
 | Build solution          | `dotnet build`                                                                                                                  |
 
 ---

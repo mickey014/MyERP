@@ -284,6 +284,23 @@ Read-only route check (app must be running):
 Manual write-path checks (checkout, void, return, replay) are in
 `docs/SMOKE-TESTS.md`.
 
+### 6.1 Selenium end-to-end gate
+
+The Selenium journeys create real records through the UI and verify them, so
+they need the seeded Development database and a running app:
+
+```powershell
+dotnet run --project MyERP.Web -- --seed                       # exits; starts no server
+dotnet run --project MyERP.Web --launch-profile development    # second terminal
+.\Scripts\Run-Selenium.ps1 -SkipBuild -SkipSeed                # third terminal
+```
+
+`Run-Selenium.ps1` with no switches does all three steps itself: build, seed,
+start (or reuse) the app, run the journeys, write
+`tests/MyERP.SeleniumTests/TestResults/selenium.trx`, and fail on any failure
+**or skip**. Expect **8 passed, 0 skipped**. The only side effect is new
+`E2E <guid>` rows in the Development database, which is intended.
+
 ---
 
 ## 7. Troubleshooting
@@ -296,6 +313,7 @@ Manual write-path checks (checkout, void, return, replay) are in
 | `--seed` runs but a feature inserts nothing | Its `SeederFlags` row is disabled | Enable the row or delete it so it is recreated enabled |
 | A second `--seed` still adds rows | A seeder lost its existence check | Restore the idempotency check; compare counts across two runs |
 | Nothing listens after `dotnet run` | Port already in use | Stop the other instance, or run with a different profile/URLs |
+| `--seed` fails with `Connection Timeout Expired` / login timeout | Slow local SQL Server login; the default 15 s is tight | Add `Connect Timeout=60` to the user-secret connection string (local only) |
 | Browser warns about the HTTPS certificate | Local dev certificate is not trusted | Trust it (`dotnet dev-certs https --trust`), or use the `http://` URL |
 | Wrong environment on startup | Profile not passed, or env var overridden | Pass `--launch-profile <name>`, check `ASPNETCORE_ENVIRONMENT` |
 
@@ -316,6 +334,7 @@ Manual write-path checks (checkout, void, return, replay) are in
 | Add migration | `.\Scripts\Add-Migration.ps1 -Name DescriptiveName` |
 | Check pending model changes | `dotnet ef migrations has-pending-model-changes --project .\MyERP.Infrastructure\MyERP.Infrastructure.csproj --startup-project .\MyERP.Web\MyERP.Web.csproj --context ApplicationDbContext` |
 | Smoke test | `.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164 -SkipBuild` |
+| Selenium real-data gate | `.\Scripts\Run-Selenium.ps1` |
 
 ---
 

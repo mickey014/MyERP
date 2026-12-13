@@ -1,0 +1,160 @@
+# MyERP — Project Memory
+
+Running log of every task or feature assigned to the agent. Newest entries go at
+the bottom.
+
+Every entry **must** end with the phase it completed, written as
+`Phase (<n>) End`. Use the latest completed phase number; docs-only or tooling
+tasks inherit the phase they follow. Do not leave the placeholder `(*)` in a
+finished entry.
+
+## Phase status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| Phase 1 | Foundation — solution, layers, startup, layout, `/Modules` launcher | Done |
+| Phase 2 | POS and CRM module shells — dashboards, placeholder routes, layouts, sidebars | Done |
+| Phase 3 | Database and seeding — EF migrations, lookup seeders, `SeederFlags`, idempotent seeding | Done |
+| Phase 4 | POS catalog and stock — Categories, Products, Inventory, POS dashboard | Done |
+| Phase 5 | POS terminal and sales — Terminal checkout, Sales, Payments, Returns | Done |
+| Phase 6 | CRM customers — CRUD, profile history, notes, live dashboard | Done |
+| Phase 7 | CRM leads — pipeline, conversion, profile tab | Done |
+| Testing | Unit, integration, real-data Selenium gate, smoke scripts | Done |
+
+Still placeholders (HTTP 200 only, await a later phase): CRM Opportunities,
+Activities, and Follow-ups.
+
+## Log
+
+### 2026-10-03 — Phase 1: foundation
+
+- Scope: layered solution (`Domain` → `Application` → `Infrastructure` → `Web`),
+  startup/composition, root layout and navbar, `/Modules` launcher, module
+  registry and navigation metadata.
+- Key files: `MyERP.Web/Program.cs`, `MyERP.Web/DependencyInjection.cs`,
+  `MyERP.Infrastructure/Configurations/ModuleRegistry.cs`,
+  `MyERP.Web/Views/Shared/_Layout.cshtml`.
+- Commit: `45c50a4`.
+- Verification: solution build; `/Modules` launcher renders.
+Phase (1) End
+
+### 2026-11-06 — Phase 2: module shells
+
+- Scope: POS and CRM module folders, per-module layouts, dashboards, sidebars,
+  module view-location expansion, and placeholder pages for later features.
+- Key files: `MyERP.Web/Modules/POS`, `MyERP.Web/Modules/CRM`,
+  `MyERP.Infrastructure/Razor/ModuleViewLocationExpander.cs`,
+  `POSNavigation.cs`, `CRMNavigation.cs`.
+- Commits: `ae45d3a`, `7a65171`, `b21992f`, `ad74921`.
+- Verification: every shell route returns 200; sidebars and dashboards render.
+Phase (2) End
+
+### 2026-12-05 — Phase 3: database and seeding
+
+- Scope: EF Core `ApplicationDbContext` with migration history, global
+  `decimal(18,2)` / `datetime2` conventions, `SeederFlags`-gated feature
+  seeders, lookup/demo data, and idempotent seeding.
+- Key files: `MyERP.Infrastructure/Persistence/ApplicationDbContext.cs`,
+  `MyERP.Infrastructure/Migrations/`, `MyERP.Infrastructure/Seeding/`.
+- Commits: `405f776`, seeding and migration follow-ups.
+- Verification: `--seed` run in Development, seed rows present, rerun does not
+  duplicate.
+Phase (3) End
+
+### 2026-12-08 — Phase 4: POS catalog and stock
+
+- Scope: Category management (list/create/edit/deactivate, idempotent create),
+  Product catalog, inventory stock adjustments with ledger, real POS dashboard
+  totals.
+- Key files: `MyERP.Web/Modules/POS/Controllers/{Categories,Products,Inventory,Dashboard}Controller.cs`,
+  `MyERP.Domain/Entities/{Category,Product,InventoryTransaction}.cs`.
+- Commits: `d05422c`, `ab29b1f`, plus CQRS refactor `7a9f1c0`.
+- Verification: manual smoke checklist Phase 4; category/product/stock writes
+  persist and replay-safe creates reject duplicate keys.
+Phase (4) End
+
+### 2026-12-08 — Phase 5: terminal, sales, payments, returns
+
+- Scope: POS terminal checkout (JSON endpoints), sale creation and voiding,
+  payment recording, returns with stock restoration, sales/payments/returns
+  history pages.
+- Key files: `MyERP.Web/Modules/POS/Controllers/{Terminal,Sales,Payments,Returns}Controller.cs`,
+  `MyERP.Domain/Entities/Sale.cs`, `MyERP.Domain/Entities/SalePayment.cs`.
+- Commit: `47e6762`.
+- Verification: smoke test `Phase 1-5 Smoke Tests Success` (`2992a8b`);
+  checkout, payment, and return journeys pass.
+Phase (5) End
+
+### 2026-12-09 — Test suites
+
+- Scope: added `MyERP.UnitTests`, `MyERP.IntegrationTests` (real pipeline over
+  EF InMemory), and `MyERP.SeleniumTests` (opt-in browser journeys), plus the
+  read-only smoke script.
+- Key files: `tests/`, `Scripts/Smoke-Test.ps1`.
+- Commit: `5355f54`.
+- Verification: `dotnet test MyERP.slnx`; Selenium remains skipped unless the
+  E2E gates are set.
+Phase (6) End
+
+### 2026-12-10 — Phase 6: CRM customers
+
+- Scope: customer CRUD (create/update/activate/deactivate), profile history and
+  notes, live CRM dashboard counts, demo customer seeding.
+- Key files: `MyERP.Web/Modules/CRM/Controllers/{Customers,Dashboard}Controller.cs`,
+  `MyERP.Domain/Entities/Customer.cs`, `CustomerNote.cs`.
+- Commit: `1d26059`.
+- Verification: Phase 6 integration tests and manual smoke checklist; customer
+  records created through the UI are listed and open on the profile page.
+Phase (6) End
+
+### 2026-12-11 — Phase 7: CRM leads
+
+- Scope: leads pipeline (create/edit, statuses), lead-to-customer conversion,
+  leads tab on the customer profile, lead demo seeding.
+- Key files: `MyERP.Web/Modules/CRM/Controllers/LeadsController.cs`,
+  `MyERP.Domain/Entities/Lead.cs`, `MyERP.Domain/Services/LeadDomainService.cs`.
+- Commit: `54ac8c4`; integrated into `kirk/agents-review` by `3cfba68`.
+- Verification: Phase 7 integration tests; lead conversion creates a customer
+  and preserves history.
+Phase (7) End
+
+### 2026-12-12 — Real-data Selenium gate
+
+- Scope: Selenium journeys now create unique `E2E <guid>` records through the
+  UI and verify them by reading them back; `Run-Selenium.ps1` seeds, starts the
+  app, and fails on any skip.
+- Key files: `Scripts/Run-Selenium.ps1`, `tests/MyERP.SeleniumTests/`.
+- Commits: `13a70a0`, `a78dd83`.
+- Verification: `.\Scripts\Run-Selenium.ps1` — 8 passed, 0 skipped.
+Phase (7) End
+
+### 2026-12-13 — Project memory log
+
+- Scope: added this `Memory.md` and a rule in `AGENTS.md` so every finished
+  task or feature is logged with its phase marker.
+- Branch: `agents/project-memory`.
+- Verification: docs-only change; no build or test impact.
+Phase (7) End
+
+### 2026-12-13 — Token-efficient workflow
+
+- Scope: documented the agent workflow in `AGENTS.md`: read project context,
+  identify the target module, read only relevant files, implement without
+  rereading unrelated modules, and run targeted builds/tests while iterating.
+  Full suites plus the Selenium gate still run before reporting done.
+- Branch: `agents/project-memory`.
+- Verification: docs-only change; no build or test impact.
+Phase (7) End
+
+## Entry template
+
+```markdown
+### YYYY-MM-DD — <task or feature>
+
+- Scope: <what changed and why>
+- Key files: <paths a reader should open first>
+- Branch / commits: <agents/... and hashes>
+- Verification: <commands run and their result>
+
+Phase (<n>) End
+```

@@ -136,7 +136,57 @@
                 <p class="text-muted mb-0">Activities will show up here once CRM Activities is built.</p>
             </div>
             <div class="tab-pane fade" id="tab-leads" role="tabpanel">
-                <p class="text-muted mb-0">Leads will show up here once CRM Leads is built.</p>
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="Leads"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> New Lead
+                    </a>
+                </div>
+
+                @if (!Model.Leads.Any())
+                {
+                    <p class="text-muted mb-0">No leads linked to this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Lead</th>
+                                <th>Status</th>
+                                <th class="text-end">Est. Value</th>
+                                <th>Added</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var lead in Model.Leads)
+                            {
+                                <tr>
+                                    <td>@lead.LeadName</td>
+                                    <td><span class="status-pill @lead.StatusCssClass">@lead.StatusName</span></td>
+                                    <td class="text-end">
+                                        @(lead.EstimatedValue.HasValue
+                                            ? "₱" + lead.EstimatedValue.Value.ToString("N2")
+                                            : "—")
+                                    </td>
+                                    <td class="text-muted">@lead.CreatedAt.ToString("MMM d, yyyy")</td>
+                                    <td class="text-end">
+                                        <a asp-controller="Leads"
+                                           asp-action="Edit"
+                                           asp-route-id="@lead.LeadID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
             </div>
             <div class="tab-pane fade" id="tab-opportunities" role="tabpanel">
                 <p class="text-muted mb-0">Opportunities will show up here once CRM Opportunities is built.</p>

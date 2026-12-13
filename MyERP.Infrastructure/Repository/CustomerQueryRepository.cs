@@ -140,6 +140,17 @@ namespace MyERP.Infrastructure.Repository
                             CreatedBy = note.CreatedBy,
                             CreatedAt = note.CreatedAt
                         })
+                        .ToList(),
+                    Leads = customer.Leads
+                        .OrderByDescending(lead => lead.CreatedAt)
+                        .Select(lead => new CustomerLeadReadModel
+                        {
+                            LeadID = lead.LeadID,
+                            LeadName = lead.LeadName,
+                            StatusName = lead.LeadStatus.Name,
+                            EstimatedValue = lead.EstimatedValue,
+                            CreatedAt = lead.CreatedAt
+                        })
                         .ToList()
                 })
                 .FirstOrDefaultAsync(cancellationToken);

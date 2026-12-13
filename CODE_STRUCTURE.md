@@ -19,7 +19,7 @@ Scripts               placeholder project that carries the PowerShell scripts
 - `MyERP.Web` is the only executable web host. There is no separate API project.
 - Tests are three xUnit projects under `tests/`: `MyERP.UnitTests`,
   `MyERP.IntegrationTests` (EF InMemory over `WebApplicationFactory`), and
-  `MyERP.SeleniumTests` (opt-in browser journeys). See `docs/TESTING.md`.
+  `MyERP.SeleniumTests` (opt-in real-data browser journeys). See `docs/TESTING.md`.
 - There is no CI workflow, lint config, or formatter config.
 
 ## Startup and composition
@@ -189,8 +189,9 @@ Adding a feature:
 5. Add DTOs, view models, mappings, controller actions, and module views in Web.
 6. Add a migration if the persistence model changed.
 7. Add the matching tests (unit for rules/handlers, integration for routes and
-   forms, Selenium for journeys) and run `dotnet build MyERP.slnx` plus
-   `dotnet test MyERP.slnx`. See `docs/TESTING.md`.
+   forms, a real-data Selenium journey) and run `dotnet build MyERP.slnx`,
+   `dotnet test MyERP.slnx`, and `.\Scripts\Run-Selenium.ps1`. See
+   `docs/TESTING.md`.
 
 Adding a module:
 

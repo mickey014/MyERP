@@ -1,0 +1,241 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
+
+namespace MyERP.SeleniumTests.Infrastructure;
+
+/// <summary>
+/// Real-data actions shared by the browser journeys. Every helper drives the
+/// public UI, waits for the navigation it triggers, and reads the record back
+/// (list row, details page, receipt, stock row) before the test moves on.
+/// </summary>
+public sealed class E2EJourney
+{
+    private readonly IWebDriver driver;
+    private readonly string baseUrl;
+
+    public E2EJourney(IWebDriver driver, string baseUrl)
+    {
+        this.driver = driver;
+        this.baseUrl = baseUrl.TrimEnd('/');
+    }
+
+    /// <summary>The product a journey created, so later steps can find it again.</summary>
+    public sealed record ProductSeed(string Sku, string Name);
+
+    public static string NextCategoryName() => $"E2E Cat {NewToken()}";
+
+    public static string NextProductSku() => $"E2E-{NewToken(12)}".ToUpperInvariant();
+
+    public static string NextProductName() => $"E2E Product {NewToken(8)}";
+
+    public static string NextLastName() => $"E2E{NewToken(10)}";
+
+    public static string NextPhone() => $"0917{NewToken(7)}";
+
+    // ---------------------------------------------------------------
+    // Navigation and form helpers
+    // ---------------------------------------------------------------
+
+    public void Open(string path)
+    {
+        driver.Navigate().GoToUrl(baseUrl + path);
+
+        Wait().Until(d => ((IJavaScriptExecutor)d)
+            .ExecuteScript("return document.readyState")?.ToString() == "complete");
+    }
+
+    public void Fill(string id, string value)
+    {
+        var input = Wait().Until(d => d.FindElement(By.Id(id)));
+        input.Clear();
+        input.SendKeys(value);
+    }
+
+    /// <summary>Fills an input that only has a <c>name</c>, such as the returns lookup box.</summary>
+    public void FillByName(string name, string value)
+    {
+        var input = Wait().Until(d => d.FindElement(By.Name(name)));
+        input.Clear();
+        input.SendKeys(value);
+    }
+
+    /// <summary>
+    /// Scrolls the element to the middle of the viewport and clicks it, falling
+    /// back to a DOM click when a sticky header/footer or toast would intercept
+    /// the pointer. Long lists (many accumulated E2E rows) need this.
+    /// </summary>
+    public void Click(IWebElement element)
+    {
+        ((IJavaScriptExecutor)driver).ExecuteScript(
+            "arguments[0].scrollIntoView({ block: 'center', inline: 'center' });",
+            element);
+
+        try
+        {
+            element.Click();
+        }
+        catch (ElementClickInterceptedException)
+        {
+            ((IJavaScriptExecutor)driver).ExecuteScript("arguments[0].click();", element);
+        }
+    }
+
+    /// <summary>Submits the page's main create/edit form.</summary>
+    public void Submit() =>
+        Click(driver.FindElement(By.CssSelector("form[data-submit-once] button[type='submit']")));
+
+    /// <summary>Submits a form that intentionally has no <c>data-submit-once</c>.</summary>
+    public void SubmitForm(string buttonSelector) =>
+        Click(driver.FindElement(By.CssSelector(buttonSelector)));
+
+    public IWebElement WaitForRow(string text) =>
+        Wait().Until(d => d.FindElements(By.CssSelector("table.data-table tbody tr"))
+            .FirstOrDefault(row => row.Displayed && row.Text.Contains(text)));
+
+    public void WaitForText(string text) =>
+        Wait().Until(d => d.PageSource.Contains(text));
+
+    public void WaitForUrlContaining(string fragment) =>
+        Wait().Until(d => d.Url.Contains(fragment));
+
+    public void WaitForPathEndsWith(string suffix) =>
+        Wait().Until(d => new Uri(d.Url).AbsolutePath.TrimEnd('/')
+            .EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+    public void WaitForTerminalGrid() =>
+        Wait().Until(d => d.FindElements(By.CssSelector(".terminal__product-card")).Count > 0);
+
+    // ---------------------------------------------------------------
+    // POS records
+    // ---------------------------------------------------------------
+
+    public void CreateCategory(string name)
+    {
+        Open("/POS/Categories/Create");
+        Fill("Name", name);
+        Fill("Description", "Created by the real-data Selenium journey.");
+        Submit();
+        WaitForPathEndsWith("/POS/Categories");
+        WaitForText($"Category \"{name}\" was created.");
+        WaitForRow(name);
+    }
+
+    public ProductSeed CreateProduct(string categoryName, decimal sellingPrice = 10m)
+    {
+        var sku = NextProductSku();
+        var name = NextProductName();
+
+        Open("/POS/Products/Create");
+        Fill("SKU", sku);
+        Fill("Name", name);
+        new SelectElement(driver.FindElement(By.Id("CategoryID"))).SelectByText(categoryName);
+        Fill("CostPrice", "5.00");
+        Fill("SellingPrice", sellingPrice.ToString("0.00", CultureInfo.InvariantCulture));
+        Fill("ReorderLevel", "0");
+
+        Submit();
+        WaitForPathEndsWith("/POS/Products");
+        WaitForText($"Product \"{name}\" was created.");
+        WaitForRow(sku);
+
+        return new ProductSeed(sku, name);
+    }
+
+    /// <summary>Adds stock and proves the Inventory list shows the new count.</summary>
+    public void AddStock(string sku, int quantity)
+    {
+        Open($"/POS/Inventory?search={Uri.EscapeDataString(sku)}");
+        var row = WaitForRow(sku);
+        Click(row.FindElement(By.CssSelector("a[title='Adjust stock']")));
+        WaitForUrlContaining("/POS/Inventory/Adjust/");
+
+        // The radio itself is visually hidden behind its Bootstrap label; the
+        // Add mode is already checked, but clicking the label proves the toggle.
+        Click(driver.FindElement(By.CssSelector("label[for='typeAdd']")));
+        Fill("Quantity", quantity.ToString(CultureInfo.InvariantCulture));
+        Submit();
+
+        Wait().Until(d => !d.Url.Contains("/POS/Inventory/Adjust/"));
+        WaitForText("Stock was updated.");
+        Assert.Equal(quantity, OnHand(sku));
+    }
+
+    /// <summary>Reads the On Hand column for a SKU from the Inventory list.</summary>
+    public int OnHand(string sku)
+    {
+        Open($"/POS/Inventory?search={Uri.EscapeDataString(sku)}");
+        var row = WaitForRow(sku);
+        var cell = row.FindElements(By.TagName("td"))[3].Text.Trim();
+        var digits = new string(cell.TakeWhile(char.IsDigit).ToArray());
+        return int.Parse(digits, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Sells one unit at the Terminal and returns the invoice number.</summary>
+    public string SellOne(string sku, string productName, decimal price = 10m)
+    {
+        Open("/POS/Terminal");
+        WaitForTerminalGrid();
+
+        Fill("terminalSearch", sku);
+        Wait().Until(d => d.FindElements(By.CssSelector(".terminal__product-card"))
+            .Any(card => card.Text.Contains(productName)));
+
+        Click(driver.FindElement(By.CssSelector(".terminal__product-card:not(.is-disabled)")));
+        Wait().Until(d => d.FindElement(By.Id("terminalCartItems")).Text.Contains(productName));
+
+        Fill("paymentAmountInput", price.ToString("0.00", CultureInfo.InvariantCulture));
+        Click(driver.FindElement(By.Id("btnAddPayment")));
+        Wait().Until(d => d.FindElement(By.Id("btnCheckout")).Enabled);
+        Click(driver.FindElement(By.Id("btnCheckout")));
+
+        var receipt = Wait().Until(d =>
+        {
+            var modal = d.FindElement(By.Id("receiptModal"));
+            return modal.Displayed ? d.FindElement(By.Id("receiptContent")).Text : null;
+        });
+
+        var match = Regex.Match(receipt, @"Invoice:\s*(?<invoice>\S+)");
+        Assert.True(match.Success, $"The receipt did not show an invoice number: {receipt}");
+        return match.Groups["invoice"].Value;
+    }
+
+    /// <summary>Opens a sale from the Sales list and returns the details page.</summary>
+    public void OpenSaleDetails(string invoice)
+    {
+        Open($"/POS/Sales?search={Uri.EscapeDataString(invoice)}");
+        var row = WaitForRow(invoice);
+        Click(row.FindElement(By.CssSelector("a[title='View details']")));
+        WaitForUrlContaining("/POS/Sales/Details/");
+        WaitForText(invoice);
+    }
+
+    // ---------------------------------------------------------------
+    // CRM records
+    // ---------------------------------------------------------------
+
+    public void CreateCustomer(string firstName, string lastName, string phone)
+    {
+        Open("/CRM/Customers/Create");
+        Fill("FirstName", firstName);
+        Fill("LastName", lastName);
+        Fill("Phone", phone);
+        Submit();
+        WaitForPathEndsWith("/CRM/Customers");
+        WaitForText($"Customer \"{firstName} {lastName}\" was created.");
+        WaitForRow(lastName);
+    }
+
+    public void OpenCustomerDetails(string search)
+    {
+        Open($"/CRM/Customers?search={Uri.EscapeDataString(search)}");
+        var row = WaitForRow(search);
+        Click(row.FindElement(By.CssSelector("a.fw-semibold")));
+        WaitForUrlContaining("/CRM/Customers/Details/");
+    }
+
+    private static string NewToken(int length = 12) => Guid.NewGuid().ToString("N")[..length];
+
+    private WebDriverWait Wait() => new(driver, TimeSpan.FromSeconds(20));
+}

@@ -98,6 +98,16 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     CreatedAt = note.CreatedAt
                 })
                 .ToList(),
+            Leads = profile.Leads
+                .Select(lead => new CustomerLeadRowViewModel
+                {
+                    LeadID = lead.LeadID,
+                    LeadName = lead.LeadName,
+                    StatusName = lead.StatusName,
+                    EstimatedValue = lead.EstimatedValue,
+                    CreatedAt = lead.CreatedAt
+                })
+                .ToList(),
             AddNoteIdempotencyKey = addNoteIdempotencyKey
         };
     }
