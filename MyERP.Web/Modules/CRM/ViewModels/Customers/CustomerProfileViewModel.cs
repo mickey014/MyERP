@@ -1,5 +1,6 @@
 using MyERP.Domain.Enums;
 using MyERP.Web.Modules.CRM.ViewModels.Leads;
+using MyERP.Web.Modules.CRM.ViewModels.Opportunities;
 
 namespace MyERP.Web.Modules.CRM.ViewModels.Customers
 {
@@ -27,6 +28,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         public IReadOnlyList<CustomerSaleRowViewModel> RecentSales { get; set; } = [];
         public IReadOnlyList<CustomerNoteRowViewModel> Notes { get; set; } = [];
         public IReadOnlyList<CustomerLeadRowViewModel> Leads { get; set; } = [];
+        public IReadOnlyList<CustomerOpportunityRowViewModel> Opportunities { get; set; } = [];
 
         /// <summary>A fresh key for the note form this page view renders.</summary>
         public Guid AddNoteIdempotencyKey { get; set; }
@@ -58,5 +60,17 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         public DateTime CreatedAt { get; set; }
 
         public string StatusCssClass => LeadStatusStyle.For(StatusName);
+    }
+
+    /// <summary>One row in the profile's Opportunities tab.</summary>
+    public class CustomerOpportunityRowViewModel
+    {
+        public int OpportunityID { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string StageName { get; set; } = string.Empty;
+        public decimal EstimatedValue { get; set; }
+        public DateTime? ExpectedCloseDate { get; set; }
+
+        public string StageCssClass => OpportunityStageStyle.For(StageName);
     }
 }

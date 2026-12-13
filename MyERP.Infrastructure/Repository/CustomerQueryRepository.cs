@@ -151,6 +151,17 @@ namespace MyERP.Infrastructure.Repository
                             EstimatedValue = lead.EstimatedValue,
                             CreatedAt = lead.CreatedAt
                         })
+                        .ToList(),
+                    Opportunities = customer.Opportunities
+                        .OrderByDescending(opportunity => opportunity.CreatedAt)
+                        .Select(opportunity => new CustomerOpportunityReadModel
+                        {
+                            OpportunityID = opportunity.OpportunityID,
+                            Name = opportunity.Name,
+                            StageName = opportunity.OpportunityStage.Name,
+                            EstimatedValue = opportunity.EstimatedValue,
+                            ExpectedCloseDate = opportunity.ExpectedCloseDate
+                        })
                         .ToList()
                 })
                 .FirstOrDefaultAsync(cancellationToken);

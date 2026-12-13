@@ -108,6 +108,16 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     CreatedAt = lead.CreatedAt
                 })
                 .ToList(),
+            Opportunities = profile.Opportunities
+                .Select(opportunity => new CustomerOpportunityRowViewModel
+                {
+                    OpportunityID = opportunity.OpportunityID,
+                    Name = opportunity.Name,
+                    StageName = opportunity.StageName,
+                    EstimatedValue = opportunity.EstimatedValue,
+                    ExpectedCloseDate = opportunity.ExpectedCloseDate
+                })
+                .ToList(),
             AddNoteIdempotencyKey = addNoteIdempotencyKey
         };
     }

@@ -170,7 +170,7 @@ exits non-zero when a test fails **or is skipped**.
 .\Scripts\Run-Selenium.ps1 -Browser edge -Filter "FullyQualifiedName~PosJourneyTests"
 ```
 
-A green run is 8 passed, 0 skipped. The journeys create `E2E <guid>` rows, which
+A green run is 9 passed, 0 skipped. The journeys create `E2E <guid>` rows, which
 is intended. The gate is documented in `docs/TESTING.md`.
 
 ## 5. .NET User Secrets

@@ -7,9 +7,10 @@ namespace MyERP.Infrastructure.Seeding;
 
 /// <summary>
 /// Gives the CRM pipeline something to look at on a fresh database: a few
-/// leads across the status chips, one of them captured for a demo customer so
-/// the profile's Leads tab has a row. Safe to run repeatedly — a lead is only
-/// added when its name is not there yet.
+/// leads across the status chips (one captured for a demo customer so the
+/// profile's Leads tab has a row) and a few deals across the opportunity
+/// board. Safe to run repeatedly — a row is only added when its name is not
+/// there yet.
 /// </summary>
 public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
 {
@@ -17,7 +18,7 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
 
     public int Order => 50;
 
-    /// <summary>The customer the demo leads were captured for, when it exists.</summary>
+    /// <summary>The customer the demo leads and deals were captured for, when it exists.</summary>
     private const string DemoCustomerCode = "CUST-DEMO-001";
 
     private static readonly (string LeadName, string Status, string? Source, string? Email, string? Phone, decimal? EstimatedValue, bool ForDemoCustomer)[] Leads =
@@ -28,7 +29,35 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
         ("Bayanihan Foods", "Lost", "Walk-in", null, "0917-100-0003", null, false)
     ];
 
+    /// <summary>
+    /// Demo deals spread across the board. DaysToClose is measured from today,
+    /// so the open pipeline always has sensible (and one overdue) dates.
+    /// </summary>
+    private static readonly (string Name, string Stage, decimal EstimatedValue, int DaysToClose, bool ForDemoCustomer)[] Opportunities =
+    [
+        ("Maria Santos — office supplies renewal", "Negotiation", 48000m, 12, true),
+        ("Acme Trading — annual contract", "Proposal", 150000m, 30, false),
+        ("Carlo Mendoza — starter package", "Qualified", 28000m, -5, false),
+        ("Bayanihan Foods — restock deal", "Won", 92000m, -10, false),
+        ("Northwind Pilots — pilot program", "Lost", 60000m, -30, false),
+        ("Acme Trading — branch rollout", "New", 210000m, 45, false)
+    ];
+
     public async Task SeedAsync(ApplicationDbContext db, CancellationToken cancellationToken)
+    {
+        var demoCustomerId = await db.Customers
+            .Where(customer => customer.CustomerCode == DemoCustomerCode)
+            .Select(customer => (int?)customer.CustomerID)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        await SeedLeadsAsync(db, demoCustomerId, cancellationToken);
+        await SeedOpportunitiesAsync(db, demoCustomerId, cancellationToken);
+    }
+
+    private async Task SeedLeadsAsync(
+        ApplicationDbContext db,
+        int? demoCustomerId,
+        CancellationToken cancellationToken)
     {
         var statusIds = await db.LeadStatuses
             .ToDictionaryAsync(status => status.Name, status => status.LeadStatusID, cancellationToken);
@@ -39,11 +68,6 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
         var existingNames = await db.Leads
             .Select(lead => lead.LeadName)
             .ToListAsync(cancellationToken);
-
-        var demoCustomerId = await db.Customers
-            .Where(customer => customer.CustomerCode == DemoCustomerCode)
-            .Select(customer => (int?)customer.CustomerID)
-            .FirstOrDefaultAsync(cancellationToken);
 
         var added = 0;
 
@@ -87,5 +111,72 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
         }
 
         logger.LogInformation("CRM demo seeder added {LeadCount} lead(s).", added);
+    }
+
+    private async Task SeedOpportunitiesAsync(
+        ApplicationDbContext db,
+        int? demoCustomerId,
+        CancellationToken cancellationToken)
+    {
+        var stageIds = await db.OpportunityStages
+            .ToDictionaryAsync(stage => stage.Name, stage => stage.OpportunityStageID, cancellationToken);
+
+        var customerIds = await db.Customers
+            .OrderBy(customer => customer.CustomerID)
+            .Select(customer => customer.CustomerID)
+            .ToListAsync(cancellationToken);
+
+        if (customerIds.Count == 0)
+        {
+            logger.LogInformation("Skipping demo opportunities: no customers exist yet.");
+            return;
+        }
+
+        var existingNames = await db.Opportunities
+            .Select(opportunity => opportunity.Name)
+            .ToListAsync(cancellationToken);
+
+        var today = DateTime.UtcNow.Date;
+        var added = 0;
+        var customerIndex = 0;
+
+        foreach (var row in Opportunities)
+        {
+            if (existingNames.Contains(row.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!stageIds.TryGetValue(row.Stage, out var stageId))
+            {
+                logger.LogWarning(
+                    "Skipping demo opportunity \"{Name}\": stage \"{Stage}\" does not exist.",
+                    row.Name,
+                    row.Stage);
+
+                continue;
+            }
+
+            var customerId = row.ForDemoCustomer && demoCustomerId.HasValue
+                ? demoCustomerId.Value
+                : customerIds[customerIndex++ % customerIds.Count];
+
+            var opportunity = Opportunity.Create(
+                customerId,
+                row.Name,
+                stageId,
+                row.EstimatedValue,
+                today.AddDays(row.DaysToClose));
+
+            db.Opportunities.Add(opportunity);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        logger.LogInformation("CRM demo seeder added {OpportunityCount} opportunity(ies).", added);
     }
 }

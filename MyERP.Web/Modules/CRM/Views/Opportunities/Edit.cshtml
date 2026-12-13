@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Opportunities.OpportunityFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Opportunity";
+    ViewData["Description"] = "Update the deal's details or move it to another stage.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Opportunity</h1>
+    <p>@Model.Name &middot; @Model.StageOptions.FirstOrDefault(option => option.Selected)?.Text</p>
+</div>
+
+<partial name="_OpportunityForm" model="Model" />

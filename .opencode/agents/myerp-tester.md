@@ -53,9 +53,9 @@ dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj
 .\Scripts\Run-Selenium.ps1        # seeds, starts the app, fails on any skip
 ```
 
-The runner expects **8 passed, 0 skipped**. Report the per-class counts and the
+The runner expects **9 passed, 0 skipped**. Report the per-class counts and the
 records the journeys created (`E2E <guid>` categories, products, customers,
-stock adjustments, sales, payments, returns). Never report Selenium as
+opportunities, stock adjustments, sales, payments, returns). Never report Selenium as
 "skipped" when the runner is available.
 
 ## Boundaries

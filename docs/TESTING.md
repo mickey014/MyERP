@@ -133,9 +133,9 @@ browser under `~/.cache/selenium/`.
 | Class | Tests | Journeys |
 | --- | ---: | --- |
 | `PosJourneyTests` | 6 | category create → edit → deactivate; product create + terminal card; stock add + "N left"; sale + payment (sales, details, payments); return + stock restore; void + stock restore |
-| `CrmJourneyTests` | 2 | customer create → edit; terminal quick-add customer |
+| `CrmJourneyTests` | 3 | customer create → edit; terminal quick-add customer; opportunity create → edit → move stage → customer tab |
 
-A green full run is **8 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
+A green full run is **9 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
 a failure, because under the runner a skip means the gate is misconfigured.
 
 ### Proving the variables took effect
@@ -143,12 +143,12 @@ a failure, because under the runner a skip means the gate is misconfigured.
 The suite never prints its configuration, so a typo shows up only as a skip.
 Check each one:
 
-- `MYERP_E2E=1` — `Skipped: 0`. Without it all 8 report *NotExecuted* with
+- `MYERP_E2E=1` — `Skipped: 0`. Without it all 9 report *NotExecuted* with
   "Set MYERP_E2E=1…".
-- `MYERP_E2E_WRITES=1` — without it all 8 are skipped with
+- `MYERP_E2E_WRITES=1` — without it all 9 are skipped with
   "Set MYERP_E2E_WRITES=1…"; with it they create rows on `/POS/Categories`,
-  `/POS/Products`, `/POS/Inventory`, `/POS/Sales`, `/POS/Payments` and
-  `/CRM/Customers`.
+  `/POS/Products`, `/POS/Inventory`, `/POS/Sales`, `/POS/Payments`,
+  `/CRM/Customers` and `/CRM/Opportunities`.
 - `MYERP_E2E_BASE_URL` — negative control: set it to an unused port and run one
   journey outside the runner; it must fail with `ERR_CONNECTION_REFUSED`:
 

@@ -55,7 +55,7 @@ $checks = @(
     @{ Name = "POS returns";               Path = "/POS/Returns";      Contains = "Look up a sale by invoice number to process a return." },
     @{ Name = "CRM customers";            Path = "/CRM/Customers";   Contains = "Add Customer" },
     @{ Name = "CRM leads";                Path = "/CRM/Leads";        Contains = "Add Lead" },
-    @{ Name = "CRM opportunities placeholder"; Path = "/CRM/Opportunities"; Contains = $null },
+    @{ Name = "CRM opportunities";         Path = "/CRM/Opportunities"; Contains = "Add Opportunity" },
     @{ Name = "CRM activities placeholder"; Path = "/CRM/Activities"; Contains = $null },
     @{ Name = "CRM follow-ups placeholder"; Path = "/CRM/FollowUps";  Contains = $null }
 )
@@ -163,6 +163,16 @@ if ($leadsPage) {
 }
 
 $null = Test-Route -Name "CRM lead create form" -Path "/CRM/Leads/Create" -Contains "Lead name"
+
+$opportunitiesPage = Test-Route -Name "CRM opportunities board (for edit link)" -Path "/CRM/Opportunities" -Contains "Add Opportunity"
+if ($opportunitiesPage) {
+    $opportunityMatch = [regex]::Match($opportunitiesPage.Content, '/CRM/Opportunities/Edit/(\d+)')
+    if ($opportunityMatch.Success) {
+        $null = Test-Route -Name "CRM opportunity edit form" -Path "/CRM/Opportunities/Edit/$($opportunityMatch.Groups[1].Value)" -Contains "Save changes"
+    }
+}
+
+$null = Test-Route -Name "CRM opportunity create form" -Path "/CRM/Opportunities/Create" -Contains "Add opportunity"
 
 Write-Host ""
 Write-Host ("Result: {0} passed, {1} failed." -f $passed, $failures) -ForegroundColor Cyan

@@ -22,9 +22,10 @@ not every edge case.
 | Phase 5 | Terminal checkout, Sales, Payments, Returns |
 | Phase 6 | CRM Customers, customer profile, notes, CRM Dashboard |
 | Phase 7 | CRM Leads pipeline, lead conversion, customer-profile Leads tab |
+| Phase 8 | CRM Opportunities pipeline board, opportunity forms, customer-profile Opportunities tab |
 
-CRM Opportunities, Activities, and Follow-ups are still placeholders and are
-checked only for HTTP 200.
+CRM Activities and Follow-ups are still placeholders and are checked only for
+HTTP 200.
 
 ---
 
@@ -94,10 +95,10 @@ If the HTTP-to-HTTPS redirect gives you trouble:
 The script:
 
 - builds the solution unless `-SkipBuild` is supplied;
-- checks all Phase 1–6 GET routes;
+- checks all Phase 1–8 GET routes;
 - checks the product create/edit forms, the stock adjust form, a sale
-  details page, the customer create form, and a customer profile page (ids are
-  discovered from the list pages);
+  details page, the customer create form, a customer profile page, and the
+  opportunity create/edit forms (ids are discovered from the list pages);
 - verifies page markers on the implemented pages;
 - prints PASS/FAIL per route and exits non-zero on failure.
 
@@ -126,7 +127,7 @@ Writes are not automated. Continue with the manual sections below.
 | P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
 | P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
 | P2-03 | POS pages | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 (implemented in Phase 5 — see section 9) | ✓ |
-| P2-04 | CRM placeholders | Open `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page | ✓ |
+| P2-04 | CRM placeholders | Open `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page (CRM Opportunities is real from Phase 8 — see section 12) | ✓ |
 | P2-05 | CRM customers | Open `/CRM/Customers` | Real customer list with seeded customers; implemented in Phase 6 — see section 10 | ✓ |
 | P2-06 | CRM leads | Open `/CRM/Leads` | Real leads pipeline; implemented in Phase 7 — see section 11 | ✓ |
 | P2-07 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
@@ -287,11 +288,12 @@ The demo seeder gives you two customers to look at:
 | CP-01 | Profile totals | Open the profile for `CUST-DEMO-001` | `Total Purchases` ₱190.00, `Orders` 1, a `Last Purchase` date | ✓ |
 | CP-02 | Sales history | Inspect the `Sales` tab | `INV-DEMO-0001` listed with date, total, status and a link to the sale | ✓ |
 | CP-03 | Voided sale excluded | Void `INV-DEMO-0001`, then reopen the profile | Its amount and order count drop; the voided row still shows in the tab | ✓ |
-| CP-04 | Placeholder tabs | Open the Activities, Opportunities, and Follow-ups tabs | Each shows an honest "will show up once built" message | ✓ |
+| CP-04 | Placeholder tabs | Open the Activities and Follow-ups tabs | Each shows an honest "will show up once built" message | ✓ |
 | CP-05 | Add note | On the `Notes` tab, type a note and save | Redirects back to the profile; the note appears newest-first | ✓ |
 | CP-06 | Note validation | Submit a blank note | Error message; no row is written | ✓ |
 | CP-07 | Note idempotency | Submit the same note twice with the same hidden key | Only one note is created | ✓ |
 | CP-08 | Leads tab | Open the `Leads` tab for `CUST-DEMO-001` | The linked `Maria Santos` lead shows with its status and value; `New Lead` opens a pre-filled form | ✓ |
+| CP-09 | Opportunities tab | Open the `Opportunities` tab for `CUST-DEMO-001` | The linked `Maria Santos — office supplies renewal` deal shows with its stage and value; `New Opportunity` opens a pre-filled form | ✓ |
 
 ### 10.3 CRM Dashboard
 
@@ -301,7 +303,8 @@ The demo seeder gives you two customers to look at:
 | CD-02 | Customer tile | Create or deactivate a customer, then reload `/CRM` | `Total Customers` changes | ✓ |
 | CD-03 | New customers tile | Seed data is recent | `New Customers (30d)` counts active customers created in the last 30 days | ✓ |
 | CD-04 | Lead tile | Open `/CRM` | `Open Leads` counts every lead that is not `Converted` or `Lost` | ✓ |
-| CD-05 | Placeholder tiles | Open `/CRM` | `Open Opportunities` and `Pending Follow-ups` read zero until those phases land | ✓ |
+| CD-05 | Opportunity tile | Open `/CRM` | `Open Opportunities` counts every deal that is not `Won` or `Lost` | ✓ |
+| CD-06 | Placeholder tile | Open `/CRM` | `Pending Follow-ups` reads zero until that phase lands | ✓ |
 
 ---
 
@@ -344,13 +347,45 @@ and `Bayanihan Foods` (Lost).
 
 ---
 
-## 12. Regression checks
+## 12. Phase 8 — CRM Opportunities
+
+The demo seeder adds six deals across the board: `Maria Santos — office supplies
+renewal` (Negotiation, linked to `CUST-DEMO-001`), `Acme Trading — annual
+contract` (Proposal), `Carlo Mendoza — starter package` (Qualified, already
+overdue), `Bayanihan Foods — restock deal` (Won), `Northwind Pilots — pilot
+program` (Lost), and `Acme Trading — branch rollout` (New).
+
+### 12.1 Pipeline board and forms
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| OP-01 | Pipeline board | Open `/CRM/Opportunities` | Every stage (`New`…`Lost`) gets a column with its count and total; cards show deal, customer, value and expected close | ✓ |
+| OP-02 | Open and won totals | Inspect the summary tiles | `Open pipeline value` and `Open opportunities` exclude `Won`/`Lost`; `Won` shows the closed-won total | ✓ |
+| OP-03 | Overdue marker | Find `Carlo Mendoza — starter package` | Its open card shows the close date plus `overdue` | ✓ |
+| OP-04 | Search | Search a deal or customer name, then `Clear` | Only matching cards remain; clearing resets the board | ✓ |
+| OP-05 | Create opportunity | `Add Opportunity`, choose a customer and stage, enter a value, save | Redirects to the board with a success message; the card appears in the chosen column | ✓ |
+| OP-06 | Create validation | Submit without a name, customer, stage, or value | Form stays open with validation messages; no card is added | ✓ |
+| OP-07 | Create idempotency | Submit the same Create form twice with the same hidden key | Only one deal is created | ✓ |
+| OP-08 | Edit opportunity | Use a card's pencil to change name, value, or stage | Changes save; success message; the card updates on the board | ✓ |
+| OP-09 | Move stage | Change a card's stage dropdown | The board reloads with a success message; the card sits in the new column | ✓ |
+
+### 12.2 Profile and dashboard
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| OP-10 | Profile Opportunities tab | Open `CUST-DEMO-001`, then the `Opportunities` tab | The linked `Maria Santos — office supplies renewal` deal shows with stage, value and close date; `New Opportunity` opens a pre-filled form | ✓ |
+| OP-11 | Open Opportunities tile | Move a deal to `Won` (or create one), then reload `/CRM` | `Open Opportunities` drops/increases; `Won` and `Lost` deals are not counted | ✓ |
+| OP-12 | Placeholders remain | Open `/CRM/Activities` and `/CRM/FollowUps` | Both still return 200 with their placeholder pages | ✓ |
+
+---
+
+## 13. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
 | R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
 | R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
-| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, CRM Customers, and CRM Leads no longer show “will be built” placeholder copy | ✓ |
+| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, CRM Customers, CRM Leads, and CRM Opportunities no longer show “will be built” placeholder copy | ✓ |
 | R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
 | R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
@@ -358,7 +393,7 @@ and `Bayanihan Foods` (Lost).
 
 ---
 
-## 13. Optional SQL checks
+## 14. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -370,7 +405,7 @@ FROM SeederFlags
 ORDER BY Feature;
 ```
 
-Expected: `Categories`, `Products`, `Inventory`, `PosDemo` (and any later features).
+Expected: `Categories`, `Products`, `Inventory`, `PosDemo`, and `CrmDemo` (and any later features).
 
 ### Demo data
 
@@ -384,6 +419,18 @@ WHERE s.InvoiceNumber = 'INV-DEMO-0001';
 ```
 
 Expected: `Completed`, `190.00`, method `Cash`, amount `200.00`.
+
+### Demo opportunities
+
+```sql
+SELECT o.Name, s.Name AS Stage, o.EstimatedValue, o.ExpectedCloseDate
+FROM Opportunities AS o
+JOIN OpportunityStages AS s ON s.OpportunityStageID = o.OpportunityStageID
+ORDER BY s.SortOrder, o.Name;
+```
+
+Expected: six demo deals spread across the stages, one of them linked to
+`CUST-DEMO-001`.
 
 ### Products and stock rows
 
@@ -427,7 +474,7 @@ Expected: each count is greater than zero.
 
 ---
 
-## 14. Results summary
+## 15. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -448,6 +495,9 @@ Expected: each count is greater than zero.
 | Phase 7 — CRM Leads |Yes|  |  |
 | Phase 7 — Lead conversion |Yes|  |  |
 | Phase 7 — Profile/dashboard |Yes|  |  |
+| Phase 8 — Opportunities board |Yes|  |  |
+| Phase 8 — Opportunity forms |Yes|  |  |
+| Phase 8 — Profile/dashboard |Yes|  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -456,7 +506,7 @@ Build/commit: ____________________
 
 ---
 
-## 15. Troubleshooting
+## 16. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -472,7 +522,7 @@ Build/commit: ____________________
 
 ---
 
-## 16. Notes
+## 17. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
@@ -480,9 +530,10 @@ Build/commit: ____________________
   this document covers the manual write paths. Guide: `docs/TESTING.md`.
 - The Terminal, Sales, Payments, and Returns pages are implemented in Phase 5;
   CRM Customers and the CRM Dashboard are implemented in Phase 6; the CRM Leads
-  pipeline and the profile's Leads tab are implemented in Phase 7.
-  Only the CRM Opportunities, Activities, and Follow-ups pages remain
-  placeholders.
+  pipeline and the profile's Leads tab are implemented in Phase 7; the CRM
+  Opportunities pipeline board, its forms, and the profile's Opportunities tab
+  are implemented in Phase 8. Only the CRM Activities and Follow-ups pages
+  remain placeholders.
 - Inventory adjustments, product creation, customer creation, lead creation,
   lead conversion, checkout, return processing, note adding, and quick-add
   customer are idempotent: the same hidden key cannot apply the same write twice.
