@@ -136,6 +136,16 @@ Phase (7) End
 - Verification: docs-only change; no build or test impact.
 Phase (7) End
 
+### 2026-12-13 — Token-efficient workflow
+
+- Scope: documented the agent workflow in `AGENTS.md`: read project context,
+  identify the target module, read only relevant files, implement without
+  rereading unrelated modules, and run targeted builds/tests while iterating.
+  Full suites plus the Selenium gate still run before reporting done.
+- Branch: `agents/project-memory`.
+- Verification: docs-only change; no build or test impact.
+Phase (7) End
+
 ## Entry template
 
 ```markdown
