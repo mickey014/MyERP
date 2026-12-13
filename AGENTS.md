@@ -14,6 +14,9 @@
 - Everywhere else (no `agents/*` branch checked out): no `git add` / `git commit` — suggest a message and let the user run it.
 - When a feature is done, report the branch name, commit hashes, a one-line diff summary, and the merge command for the user.
 
+## Memory
+- Keep `Memory.md` current: when an assigned task or feature is finished, append an entry (what changed, key files, branch/commits, verification) and end it with `Phase (<n>) End` for the phase it completed.
+
 ## Commands (run from the repo root)
 - Build: `dotnet build MyERP.slnx` (quiet: add `-v q -nologo` and pipe through `Select-String "error|warning"`).
 - Run: `dotnet run --project MyERP.Web` — profile `development`; https://localhost:7025, http://localhost:5164. Profiles/environments/seeding: `docs/RUNNING.md`.
