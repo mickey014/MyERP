@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Opportunities.OpportunityFormViewModel
+
+@{
+    ViewData["Title"] = "Add Opportunity";
+    ViewData["Description"] = "Capture a qualified deal for a customer and put it on the pipeline.";
+}
+
+<div class="module-page-header">
+    <h1>Add Opportunity</h1>
+    <p>Capture a qualified deal for a customer and put it on the pipeline.</p>
+</div>
+
+<partial name="_OpportunityForm" model="Model" />

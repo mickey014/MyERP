@@ -235,6 +235,61 @@ public sealed class E2EJourney
         WaitForUrlContaining("/CRM/Customers/Details/");
     }
 
+    /// <summary>
+    /// Captures a deal for the customer whose dropdown text contains
+    /// <paramref name="customerFragment"/>, then proves the board shows it.
+    /// </summary>
+    public void CreateOpportunity(string customerFragment, string name, decimal value = 12345m)
+    {
+        Open("/CRM/Opportunities/Create");
+        Fill("Name", name);
+        SelectContaining("CustomerId", customerFragment);
+        new SelectElement(driver.FindElement(By.Id("OpportunityStageId"))).SelectByText("Qualified");
+        Fill("EstimatedValue", value.ToString("0.00", CultureInfo.InvariantCulture));
+
+        Submit();
+        WaitForPathEndsWith("/CRM/Opportunities");
+        WaitForText($"Opportunity \"{name}\" was added.");
+        WaitForText(name);
+    }
+
+    /// <summary>Opens the edit page from a deal's card on the pipeline board.</summary>
+    public void OpenOpportunityEdit(string name)
+    {
+        Click(Card(name).FindElement(By.CssSelector("a[title='Edit']")));
+        WaitForUrlContaining("/CRM/Opportunities/Edit/");
+    }
+
+    /// <summary>Moves a deal with the card's stage dropdown and checks the reloaded card.</summary>
+    public void MoveOpportunityToStage(string name, string stage)
+    {
+        new SelectElement(Card(name).FindElement(By.CssSelector("select[name='stageId']")))
+            .SelectByText(stage);
+
+        WaitForText("Opportunity stage updated.");
+
+        var movedCard = Card(name);
+        Assert.Equal(
+            stage,
+            new SelectElement(movedCard.FindElement(By.CssSelector("select[name='stageId']")))
+                .SelectedOption.Text);
+    }
+
+    private IWebElement Card(string name) =>
+        Wait().Until(d => d.FindElements(By.CssSelector(".pipeline__card"))
+            .FirstOrDefault(card => card.Displayed && card.Text.Contains(name)));
+
+    /// <summary>Selects the first option whose visible text contains a fragment.</summary>
+    private void SelectContaining(string selectId, string fragment)
+    {
+        var select = new SelectElement(driver.FindElement(By.Id(selectId)));
+        var option = select.Options.FirstOrDefault(o => o.Text.Contains(fragment))
+            ?? throw new NoSuchElementException(
+                $"No option containing \"{fragment}\" in #{selectId}.");
+
+        select.SelectByValue(option.GetAttribute("value"));
+    }
+
     private static string NewToken(int length = 12) => Guid.NewGuid().ToString("N")[..length];
 
     private WebDriverWait Wait() => new(driver, TimeSpan.FromSeconds(20));

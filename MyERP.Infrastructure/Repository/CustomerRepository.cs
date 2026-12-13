@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MyERP.Domain.Entities;
 using MyERP.Domain.RepositoryInterface;
 using MyERP.Infrastructure.Persistence;
@@ -19,6 +20,15 @@ namespace MyERP.Infrastructure.Repository
             applicationDbContext.CustomerNotes.Add(note);
 
             return Task.CompletedTask;
+        }
+
+        public Task<bool> ExistsAsync(
+            int customerId,
+            CancellationToken cancellationToken = default)
+        {
+            return applicationDbContext.Customers
+                .AsNoTracking()
+                .AnyAsync(customer => customer.CustomerID == customerId, cancellationToken);
         }
     }
 }

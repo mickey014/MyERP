@@ -10,5 +10,10 @@ namespace MyERP.Domain.RepositoryInterface
     {
         /// <summary>Stages a note for this customer's history.</summary>
         Task AddNoteAsync(CustomerNote note);
+
+        /// <summary>Answers "does this customer exist?" for the slices that link to one.</summary>
+        Task<bool> ExistsAsync(
+            int customerId,
+            CancellationToken cancellationToken = default);
     }
 }

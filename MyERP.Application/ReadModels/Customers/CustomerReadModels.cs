@@ -47,6 +47,9 @@ public class CustomerProfileReadModel
 
     /// <summary>Leads captured for this customer (the profile's Leads tab).</summary>
     public IReadOnlyList<CustomerLeadReadModel> Leads { get; set; } = [];
+
+    /// <summary>Deals belonging to this customer (the profile's Opportunities tab).</summary>
+    public IReadOnlyList<CustomerOpportunityReadModel> Opportunities { get; set; } = [];
 }
 
 public class CustomerSaleReadModel
@@ -72,4 +75,14 @@ public class CustomerLeadReadModel
     public string StatusName { get; set; } = string.Empty;
     public decimal? EstimatedValue { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>One row in the profile's Opportunities tab.</summary>
+public class CustomerOpportunityReadModel
+{
+    public int OpportunityID { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string StageName { get; set; } = string.Empty;
+    public decimal EstimatedValue { get; set; }
+    public DateTime? ExpectedCloseDate { get; set; }
 }

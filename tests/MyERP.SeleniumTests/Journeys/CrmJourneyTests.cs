@@ -39,6 +39,31 @@ public class CrmJourneyTests : E2ETestBase
     }
 
     [E2EWriteFact]
+    public void Opportunity_Journey_Creates_Edits_And_Moves_A_Deal_On_The_Board()
+    {
+        var lastName = E2EJourney.NextLastName();
+        var name = $"E2E Deal {E2EJourney.NextLastName()}";
+        var updatedName = $"{name} (updated)";
+
+        Journey.CreateCustomer("E2E", lastName, E2EJourney.NextPhone());
+        Journey.CreateOpportunity(lastName, name, 12345m);
+
+        Journey.OpenOpportunityEdit(name);
+        Journey.Fill("Name", updatedName);
+        Journey.Fill("EstimatedValue", "15000.00");
+        Journey.Submit();
+        Journey.WaitForPathEndsWith("/CRM/Opportunities");
+        Journey.WaitForText($"Opportunity \"{updatedName}\" was updated.");
+        Journey.WaitForText(updatedName);
+
+        Journey.MoveOpportunityToStage(updatedName, "Won");
+
+        Journey.OpenCustomerDetails(lastName);
+        Journey.Click(Driver.FindElement(By.CssSelector("[data-bs-target='#tab-opportunities']")));
+        Journey.WaitForText(updatedName);
+    }
+
+    [E2EWriteFact]
     public void Terminal_Quick_Add_Journey_Creates_A_Customer_For_The_Picker()
     {
         var lastName = E2EJourney.NextLastName();

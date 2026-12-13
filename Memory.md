@@ -146,6 +146,27 @@ Phase (7) End
 - Verification: docs-only change; no build or test impact.
 Phase (7) End
 
+### 2026-12-13 — Phase 8: CRM opportunities
+
+- Scope: opportunity pipeline board (stage columns, open/won totals, overdue
+  marker, search), idempotent create/edit forms, move-stage from a card, the
+  customer profile's Opportunities tab, live `Open Opportunities` dashboard
+  tile, and six demo deals seeded across every stage. Activities and Follow-ups
+  stay placeholders.
+- Key files: `MyERP.Web/Modules/CRM/Controllers/OpportunitiesController.cs`,
+  `MyERP.Domain/Entities/Opportunity.cs`,
+  `MyERP.Domain/Services/OpportunityDomainService.cs`,
+  `MyERP.Infrastructure/Repository/OpportunityQueryRepository.cs`,
+  `MyERP.Infrastructure/Seeding/CrmDemoSeeder.cs`,
+  `tests/MyERP.IntegrationTests/Phase8/CrmOpportunitiesTests.cs`.
+- Branch / commits: `agents/crm-opportunities` — `54c7ae9` (feature).
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  249 unit + 83 integration passed; `has-pending-model-changes` clean; seeding
+  twice adds no duplicates; `Smoke-Test.ps1` 32 passed; `Run-Selenium.ps1`
+  9 passed, 0 skipped.
+
+Phase (8) End
+
 ## Entry template
 
 ```markdown

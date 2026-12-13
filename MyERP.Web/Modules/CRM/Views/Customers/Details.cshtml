@@ -189,7 +189,57 @@
                 }
             </div>
             <div class="tab-pane fade" id="tab-opportunities" role="tabpanel">
-                <p class="text-muted mb-0">Opportunities will show up here once CRM Opportunities is built.</p>
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="Opportunities"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> New Opportunity
+                    </a>
+                </div>
+
+                @if (!Model.Opportunities.Any())
+                {
+                    <p class="text-muted mb-0">No opportunities for this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Opportunity</th>
+                                <th>Stage</th>
+                                <th class="text-end">Value</th>
+                                <th>Expected close</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var opportunity in Model.Opportunities)
+                            {
+                                <tr>
+                                    <td>@opportunity.Name</td>
+                                    <td><span class="status-pill @opportunity.StageCssClass">@opportunity.StageName</span></td>
+                                    <td class="text-end">&#8369;@opportunity.EstimatedValue.ToString("N2")</td>
+                                    <td class="text-muted">
+                                        @(opportunity.ExpectedCloseDate.HasValue
+                                            ? opportunity.ExpectedCloseDate.Value.ToString("MMM d, yyyy")
+                                            : "—")
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Opportunities"
+                                           asp-action="Edit"
+                                           asp-route-id="@opportunity.OpportunityID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
             </div>
             <div class="tab-pane fade" id="tab-followups" role="tabpanel">
                 <p class="text-muted mb-0">Follow-ups will show up here once CRM Follow-ups is built.</p>
