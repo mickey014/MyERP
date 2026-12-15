@@ -8,9 +8,10 @@ namespace MyERP.Infrastructure.Seeding;
 /// <summary>
 /// Gives the CRM pipeline something to look at on a fresh database: a few
 /// leads across the status chips (one captured for a demo customer so the
-/// profile's Leads tab has a row) and a few deals across the opportunity
-/// board. Safe to run repeatedly — a row is only added when its name is not
-/// there yet.
+/// profile's Leads tab has a row), a few deals across the opportunity board,
+/// and some logged activities/follow-ups so the profile's other tabs and the
+/// activity lists are not empty. Safe to run repeatedly — a row is only added
+/// when its name (or, for follow-ups, its notes) is not there yet.
 /// </summary>
 public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
 {
@@ -43,6 +44,30 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
         ("Acme Trading — branch rollout", "New", 210000m, 45, false)
     ];
 
+    /// <summary>
+    /// Demo activities. DaysFromToday is measured from today so the list always
+    /// has a recent entry; LinkKind/LinkName pick the record the activity hangs
+    /// off (seeded leads/deals are resolved by name; "customer" means the demo
+    /// customer).
+    /// </summary>
+    private static readonly (string Subject, string TypeName, string? Details, int DaysFromToday, int Hour, bool IsCompleted, string LinkKind, string LinkName)[] Activities =
+    [
+        ("Intro call with Maria Santos", "Call", "Walked through the renewal options and 2026 pricing.", -12, 10, true, "customer", DemoCustomerCode),
+        ("Quarterly review meeting", "Meeting", "Reviewed pipeline health and targets for the next quarter.", -2, 14, false, "lead", "Maria Santos"),
+        ("Sent annual contract proposal", "Email", "Emailed the annual contract deck to Acme for review.", -1, 9, false, "opportunity", "Acme Trading — annual contract")
+    ];
+
+    /// <summary>
+    /// Demo follow-ups. The first is overdue, the last is already done, so the
+    /// list shows every status without having to wait for time to pass.
+    /// </summary>
+    private static readonly (string Notes, int DaysFromToday, bool IsCompleted, string LinkKind, string LinkName)[] FollowUps =
+    [
+        ("Confirm renewal quantities with Maria.", -3, false, "customer", DemoCustomerCode),
+        ("Check whether Carlo has reviewed the starter package quote.", 2, false, "lead", "Carlo Mendoza"),
+        ("Nudge Acme about the signed annual contract.", -7, true, "opportunity", "Acme Trading — annual contract")
+    ];
+
     public async Task SeedAsync(ApplicationDbContext db, CancellationToken cancellationToken)
     {
         var demoCustomerId = await db.Customers
@@ -52,6 +77,51 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
 
         await SeedLeadsAsync(db, demoCustomerId, cancellationToken);
         await SeedOpportunitiesAsync(db, demoCustomerId, cancellationToken);
+
+        // Activities and follow-ups point at the records seeded above, so the
+        // lookups have to happen after those saves.
+        var leads = await db.Leads
+            .Select(lead => new { lead.LeadID, lead.LeadName, lead.CustomerID })
+            .ToListAsync(cancellationToken);
+
+        var opportunities = await db.Opportunities
+            .Select(opportunity => new
+            {
+                opportunity.OpportunityID,
+                opportunity.Name,
+                opportunity.CustomerID
+            })
+            .ToListAsync(cancellationToken);
+
+        // Group first: user-created rows may repeat a name, and a plain
+        // ToDictionary would throw on the duplicate key.
+        var leadLookup = leads
+            .GroupBy(lead => lead.LeadName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => (Id: group.First().LeadID, CustomerId: group.First().CustomerID),
+                StringComparer.OrdinalIgnoreCase);
+
+        var opportunityLookup = opportunities
+            .GroupBy(opportunity => opportunity.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => (Id: group.First().OpportunityID, CustomerId: (int?)group.First().CustomerID),
+                StringComparer.OrdinalIgnoreCase);
+
+        await SeedActivitiesAsync(
+            db,
+            demoCustomerId,
+            leadLookup,
+            opportunityLookup,
+            cancellationToken);
+
+        await SeedFollowUpsAsync(
+            db,
+            demoCustomerId,
+            leadLookup,
+            opportunityLookup,
+            cancellationToken);
     }
 
     private async Task SeedLeadsAsync(
@@ -178,5 +248,178 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
         }
 
         logger.LogInformation("CRM demo seeder added {OpportunityCount} opportunity(ies).", added);
+    }
+
+    private async Task SeedActivitiesAsync(
+        ApplicationDbContext db,
+        int? demoCustomerId,
+        IReadOnlyDictionary<string, (int Id, int? CustomerId)> leads,
+        IReadOnlyDictionary<string, (int Id, int? CustomerId)> opportunities,
+        CancellationToken cancellationToken)
+    {
+        var typeIds = await db.ActivityTypes
+            .ToDictionaryAsync(type => type.Name, type => type.ActivityTypeID, cancellationToken);
+
+        var existingSubjects = await db.Activities
+            .Select(activity => activity.Subject)
+            .ToListAsync(cancellationToken);
+
+        var today = DateTime.UtcNow.Date;
+        var added = 0;
+
+        foreach (var row in Activities)
+        {
+            if (existingSubjects.Contains(row.Subject, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!typeIds.TryGetValue(row.TypeName, out var typeId))
+            {
+                logger.LogWarning(
+                    "Skipping demo activity \"{Subject}\": type \"{Type}\" does not exist.",
+                    row.Subject,
+                    row.TypeName);
+
+                continue;
+            }
+
+            if (!TryResolveLink(
+                    row.LinkKind,
+                    row.LinkName,
+                    demoCustomerId,
+                    leads,
+                    opportunities,
+                    out var link))
+            {
+                logger.LogWarning(
+                    "Skipping demo activity \"{Subject}\": {LinkKind} \"{LinkName}\" was not found.",
+                    row.Subject,
+                    row.LinkKind,
+                    row.LinkName);
+
+                continue;
+            }
+
+            var activity = Activity.Create(
+                typeId,
+                row.Subject,
+                row.Details,
+                today.AddDays(row.DaysFromToday).AddHours(row.Hour),
+                link.CustomerId,
+                link.LeadId,
+                link.OpportunityId,
+                row.IsCompleted);
+
+            db.Activities.Add(activity);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        logger.LogInformation("CRM demo seeder added {ActivityCount} activity(ies).", added);
+    }
+
+    private async Task SeedFollowUpsAsync(
+        ApplicationDbContext db,
+        int? demoCustomerId,
+        IReadOnlyDictionary<string, (int Id, int? CustomerId)> leads,
+        IReadOnlyDictionary<string, (int Id, int? CustomerId)> opportunities,
+        CancellationToken cancellationToken)
+    {
+        var existingNotes = await db.FollowUps
+            .Where(followUp => followUp.Notes != null)
+            .Select(followUp => followUp.Notes!)
+            .ToListAsync(cancellationToken);
+
+        var today = DateTime.UtcNow.Date;
+        var added = 0;
+
+        foreach (var row in FollowUps)
+        {
+            if (existingNotes.Contains(row.Notes, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!TryResolveLink(
+                    row.LinkKind,
+                    row.LinkName,
+                    demoCustomerId,
+                    leads,
+                    opportunities,
+                    out var link))
+            {
+                logger.LogWarning(
+                    "Skipping demo follow-up \"{Notes}\": {LinkKind} \"{LinkName}\" was not found.",
+                    row.Notes,
+                    row.LinkKind,
+                    row.LinkName);
+
+                continue;
+            }
+
+            var followUp = FollowUp.Create(
+                today.AddDays(row.DaysFromToday),
+                row.Notes,
+                link.CustomerId,
+                link.LeadId,
+                link.OpportunityId);
+
+            if (row.IsCompleted)
+            {
+                // Stamp a plausible completion date instead of "just now", so
+                // the demo looks like it has been used for a while.
+                followUp.Complete(today.AddDays(row.DaysFromToday + 1));
+            }
+
+            db.FollowUps.Add(followUp);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        logger.LogInformation("CRM demo seeder added {FollowUpCount} follow-up(s).", added);
+    }
+
+    /// <summary>
+    /// Turns a demo row's (link kind, record name) pair into the three link ids
+    /// an activity or follow-up carries. Returns false when the record it needs
+    /// is not there, so the caller can skip instead of inserting a dangling row.
+    /// </summary>
+    private static bool TryResolveLink(
+        string linkKind,
+        string linkName,
+        int? demoCustomerId,
+        IReadOnlyDictionary<string, (int Id, int? CustomerId)> leads,
+        IReadOnlyDictionary<string, (int Id, int? CustomerId)> opportunities,
+        out (int? CustomerId, int? LeadId, int? OpportunityId) link)
+    {
+        link = (null, null, null);
+
+        switch (linkKind)
+        {
+            case "customer" when demoCustomerId.HasValue:
+                link = (demoCustomerId, null, null);
+                return true;
+
+            case "lead" when leads.TryGetValue(linkName, out var lead):
+                // Carry the lead's owner so the row also lands on that profile.
+                link = (lead.CustomerId, lead.Id, null);
+                return true;
+
+            case "opportunity" when opportunities.TryGetValue(linkName, out var opportunity):
+                link = (opportunity.CustomerId, null, opportunity.Id);
+                return true;
+
+            default:
+                return false;
+        }
     }
 }

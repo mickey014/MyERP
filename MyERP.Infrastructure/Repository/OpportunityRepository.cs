@@ -29,5 +29,27 @@ namespace MyERP.Infrastructure.Repository
                     stage => stage.OpportunityStageID == opportunityStageId,
                     cancellationToken);
         }
+
+        public Task<bool> OpportunityExistsAsync(
+            int opportunityId,
+            CancellationToken cancellationToken = default)
+        {
+            return applicationDbContext.Opportunities
+                .AsNoTracking()
+                .AnyAsync(
+                    opportunity => opportunity.OpportunityID == opportunityId,
+                    cancellationToken);
+        }
+
+        public Task<int?> FindCustomerIdAsync(
+            int opportunityId,
+            CancellationToken cancellationToken = default)
+        {
+            return applicationDbContext.Opportunities
+                .AsNoTracking()
+                .Where(opportunity => opportunity.OpportunityID == opportunityId)
+                .Select(opportunity => (int?)opportunity.CustomerID)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
     }
 }

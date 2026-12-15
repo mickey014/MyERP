@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Activities.ActivityFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Activity";
+    ViewData["Description"] = "What an activity is linked to is fixed once it has been logged.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Activity</h1>
+    <p>@Model.Subject &middot; @Model.LinkSummary</p>
+</div>
+
+<partial name="_ActivityForm" model="Model" />

@@ -1,9 +1,10 @@
-# MyERP Smoke Tests — Phase 1 to Phase 7
+# MyERP Smoke Tests — Phase 1 to Phase 9
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
 database seeding, the Phase 4 POS catalog/stock features, the Phase 5
-Terminal/sales/payments/returns flow, the Phase 6 CRM customers feature, and the
-Phase 7 CRM lead pipeline.
+Terminal/sales/payments/returns flow, the Phase 6 CRM customers feature, the
+Phase 7 CRM lead pipeline, the Phase 8 opportunity board, and the Phase 9
+activities and follow-ups.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -23,9 +24,7 @@ not every edge case.
 | Phase 6 | CRM Customers, customer profile, notes, CRM Dashboard |
 | Phase 7 | CRM Leads pipeline, lead conversion, customer-profile Leads tab |
 | Phase 8 | CRM Opportunities pipeline board, opportunity forms, customer-profile Opportunities tab |
-
-CRM Activities and Follow-ups are still placeholders and are checked only for
-HTTP 200.
+| Phase 9 | CRM Activities and Follow-ups lists, forms, completion, customer-profile tabs, lead/opportunity quick actions |
 
 ---
 
@@ -95,10 +94,11 @@ If the HTTP-to-HTTPS redirect gives you trouble:
 The script:
 
 - builds the solution unless `-SkipBuild` is supplied;
-- checks all Phase 1–8 GET routes;
+- checks all Phase 1–9 GET routes;
 - checks the product create/edit forms, the stock adjust form, a sale
-  details page, the customer create form, a customer profile page, and the
-  opportunity create/edit forms (ids are discovered from the list pages);
+  details page, the customer create form, a customer profile page, the
+  opportunity create/edit forms, and the activity/follow-up create/edit forms
+  (ids are discovered from the list pages);
 - verifies page markers on the implemented pages;
 - prints PASS/FAIL per route and exits non-zero on failure.
 
@@ -127,7 +127,7 @@ Writes are not automated. Continue with the manual sections below.
 | P2-01 | POS dashboard shell | Open `/POS` | POS dashboard, POS sidebar, POS navigation active | ✓ |
 | P2-02 | CRM dashboard shell | Open `/CRM` | CRM dashboard, CRM sidebar, CRM navigation active | ✓ |
 | P2-03 | POS pages | Open `/POS/Terminal`, `/POS/Sales`, `/POS/Payments`, `/POS/Returns` | Each returns 200 (implemented in Phase 5 — see section 9) | ✓ |
-| P2-04 | CRM placeholders | Open `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 and shows its placeholder page (CRM Opportunities is real from Phase 8 — see section 12) | ✓ |
+| P2-04 | CRM activities and follow-ups | Open `/CRM/Activities`, `/CRM/FollowUps` | Each returns 200 with its real list; both are fully implemented in Phase 9 — see section 13 | ✓ |
 | P2-05 | CRM customers | Open `/CRM/Customers` | Real customer list with seeded customers; implemented in Phase 6 — see section 10 | ✓ |
 | P2-06 | CRM leads | Open `/CRM/Leads` | Real leads pipeline; implemented in Phase 7 — see section 11 | ✓ |
 | P2-07 | Sidebar links | Click every POS and CRM sidebar link | Correct page opens; no 404 | ✓ |
@@ -288,7 +288,7 @@ The demo seeder gives you two customers to look at:
 | CP-01 | Profile totals | Open the profile for `CUST-DEMO-001` | `Total Purchases` ₱190.00, `Orders` 1, a `Last Purchase` date | ✓ |
 | CP-02 | Sales history | Inspect the `Sales` tab | `INV-DEMO-0001` listed with date, total, status and a link to the sale | ✓ |
 | CP-03 | Voided sale excluded | Void `INV-DEMO-0001`, then reopen the profile | Its amount and order count drop; the voided row still shows in the tab | ✓ |
-| CP-04 | Placeholder tabs | Open the Activities and Follow-ups tabs | Each shows an honest "will show up once built" message | ✓ |
+| CP-04 | Activities and Follow-ups tabs | Open the Activities and Follow-ups tabs | Both list the records linked to the customer, newest first, with type/date or due date; each has a create button | ✓ |
 | CP-05 | Add note | On the `Notes` tab, type a note and save | Redirects back to the profile; the note appears newest-first | ✓ |
 | CP-06 | Note validation | Submit a blank note | Error message; no row is written | ✓ |
 | CP-07 | Note idempotency | Submit the same note twice with the same hidden key | Only one note is created | ✓ |
@@ -304,7 +304,7 @@ The demo seeder gives you two customers to look at:
 | CD-03 | New customers tile | Seed data is recent | `New Customers (30d)` counts active customers created in the last 30 days | ✓ |
 | CD-04 | Lead tile | Open `/CRM` | `Open Leads` counts every lead that is not `Converted` or `Lost` | ✓ |
 | CD-05 | Opportunity tile | Open `/CRM` | `Open Opportunities` counts every deal that is not `Won` or `Lost` | ✓ |
-| CD-06 | Placeholder tile | Open `/CRM` | `Pending Follow-ups` reads zero until that phase lands | ✓ |
+| CD-06 | Pending Follow-ups tile | Open `/CRM` | `Pending Follow-ups` counts every follow-up that is not completed (overdue ones included) | ✓ |
 
 ---
 
@@ -375,17 +375,54 @@ program` (Lost), and `Acme Trading — branch rollout` (New).
 | --- | --- | --- | --- | --- |
 | OP-10 | Profile Opportunities tab | Open `CUST-DEMO-001`, then the `Opportunities` tab | The linked `Maria Santos — office supplies renewal` deal shows with stage, value and close date; `New Opportunity` opens a pre-filled form | ✓ |
 | OP-11 | Open Opportunities tile | Move a deal to `Won` (or create one), then reload `/CRM` | `Open Opportunities` drops/increases; `Won` and `Lost` deals are not counted | ✓ |
-| OP-12 | Placeholders remain | Open `/CRM/Activities` and `/CRM/FollowUps` | Both still return 200 with their placeholder pages | ✓ |
+| OP-12 | Activity and follow-up quick actions | Use a card's quick actions and the profile tabs | Logging an activity or scheduling a follow-up from a deal or lead links it to that record (and its customer) | ✓ |
 
 ---
 
-## 13. Regression checks
+## 13. Phase 9 — CRM Activities and Follow-ups
+
+The demo seeder adds three activities — `Intro call with Maria Santos`
+(completed, on `CUST-DEMO-001`), `Quarterly review meeting` (open, on the Maria
+Santos lead), and `Sent annual contract proposal` (open, on the `Acme Trading —
+annual contract` deal) — and three follow-ups: `Confirm renewal quantities with
+Maria.` (overdue), `Check whether Carlo has reviewed the starter package quote.`
+(pending, on the Carlo Mendoza lead), and `Nudge Acme about the signed annual
+contract.` (completed).
+
+### 13.1 Lists and forms
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AF-01 | Activities list | Open `/CRM/Activities` | Seeded activities with type, date, linked record and completion state; filter pills switch between All/Open/Done | ✓ |
+| AF-02 | Follow-ups list | Open `/CRM/FollowUps` | Seeded follow-ups with due date, linked record and state; the `Overdue` pill highlights `Confirm renewal quantities with Maria.` | ✓ |
+| AF-03 | Create activity | `Log Activity`, enter a subject, pick a date and at least one customer/lead/deal, save | Redirects to the list with a success message; the activity appears | ✓ |
+| AF-04 | Create validation | Submit without a subject or without any link | Form stays open with validation messages; nothing is saved | ✓ |
+| AF-05 | Link rules | Link an activity to a lead that belongs to a different customer | Rejected; a lead/deal link may not contradict the chosen customer | ✓ |
+| AF-06 | Create idempotency | Submit the same Create form twice with the same hidden key | Only one activity (or follow-up) is created | ✓ |
+| AF-07 | Edit activity | Use a row's pencil to change type, subject, details, date or completion | Saves; links stay fixed; success message | ✓ |
+| AF-08 | Schedule follow-up | `Schedule Follow-up`, pick a due date, add notes and a link, save | Redirects to the list with a success message; the reminder appears | ✓ |
+| AF-09 | Edit follow-up | Use a row's pencil to change the due date or notes | Saves; the link stays fixed; success message | ✓ |
+| AF-10 | Complete from the list | Click the check button on an open activity and an open follow-up | The row switches to done with a success message; completing again is a no-op | ✓ |
+
+### 13.2 Profile, pipeline, and dashboard
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AF-11 | Profile tabs | Open `CUST-DEMO-001`, then the Activities and Follow-ups tabs | `Intro call with Maria Santos` and `Confirm renewal quantities with Maria.` show; each tab's create button pre-fills the customer | ✓ |
+| AF-12 | Lead quick actions | On `/CRM/Leads`, use a row's activity/follow-up quick action | The form opens with that lead (and its customer) preselected; saving shows the record on the lead and the profile | ✓ |
+| AF-13 | Deal quick actions | On `/CRM/Opportunities`, use a card's activity/follow-up quick action | The form opens with that deal preselected; saving links it to the deal and its customer | ✓ |
+| AF-14 | Pending Follow-ups tile | Complete a pending follow-up, then reload `/CRM` | `Pending Follow-ups` drops by one; overdue and completed rows behave as described in CD-06 | ✓ |
+| AF-15 | Seeding idempotency | Run `--seed` twice after adding activities/follow-ups | No duplicate activities or follow-ups appear | ✓ |
+
+---
+
+## 14. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
 | R-01 | Categories still work | List/create/edit/deactivate all succeed after the Phase 4 changes | ✓ |
 | R-02 | Existing routes unchanged | `/POS/Products`, `/POS/Inventory`, `/POS`, and `/POS/Categories` keep their URLs | ✓ |
-| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, CRM Customers, CRM Leads, and CRM Opportunities no longer show “will be built” placeholder copy | ✓ |
+| R-03 | No placeholder text on implemented pages | Products, Inventory, Terminal, Sales, Payments, Returns, CRM Customers, CRM Leads, CRM Opportunities, CRM Activities, and CRM Follow-ups no longer show “will be built” placeholder copy | ✓ |
 | R-04 | Seeding is idempotent | Running `--seed` twice adds no duplicates | ✓ |
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
 | R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
@@ -393,7 +430,7 @@ program` (Lost), and `Acme Trading — branch rollout` (New).
 
 ---
 
-## 14. Optional SQL checks
+## 15. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -474,7 +511,7 @@ Expected: each count is greater than zero.
 
 ---
 
-## 15. Results summary
+## 16. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -498,6 +535,9 @@ Expected: each count is greater than zero.
 | Phase 8 — Opportunities board |Yes|  |  |
 | Phase 8 — Opportunity forms |Yes|  |  |
 | Phase 8 — Profile/dashboard |Yes|  |  |
+| Phase 9 — Activities list/forms |Yes|  |  |
+| Phase 9 — Follow-ups list/forms |Yes|  |  |
+| Phase 9 — Profile/pipeline/dashboard |Yes|  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -506,7 +546,7 @@ Build/commit: ____________________
 
 ---
 
-## 16. Troubleshooting
+## 17. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -522,7 +562,7 @@ Build/commit: ____________________
 
 ---
 
-## 17. Notes
+## 18. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
@@ -532,8 +572,9 @@ Build/commit: ____________________
   CRM Customers and the CRM Dashboard are implemented in Phase 6; the CRM Leads
   pipeline and the profile's Leads tab are implemented in Phase 7; the CRM
   Opportunities pipeline board, its forms, and the profile's Opportunities tab
-  are implemented in Phase 8. Only the CRM Activities and Follow-ups pages
-  remain placeholders.
+  are implemented in Phase 8; the CRM Activities and Follow-ups lists, forms,
+  completion, profile tabs, and lead/opportunity quick actions are implemented
+  in Phase 9.
 - Inventory adjustments, product creation, customer creation, lead creation,
   lead conversion, checkout, return processing, note adding, and quick-add
   customer are idempotent: the same hidden key cannot apply the same write twice.

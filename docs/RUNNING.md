@@ -298,7 +298,7 @@ dotnet run --project MyERP.Web --launch-profile development    # second terminal
 `Run-Selenium.ps1` with no switches does all three steps itself: build, seed,
 start (or reuse) the app, run the journeys, write
 `tests/MyERP.SeleniumTests/TestResults/selenium.trx`, and fail on any failure
-**or skip**. Expect **9 passed, 0 skipped**. The only side effect is new
+**or skip**. Expect **10 passed, 0 skipped**. The only side effect is new
 `E2E <guid>` rows in the Development database, which is intended.
 
 ---

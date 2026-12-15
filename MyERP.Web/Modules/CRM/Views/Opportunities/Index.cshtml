@@ -119,6 +119,22 @@
                                 </select>
                             </form>
 
+                            <a asp-controller="Activities"
+                               asp-action="Create"
+                               asp-route-opportunityId="@card.OpportunityID"
+                               class="icon-btn"
+                               title="Log activity">
+                                <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+                            </a>
+
+                            <a asp-controller="FollowUps"
+                               asp-action="Create"
+                               asp-route-opportunityId="@card.OpportunityID"
+                               class="icon-btn"
+                               title="Schedule follow-up">
+                                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                            </a>
+
                             <a asp-controller="Opportunities"
                                asp-action="Edit"
                                asp-route-id="@card.OpportunityID"

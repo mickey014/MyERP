@@ -118,6 +118,26 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     ExpectedCloseDate = opportunity.ExpectedCloseDate
                 })
                 .ToList(),
+            Activities = profile.Activities
+                .Select(activity => new CustomerActivityRowViewModel
+                {
+                    ActivityID = activity.ActivityID,
+                    Subject = activity.Subject,
+                    TypeName = activity.TypeName,
+                    ActivityDate = activity.ActivityDate,
+                    IsCompleted = activity.IsCompleted
+                })
+                .ToList(),
+            FollowUps = profile.FollowUps
+                .Select(followUp => new CustomerFollowUpRowViewModel
+                {
+                    FollowUpID = followUp.FollowUpID,
+                    DueDate = followUp.DueDate,
+                    Notes = followUp.Notes,
+                    IsCompleted = followUp.IsCompleted,
+                    IsOverdue = followUp.IsOverdue
+                })
+                .ToList(),
             AddNoteIdempotencyKey = addNoteIdempotencyKey
         };
     }

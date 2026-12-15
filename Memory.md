@@ -167,6 +167,32 @@ Phase (7) End
 
 Phase (8) End
 
+### 2026-12-15 — Phase 9: CRM activities and follow-ups
+
+- Scope: real Activities and Follow-ups lists, idempotent create forms and
+  edit forms, completion toggles that post the desired state, the customer
+  profile's Activities/Follow-ups tabs, lead-row and opportunity-card quick
+  actions, a live `Pending Follow-ups` dashboard tile, and demo records seeded
+  idempotently (three activities, one completed; three follow-ups, one overdue
+  and one completed). Links live in `CrmLinkDomainService`, so at least one of
+  customer/lead/deal is required and the three cannot contradict each other.
+- Key files: `MyERP.Domain/Entities/Activity.cs`,
+  `MyERP.Domain/Entities/FollowUp.cs`,
+  `MyERP.Domain/Services/CrmLinkDomainService.cs`,
+  `MyERP.Application/Commands/CRM/Activities/`,
+  `MyERP.Application/Commands/CRM/FollowUps/`,
+  `MyERP.Web/Modules/CRM/Controllers/ActivitiesController.cs`,
+  `MyERP.Web/Modules/CRM/Controllers/FollowUpsController.cs`,
+  `MyERP.Infrastructure/Repository/ActivityQueryRepository.cs`,
+  `MyERP.Infrastructure/Repository/FollowUpQueryRepository.cs`,
+  `MyERP.Infrastructure/Seeding/CrmDemoSeeder.cs`,
+  `tests/MyERP.IntegrationTests/Phase9/CrmActivitiesFollowUpsTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/CrmJourneyTests.cs`.
+- Branch / commits: `agents/crm-activities-followups` — PENDING.
+- Verification: PENDING.
+
+Phase (9) End
+
 ## Entry template
 
 ```markdown

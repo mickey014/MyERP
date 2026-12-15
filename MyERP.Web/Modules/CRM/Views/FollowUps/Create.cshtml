@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.FollowUps.FollowUpFormViewModel
+
+@{
+    ViewData["Title"] = "Schedule Follow-up";
+    ViewData["Description"] = "Set a reminder to reach back out.";
+}
+
+<div class="module-page-header">
+    <h1>Schedule Follow-up</h1>
+    <p>Set a reminder to reach back out.</p>
+</div>
+
+<partial name="_FollowUpForm" model="Model" />

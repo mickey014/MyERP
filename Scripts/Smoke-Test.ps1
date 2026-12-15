@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Read-only smoke check for MyERP Phase 1-7 routes.
+    Read-only smoke check for MyERP Phase 1-9 routes.
 
 .DESCRIPTION
     Builds the solution (unless -SkipBuild is set), then checks that the
@@ -56,8 +56,8 @@ $checks = @(
     @{ Name = "CRM customers";            Path = "/CRM/Customers";   Contains = "Add Customer" },
     @{ Name = "CRM leads";                Path = "/CRM/Leads";        Contains = "Add Lead" },
     @{ Name = "CRM opportunities";         Path = "/CRM/Opportunities"; Contains = "Add Opportunity" },
-    @{ Name = "CRM activities placeholder"; Path = "/CRM/Activities"; Contains = $null },
-    @{ Name = "CRM follow-ups placeholder"; Path = "/CRM/FollowUps";  Contains = $null }
+    @{ Name = "CRM activities"; Path = "/CRM/Activities"; Contains = "Log Activity" },
+    @{ Name = "CRM follow-ups"; Path = "/CRM/FollowUps";  Contains = "Schedule Follow-up" }
 )
 
 $failures = 0
@@ -173,6 +173,26 @@ if ($opportunitiesPage) {
 }
 
 $null = Test-Route -Name "CRM opportunity create form" -Path "/CRM/Opportunities/Create" -Contains "Add opportunity"
+
+$activitiesPage = Test-Route -Name "CRM activities list (for edit link)" -Path "/CRM/Activities" -Contains "Log Activity"
+if ($activitiesPage) {
+    $activityMatch = [regex]::Match($activitiesPage.Content, '/CRM/Activities/Edit/(\d+)')
+    if ($activityMatch.Success) {
+        $null = Test-Route -Name "CRM activity edit form" -Path "/CRM/Activities/Edit/$($activityMatch.Groups[1].Value)" -Contains "Save changes"
+    }
+}
+
+$null = Test-Route -Name "CRM activity create form" -Path "/CRM/Activities/Create" -Contains "Log Activity"
+
+$followUpsPage = Test-Route -Name "CRM follow-ups list (for edit link)" -Path "/CRM/FollowUps" -Contains "Schedule Follow-up"
+if ($followUpsPage) {
+    $followUpMatch = [regex]::Match($followUpsPage.Content, '/CRM/FollowUps/Edit/(\d+)')
+    if ($followUpMatch.Success) {
+        $null = Test-Route -Name "CRM follow-up edit form" -Path "/CRM/FollowUps/Edit/$($followUpMatch.Groups[1].Value)" -Contains "Save changes"
+    }
+}
+
+$null = Test-Route -Name "CRM follow-up create form" -Path "/CRM/FollowUps/Create" -Contains "Schedule Follow-up"
 
 Write-Host ""
 Write-Host ("Result: {0} passed, {1} failed." -f $passed, $failures) -ForegroundColor Cyan

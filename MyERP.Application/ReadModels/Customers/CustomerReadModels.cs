@@ -50,6 +50,12 @@ public class CustomerProfileReadModel
 
     /// <summary>Deals belonging to this customer (the profile's Opportunities tab).</summary>
     public IReadOnlyList<CustomerOpportunityReadModel> Opportunities { get; set; } = [];
+
+    /// <summary>Activities logged for this customer (the profile's Activities tab).</summary>
+    public IReadOnlyList<CustomerActivityReadModel> Activities { get; set; } = [];
+
+    /// <summary>Reminders for this customer (the profile's Follow-ups tab).</summary>
+    public IReadOnlyList<CustomerFollowUpReadModel> FollowUps { get; set; } = [];
 }
 
 public class CustomerSaleReadModel
@@ -85,4 +91,26 @@ public class CustomerOpportunityReadModel
     public string StageName { get; set; } = string.Empty;
     public decimal EstimatedValue { get; set; }
     public DateTime? ExpectedCloseDate { get; set; }
+}
+
+/// <summary>One row in the profile's Activities tab.</summary>
+public class CustomerActivityReadModel
+{
+    public long ActivityID { get; set; }
+    public string Subject { get; set; } = string.Empty;
+    public string TypeName { get; set; } = string.Empty;
+    public DateTime ActivityDate { get; set; }
+    public bool IsCompleted { get; set; }
+}
+
+/// <summary>One row in the profile's Follow-ups tab.</summary>
+public class CustomerFollowUpReadModel
+{
+    public int FollowUpID { get; set; }
+    public DateTime DueDate { get; set; }
+    public string? Notes { get; set; }
+    public bool IsCompleted { get; set; }
+
+    /// <summary>Still open and due before today.</summary>
+    public bool IsOverdue { get; set; }
 }

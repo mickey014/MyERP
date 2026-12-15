@@ -29,6 +29,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         public IReadOnlyList<CustomerNoteRowViewModel> Notes { get; set; } = [];
         public IReadOnlyList<CustomerLeadRowViewModel> Leads { get; set; } = [];
         public IReadOnlyList<CustomerOpportunityRowViewModel> Opportunities { get; set; } = [];
+        public IReadOnlyList<CustomerActivityRowViewModel> Activities { get; set; } = [];
+        public IReadOnlyList<CustomerFollowUpRowViewModel> FollowUps { get; set; } = [];
 
         /// <summary>A fresh key for the note form this page view renders.</summary>
         public Guid AddNoteIdempotencyKey { get; set; }
@@ -72,5 +74,25 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         public DateTime? ExpectedCloseDate { get; set; }
 
         public string StageCssClass => OpportunityStageStyle.For(StageName);
+    }
+
+    /// <summary>One row in the profile's Activities tab.</summary>
+    public class CustomerActivityRowViewModel
+    {
+        public long ActivityID { get; set; }
+        public string Subject { get; set; } = string.Empty;
+        public string TypeName { get; set; } = string.Empty;
+        public DateTime ActivityDate { get; set; }
+        public bool IsCompleted { get; set; }
+    }
+
+    /// <summary>One row in the profile's Follow-ups tab.</summary>
+    public class CustomerFollowUpRowViewModel
+    {
+        public int FollowUpID { get; set; }
+        public DateTime DueDate { get; set; }
+        public string? Notes { get; set; }
+        public bool IsCompleted { get; set; }
+        public bool IsOverdue { get; set; }
     }
 }

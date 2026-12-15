@@ -135,6 +135,20 @@
                         </a>
                         @if (!lead.IsConverted)
                         {
+                            <a asp-controller="Activities"
+                               asp-action="Create"
+                               asp-route-leadId="@lead.LeadID"
+                               class="icon-btn"
+                               title="Log activity">
+                                <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+                            </a>
+                            <a asp-controller="FollowUps"
+                               asp-action="Create"
+                               asp-route-leadId="@lead.LeadID"
+                               class="icon-btn"
+                               title="Schedule follow-up">
+                                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                            </a>
                             <form method="post"
                                   asp-controller="Leads"
                                   asp-action="Convert"

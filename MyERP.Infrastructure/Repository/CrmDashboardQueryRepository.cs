@@ -6,9 +6,8 @@ using MyERP.Infrastructure.Persistence;
 namespace MyERP.Infrastructure.Repository
 {
     /// <summary>
-    /// Read side of the CRM dashboard. Leads, opportunities, and follow-ups
-    /// have no CRUD screens yet, so their tiles count whatever the tables hold
-    /// (normally nothing) and start reporting real numbers once those phases land.
+    /// Read side of the CRM dashboard: how many customers, open leads, open
+    /// deals, and follow-ups are still waiting on something.
     /// </summary>
     public class CrmDashboardQueryRepository : ICrmDashboardQueryRepository
     {
