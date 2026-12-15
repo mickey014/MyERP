@@ -13,9 +13,11 @@
       2. seeds the database (unless -SkipSeed) with
          `dotnet run --project MyERP.Web -- --seed`,
       3. reuses an app already listening on -BaseUrl, or starts one in the
-         background and waits for /Modules to answer,
+         background and waits for /Account/Login to answer,
       4. runs the Selenium project with MYERP_E2E=1, MYERP_E2E_WRITES=1,
-         MYERP_E2E_BASE_URL and MYERP_E2E_BROWSER set, writing a TRX file,
+         MYERP_E2E_BASE_URL and MYERP_E2E_BROWSER set, writing a TRX file
+         (the journeys sign in with MYERP_E2E_EMAIL/MYERP_E2E_PASSWORD, or the
+         seeded administrator when those are unset),
       5. prints per-class pass/fail/skipped counts from the TRX,
       6. stops only the app it started and restores the caller's environment.
 
@@ -79,9 +81,20 @@ function Invoke-DotNet {
 
 function Test-AppReady {
     try {
-        $response = Invoke-WebRequest -Uri "$BaseUrl/Modules" `
-            -UseBasicParsing -TimeoutSec 5 -MaximumRedirection 5
-        return $response.StatusCode -eq 200
+        $request = @{
+            Uri                = "$BaseUrl/Account/Login"
+            UseBasicParsing    = $true
+            TimeoutSec         = 5
+            MaximumRedirection = 5
+        }
+
+        # PowerShell 6+ can ignore the local ASP.NET development certificate.
+        if ($PSVersionTable.PSVersion.Major -ge 6) {
+            $request.SkipCertificateCheck = $true
+        }
+
+        $response = Invoke-WebRequest @request
+        return $response.StatusCode -eq 200 -and $response.Content -match "Sign in"
     }
     catch {
         return $false

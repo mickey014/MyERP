@@ -27,6 +27,14 @@ public static class E2EEnvironment
         .Trim()
         .ToLowerInvariant();
 
+    /// <summary>Email used to sign in for the browser journeys; defaults to the seeded administrator.</summary>
+    public static string Email =>
+        Environment.GetEnvironmentVariable("MYERP_E2E_EMAIL") ?? "admin@businesserp.local";
+
+    /// <summary>Password used to sign in for the browser journeys; defaults to the seeded administrator password.</summary>
+    public static string Password =>
+        Environment.GetEnvironmentVariable("MYERP_E2E_PASSWORD") ?? "Admin#12345";
+
     public static string? WriteSkipReason =>
         !IsEnabled
             ? "Set MYERP_E2E=1 (and start the app) to run browser tests."
