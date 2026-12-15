@@ -188,8 +188,11 @@ Phase (8) End
   `MyERP.Infrastructure/Seeding/CrmDemoSeeder.cs`,
   `tests/MyERP.IntegrationTests/Phase9/CrmActivitiesFollowUpsTests.cs`,
   `tests/MyERP.SeleniumTests/Journeys/CrmJourneyTests.cs`.
-- Branch / commits: `agents/crm-activities-followups` — PENDING.
-- Verification: PENDING.
+- Branch / commits: `agents/crm-activities-followups` — `32dda2f` (feature).
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  310 unit + 107 integration passed; `has-pending-model-changes` clean; seeding
+  twice adds no duplicates; `Smoke-Test.ps1` 38 passed; `Run-Selenium.ps1`
+  10 passed, 0 skipped.
 
 Phase (9) End
 
