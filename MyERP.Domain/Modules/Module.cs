@@ -16,5 +16,8 @@ namespace MyERP.Domain.Modules
         public string ColorTheme { get; set; } = string.Empty;
 
         public List<string> Features { get; set; } = [];
+
+        /// <summary>Policy needed to see this card on the launcher; null = everyone.</summary>
+        public string? RequiredPolicy { get; set; }
     }
 }
