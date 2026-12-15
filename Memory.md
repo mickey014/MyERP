@@ -19,10 +19,13 @@ finished entry.
 | Phase 5 | POS terminal and sales — Terminal checkout, Sales, Payments, Returns | Done |
 | Phase 6 | CRM customers — CRUD, profile history, notes, live dashboard | Done |
 | Phase 7 | CRM leads — pipeline, conversion, profile tab | Done |
+| Phase 8 | CRM opportunities — pipeline board, forms, profile tab | Done |
+| Phase 9 | CRM activities and follow-ups — lists, forms, completion, links | Done |
+| Phase 10 | Sign-in and access control — auth flows, idle timeout, roles/policies, Admin Users, error pages | Done |
 | Testing | Unit, integration, real-data Selenium gate, smoke scripts | Done |
 
-Still placeholders (HTTP 200 only, await a later phase): CRM Opportunities,
-Activities, and Follow-ups.
+All phases 1–10 are complete. Current-user attribution is tracked in a
+follow-up branch.
 
 ## Log
 
@@ -195,6 +198,38 @@ Phase (8) End
   10 passed, 0 skipped.
 
 Phase (9) End
+
+### 2026-12-15 — Phase 10: sign-in and access control
+
+- Scope: cookie-based Identity sign-in/sign-out, lockout, remembered-email
+  cookie, password change, sliding idle timeout with cross-tab warning modal,
+  friendly 403/404/500 error pages, role policies (`POS.Enter`, `POS.Manage`,
+  `CRM.Enter`, `CRM.Full`, `Admin.Only`) enforced on controllers and reflected
+  in module cards, navbars, sidebars, sale actions, and customer profile tabs;
+  Admin Users list/create/edit/password-reset/deactivate/reactivate with
+  idempotent create, self-deactivation and last-administrator guards; explicit
+  `Identity` seeder creating the five roles and first Administrator
+  (`admin@businesserp.local` / `Admin#12345`).
+- Key files: `MyERP.Domain/Security/AppRoles.cs`,
+  `MyERP.Web/Configuration/AppPolicies.cs`,
+  `MyERP.Web/Controllers/AccountController.cs`,
+  `MyERP.Web/Controllers/ErrorController.cs`,
+  `MyERP.Application/Services/Security/UserAdminService.cs`,
+  `MyERP.Infrastructure/Repository/UserAdminRepository.cs`,
+  `MyERP.Infrastructure/Seeding/IdentitySeeder.cs`,
+  `MyERP.Web/Modules/Admin/Controllers/UsersController.cs`,
+  `MyERP.Web/wwwroot/js/idle-timeout.js`,
+  `tests/MyERP.IntegrationTests/Phase10/`,
+  `tests/MyERP.SeleniumTests/Journeys/AdminUsersJourneyTests.cs`.
+- Branch / commits: `agents/auth-access-control` — `780b746` (security layer
+  and identity seeding), `7c35c71` (auth/access-control web), `63aa88f`
+  (admin user management), `e49f5cb` (tests, scripts, docs).
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  363 unit + 218 integration passed, 11 Selenium skipped by default;
+  `--seed` run twice with no duplicates; `has-pending-model-changes` clean;
+  `Smoke-Test.ps1` 41 passed; `Run-Selenium.ps1` 11 passed, 0 skipped.
+
+Phase (10) End
 
 ## Entry template
 
