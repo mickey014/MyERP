@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.FollowUps;
 using MyERP.Application.Dtos.FollowUps;
@@ -15,6 +17,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
     /// show a view model; writes bind a request DTO, send it inside a command,
     /// and turn the outcome into a view, redirect or 404.
     /// </summary>
+    [Authorize(Policy = AppPolicies.CrmFull)]
     [Route("/CRM/FollowUps")]
     public class FollowUpsController(ISender sender) : Controller
     {

@@ -1,4 +1,6 @@
 using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Categories;
 using MyERP.Application.Dtos.Categories;
@@ -14,6 +16,7 @@ namespace MyERP.Web.Modules.POS.Controllers
     /// write actions bind a request DTO, send it inside a command, and turn the
     /// outcome into a view, redirect or 404. No business rules, no database access.
     /// </summary>
+    [Authorize(Policy = AppPolicies.PosManage)]
     [Route("/POS/Categories")]
     public class CategoriesController(ISender sender) : Controller
     {

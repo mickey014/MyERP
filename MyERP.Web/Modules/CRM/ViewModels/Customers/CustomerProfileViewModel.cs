@@ -25,6 +25,12 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         public int OrderCount { get; set; }
         public DateTime? LastPurchaseDate { get; set; }
 
+        /// <summary>Leads, Opportunities, Activities, and Follow-ups tabs are for CRM.Full only.</summary>
+        public bool ShowPipelineTabs { get; set; }
+
+        /// <summary>Sale invoice links are only shown to roles that can enter POS.</summary>
+        public bool CanViewSaleDetails { get; set; }
+
         public IReadOnlyList<CustomerSaleRowViewModel> RecentSales { get; set; } = [];
         public IReadOnlyList<CustomerNoteRowViewModel> Notes { get; set; } = [];
         public IReadOnlyList<CustomerLeadRowViewModel> Leads { get; set; } = [];

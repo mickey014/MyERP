@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MyERP.Application.Commands.Products;
@@ -16,6 +18,7 @@ namespace MyERP.Web.Modules.POS.Controllers
     /// Thin HTTP adapter for the product catalog. Reads send queries; writes
     /// bind a request DTO, send it inside a command, and map the outcome.
     /// </summary>
+    [Authorize(Policy = AppPolicies.PosManage)]
     [Route("/POS/Products")]
     public class ProductsController(ISender sender) : Controller
     {

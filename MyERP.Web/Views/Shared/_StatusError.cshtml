@@ -1,0 +1,11 @@
+@model MyERP.Web.ViewModels.StatusErrorViewModel
+
+<div class="status-page">
+    <i class="@Model.Icon status-page__icon" aria-hidden="true"></i>
+    <div class="status-page__code">@Model.Code</div>
+    <h1>@Model.Title</h1>
+    <p>@Model.Message</p>
+    <a asp-controller="Modules" asp-action="Index" class="module-card__btn">
+        Back to Modules <i class="fa-solid fa-arrow-right"></i>
+    </a>
+</div>

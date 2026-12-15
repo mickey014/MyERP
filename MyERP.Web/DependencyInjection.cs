@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using MyERP.Application;
 using MyERP.Application.Abstractions;
 using MyERP.Application.Extensions;
@@ -10,6 +12,7 @@ using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Razor;
 using MyERP.Infrastructure.Repository;
 using MyERP.Infrastructure.Seeding;
+using MyERP.Web.Configuration;
 using MyERP.Web.Mappings;
 
 namespace MyERP.Web
@@ -21,21 +24,78 @@ namespace MyERP.Web
             services.AddAutoMapper(typeof(ModuleNavigationProfile).Assembly); // register automapper only on presentation layer
 
             // ---------------------------------------------------------------
-            // ASP.NET Core Identity
-            // Registered now so the schema and services exist from day one.
-            // Login/registration MVC controllers and views (Step 14 -
-            // Authorization in the build plan) will sit under Controllers/,
-            // not Razor Pages and not an Area, to keep the whole app on one
-            // consistent MVC + Modules architecture.
+            // ASP.NET Core Identity + authorization.
+            // Sign-in is a plain MVC AccountController, not Razor Pages and
+            // not an Area, to keep the whole app on one consistent MVC shape.
             // ---------------------------------------------------------------
             services.AddIdentity<ApplicationUser, IdentityRole>(options =>
             {
                 options.SignIn.RequireConfirmedAccount = false;
+                options.User.RequireUniqueEmail = true;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequiredLength = 8;
+
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
             .AddDefaultTokenProviders();
+
+            var authSettings = configuration
+                .GetSection(AuthSettings.SectionName)
+                .Get<AuthSettings>() ?? new AuthSettings();
+
+            services.Configure<AuthSettings>(configuration.GetSection(AuthSettings.SectionName));
+
+            services.ConfigureApplicationCookie(options =>
+            {
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+
+                // Exact inactivity is enforced in the browser; the cookie is the
+                // server-side backstop one minute later.
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(authSettings.IdleTimeoutMinutesClamped + 1);
+                options.SlidingExpiration = true;
+
+                // Renew on every authenticated request for exact last-request
+                // expiry, but keep Identity's security-stamp validator first.
+                var existingValidate = options.Events.OnValidatePrincipal;
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    if (existingValidate is not null)
+                    {
+                        await existingValidate(context);
+                    }
+
+                    if (context.Principal?.Identity?.IsAuthenticated != true)
+                    {
+                        return;
+                    }
+
+                    var exempt = authSettings.RememberedSessionsSkipIdleTimeout
+                        && context.Properties.IsPersistent;
+                    if (!exempt)
+                    {
+                        context.ShouldRenew = true;
+                    }
+                };
+            });
+
+            services.Configure<SecurityStampValidatorOptions>(options =>
+            {
+                options.ValidationInterval = TimeSpan.FromMinutes(1);
+            });
+
+            services.AddAuthorization(AppPolicies.Register);
+
+            var dataProtection = services.AddDataProtection().SetApplicationName("MyERP");
+            var keyPath = configuration["DataProtection:KeyPath"];
+            if (!string.IsNullOrWhiteSpace(keyPath))
+            {
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+            }
 
             // JSON endpoints (the Terminal's checkout and quick-add) send the
             // antiforgery token in a header instead of a form field.

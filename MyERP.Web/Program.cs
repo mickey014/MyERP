@@ -45,7 +45,7 @@ namespace MyERP.Web
 
             if (!app.Environment.IsDevelopment())
             {
-                app.UseExceptionHandler("/Home/Error");
+                app.UseExceptionHandler("/Error/500");
                 app.UseHsts();
             }
             else
@@ -53,9 +53,14 @@ namespace MyERP.Web
                 app.UseDeveloperExceptionPage();
             }
 
+            // 404 / 403 / etc. with no body of their own get the friendly page
+            // from ErrorController instead of the browser's blank default.
+            app.UseStatusCodePagesWithReExecute("/Error/{0}");
+
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();

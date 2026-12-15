@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Leads;
 using MyERP.Application.Dtos.Leads;
@@ -15,6 +17,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
     /// a view model; writes bind a request DTO, send it inside a command, and
     /// turn the outcome into a view, redirect or 404.
     /// </summary>
+    [Authorize(Policy = AppPolicies.CrmFull)]
     [Route("/CRM/Leads")]
     public class LeadsController(ISender sender) : Controller
     {
