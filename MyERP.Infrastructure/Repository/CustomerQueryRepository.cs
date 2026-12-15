@@ -95,6 +95,8 @@ namespace MyERP.Infrastructure.Repository
             int customerId,
             CancellationToken cancellationToken = default)
         {
+            var today = DateTime.UtcNow.Date;
+
             return await applicationDbContext.Customers
                 .AsNoTracking()
                 .AsSplitQuery()
@@ -161,6 +163,31 @@ namespace MyERP.Infrastructure.Repository
                             StageName = opportunity.OpportunityStage.Name,
                             EstimatedValue = opportunity.EstimatedValue,
                             ExpectedCloseDate = opportunity.ExpectedCloseDate
+                        })
+                        .ToList(),
+                    Activities = customer.Activities
+                        .OrderByDescending(activity => activity.ActivityDate)
+                        .Take(20)
+                        .Select(activity => new CustomerActivityReadModel
+                        {
+                            ActivityID = activity.ActivityID,
+                            Subject = activity.Subject,
+                            TypeName = activity.ActivityType.Name,
+                            ActivityDate = activity.ActivityDate,
+                            IsCompleted = activity.IsCompleted
+                        })
+                        .ToList(),
+                    FollowUps = customer.FollowUps
+                        .OrderBy(followUp => followUp.IsCompleted)
+                        .ThenBy(followUp => followUp.DueDate)
+                        .Take(20)
+                        .Select(followUp => new CustomerFollowUpReadModel
+                        {
+                            FollowUpID = followUp.FollowUpID,
+                            DueDate = followUp.DueDate,
+                            Notes = followUp.Notes,
+                            IsCompleted = followUp.IsCompleted,
+                            IsOverdue = !followUp.IsCompleted && followUp.DueDate < today
                         })
                         .ToList()
                 })

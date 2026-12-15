@@ -1,10 +1,10 @@
 /* ==========================================================================
-   CRM — Customer profile page (contact card, tabs, notes).
+   CRM — customer profile page (tabs, notes) and the two CRM slices that
+   share a row layout: activities and follow-ups.
 
    Everything else CRM needs (sidebar, stat cards, data tables, forms) is
    already themed via module-shell.css/tables.css/site.css and the
-   --shell-accent tokens; this file is just the profile page's own bits,
-   since nothing else in the app has tabs or a notes feed yet.
+   --shell-accent tokens.
    ========================================================================== */
 
 .profile-dl {
@@ -179,4 +179,79 @@
 
 .pipeline__card-actions form {
     flex: 1;
+}
+
+/* ---- Activities and follow-ups (Phase 9) -------------------------------- */
+
+.check-btn {
+    width: 1.9rem;
+    height: 1.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--erp-border);
+    border-radius: 999px;
+    background: var(--erp-surface);
+    color: var(--erp-text-faint);
+    transition: all 0.15s ease;
+}
+
+.check-btn:hover {
+    color: var(--erp-crm);
+    border-color: var(--erp-crm);
+}
+
+.check-btn.is-done {
+    background: var(--erp-crm-tint);
+    border-color: var(--erp-crm);
+    color: var(--erp-crm);
+}
+
+.row-title {
+    font-weight: 600;
+    color: var(--erp-ink);
+}
+
+.row-done .row-title {
+    text-decoration: line-through;
+    color: var(--erp-text-faint);
+}
+
+.linked-to {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.linked-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--erp-bg);
+    border: 1px solid var(--erp-border);
+    font-size: 0.78rem;
+    color: var(--erp-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.linked-chip:hover {
+    color: var(--shell-accent, var(--erp-crm));
+    border-color: var(--shell-accent, var(--erp-crm));
+}
+
+.readonly-field {
+    background: var(--erp-bg);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius-sm);
+    padding: 0.55rem 0.75rem;
+    color: var(--erp-text-muted);
+    font-size: 0.9rem;
+}
+
+.is-overdue-text {
+    color: #B3261E;
+    font-weight: 600;
 }

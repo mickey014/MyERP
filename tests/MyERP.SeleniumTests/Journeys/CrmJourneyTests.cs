@@ -64,6 +64,33 @@ public class CrmJourneyTests : E2ETestBase
     }
 
     [E2EWriteFact]
+    public void Activity_And_FollowUp_Journey_Creates_And_Completes_Reminders()
+    {
+        var lastName = E2EJourney.NextLastName();
+        var activitySubject = $"E2E Activity {lastName}";
+        var followUpNotes = $"E2E reminder for {lastName}";
+
+        Journey.CreateCustomer("E2E", lastName, E2EJourney.NextPhone());
+
+        Journey.CreateActivity(lastName, activitySubject);
+        Journey.CompleteActivity(activitySubject);
+
+        Journey.CreateFollowUp(lastName, followUpNotes);
+        Journey.CompleteFollowUp(followUpNotes);
+
+        // A completed reminder leaves the pending list and shows under Completed.
+        Journey.Open("/CRM/FollowUps?status=completed");
+        Journey.WaitForRow(followUpNotes);
+
+        // Both records hang off the customer, so the profile tabs show them too.
+        Journey.OpenCustomerDetails(lastName);
+        Journey.Click(Driver.FindElement(By.CssSelector("[data-bs-target='#tab-activities']")));
+        Journey.WaitForText(activitySubject);
+        Journey.Click(Driver.FindElement(By.CssSelector("[data-bs-target='#tab-followups']")));
+        Journey.WaitForText(followUpNotes);
+    }
+
+    [E2EWriteFact]
     public void Terminal_Quick_Add_Journey_Creates_A_Customer_For_The_Picker()
     {
         var lastName = E2EJourney.NextLastName();

@@ -12,5 +12,15 @@ namespace MyERP.Domain.RepositoryInterface
         Task<bool> StageExistsAsync(
             int opportunityStageId,
             CancellationToken cancellationToken = default);
+
+        /// <summary>Answers "does this deal exist?" for the slices that link to one.</summary>
+        Task<bool> OpportunityExistsAsync(
+            int opportunityId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>The customer that owns the deal; null when the deal does not exist.</summary>
+        Task<int?> FindCustomerIdAsync(
+            int opportunityId,
+            CancellationToken cancellationToken = default);
     }
 }

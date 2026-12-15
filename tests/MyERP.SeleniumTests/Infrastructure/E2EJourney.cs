@@ -260,6 +260,59 @@ public sealed class E2EJourney
         WaitForUrlContaining("/CRM/Opportunities/Edit/");
     }
 
+    /// <summary>
+    /// Logs an activity for the customer whose dropdown text contains
+    /// <paramref name="customerFragment"/>, then proves the list shows it.
+    /// </summary>
+    public void CreateActivity(string customerFragment, string subject)
+    {
+        Open("/CRM/Activities/Create");
+        Fill("Subject", subject);
+        SelectContaining("CustomerID", customerFragment);
+        Submit();
+
+        WaitForPathEndsWith("/CRM/Activities");
+        WaitForText($"Activity \"{subject}\" was logged.");
+        WaitForRow(subject);
+    }
+
+    /// <summary>Marks an activity done from its list row and waits for the done styling.</summary>
+    public void CompleteActivity(string subject)
+    {
+        var row = WaitForRow(subject);
+        Click(row.FindElement(By.CssSelector("button.check-btn")));
+        WaitForText("Activity completed.");
+
+        Wait().Until(d => d.FindElements(By.CssSelector("table.data-table tbody tr"))
+            .Any(candidate => candidate.Displayed &&
+                              candidate.Text.Contains(subject) &&
+                              candidate.FindElements(By.CssSelector("button.check-btn.is-done")).Count > 0));
+    }
+
+    /// <summary>
+    /// Schedules a follow-up (due tomorrow, the form's default) for the
+    /// customer whose dropdown text contains <paramref name="customerFragment"/>.
+    /// </summary>
+    public void CreateFollowUp(string customerFragment, string notes)
+    {
+        Open("/CRM/FollowUps/Create");
+        Fill("Notes", notes);
+        SelectContaining("CustomerID", customerFragment);
+        Submit();
+
+        WaitForPathEndsWith("/CRM/FollowUps");
+        WaitForText("Follow-up scheduled.");
+        WaitForRow(notes);
+    }
+
+    /// <summary>Marks a pending follow-up done from its list row.</summary>
+    public void CompleteFollowUp(string notes)
+    {
+        var row = WaitForRow(notes);
+        Click(row.FindElement(By.CssSelector("button.check-btn")));
+        WaitForText("Follow-up completed.");
+    }
+
     /// <summary>Moves a deal with the card's stage dropdown and checks the reloaded card.</summary>
     public void MoveOpportunityToStage(string name, string stage)
     {

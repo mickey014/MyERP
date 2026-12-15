@@ -30,7 +30,7 @@ Targeted tests are for the loop. Before reporting done, still run the full suite
 - Build: `dotnet build MyERP.slnx` (quiet: add `-v q -nologo` and pipe through `Select-String "error|warning"`).
 - Run: `dotnet run --project MyERP.Web` — profile `development`; https://localhost:7025, http://localhost:5164. Profiles/environments/seeding: `docs/RUNNING.md`.
 - Smoke (app must be running): `.\Scripts\Smoke-Test.ps1 -BaseUrl http://localhost:5164 -SkipBuild`; manual checklist: `docs/SMOKE-TESTS.md`.
-- Tests: `dotnet test MyERP.slnx`; per project `dotnet test tests/<Project>/<Project>.csproj`. Real-data Selenium gate: `.\Scripts\Run-Selenium.ps1` (seeds, starts the app, fails on any skip; expect 9 passed, 0 skipped). Guide: `docs/TESTING.md`.
+- Tests: `dotnet test MyERP.slnx`; per project `dotnet test tests/<Project>/<Project>.csproj`. Real-data Selenium gate: `.\Scripts\Run-Selenium.ps1` (seeds, starts the app, fails on any skip; expect 10 passed, 0 skipped). Guide: `docs/TESTING.md`.
 - Seed: `dotnet run --project MyERP.Web -- --seed` — Development/Staging only; features gated by `SeederFlags` rows.
 - Migrations (dotnet-ef 10.0.12, Infrastructure with Web as startup): `.\Scripts\Add-Migration.ps1 -Name <Name>`, `Update-Database.ps1`, `List-Migrations.ps1`, `Remove-Migration.ps1`.
 - Connection string: `ConnectionStrings:DefaultConnection` in `MyERP.Web` user secrets. `appsettings.json` is intentionally empty; startup fails until this is set.

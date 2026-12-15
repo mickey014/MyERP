@@ -121,12 +121,12 @@ receipt, stock count). No read-only page-text checks.
 - Always wait for client-rendered content (for example
   `.terminal__product-card`) before asserting.
 
-Current suite — a green full run is **9 passed, 0 skipped**:
+Current suite — a green full run is **10 passed, 0 skipped**:
 
 | Class | Tests | Journeys |
 | --- | ---: | --- |
 | `PosJourneyTests` | 6 | category create/edit/deactivate, product create + terminal, stock add, sale + payment, return + stock restore, void + stock restore |
-| `CrmJourneyTests` | 3 | customer create/edit, terminal quick-add, opportunity create/edit/move stage |
+| `CrmJourneyTests` | 4 | customer create/edit, terminal quick-add, opportunity create/edit/move stage, activity + follow-up log/complete on the profile tabs |
 
 Adding a journey means bumping the total; report per-class pass/fail/skip and
 the records created.
@@ -147,7 +147,7 @@ dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj
 .\Scripts\Run-Selenium.ps1        # seeds, starts the app, writes a TRX, fails on a skip
 ```
 
-The runner expects **9 passed, 0 skipped** and reports per-class counts from
+The runner expects **10 passed, 0 skipped** and reports per-class counts from
 `tests/MyERP.SeleniumTests/TestResults/selenium.trx`. Do not report the work as
 done while any of these fails, and never report Selenium as "skipped" when the
 runner is available.

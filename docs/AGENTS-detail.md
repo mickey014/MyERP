@@ -81,7 +81,7 @@ dotnet run --project MyERP.Web -- --urls "https://localhost:7125;http://localhos
   - Unit: `dotnet test tests/MyERP.UnitTests/MyERP.UnitTests.csproj`
   - Integration: `dotnet test tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj`
   - Selenium: `.\Scripts\Run-Selenium.ps1` — seeds, starts the app, and fails on
-    any skip; expect 9 passed, 0 skipped. The journeys create real records, so
+    any skip; expect 10 passed, 0 skipped. The journeys create real records, so
     both `MYERP_E2E=1` and `MYERP_E2E_WRITES=1` are required.
   - Details and environment variables: `docs/TESTING.md`.
 - Seed: `dotnet run --project MyERP.Web --launch-profile seeder` or

@@ -1,7 +1,145 @@
-﻿@model MyERP.Web.Modules.Module.ViewModels.ModulePlaceholderViewModel
+﻿@model MyERP.Web.Modules.CRM.ViewModels.FollowUps.FollowUpListViewModel
+
 @{
     ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
 }
 
-<partial name="~/Modules/Module/Views/Shared/_ModulePlaceholder.cshtml"
-         model="Model" />
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.PageTitle</h1>
+        <p>@Model.PageDescription</p>
+    </div>
+
+    <a asp-controller="FollowUps" asp-action="Create" class="module-card__btn">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Schedule Follow-up
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="filter-pills">
+    <a asp-controller="FollowUps"
+       asp-action="Index"
+       asp-route-status="pending"
+       asp-route-search="@Model.Search"
+       class="filter-pill@(Model.Status == "pending" ? " is-active" : "")">
+        Pending <span class="filter-pill__count">@Model.PendingCount</span>
+    </a>
+    <a asp-controller="FollowUps"
+       asp-action="Index"
+       asp-route-status="overdue"
+       asp-route-search="@Model.Search"
+       class="filter-pill@(Model.Status == "overdue" ? " is-active" : "")">
+        Overdue <span class="filter-pill__count">@Model.OverdueCount</span>
+    </a>
+    <a asp-controller="FollowUps"
+       asp-action="Index"
+       asp-route-status="completed"
+       asp-route-search="@Model.Search"
+       class="filter-pill@(Model.Status == "completed" ? " is-active" : "")">
+        Completed <span class="filter-pill__count">@Model.CompletedCount</span>
+    </a>
+    <a asp-controller="FollowUps"
+       asp-action="Index"
+       asp-route-status="all"
+       asp-route-search="@Model.Search"
+       class="filter-pill@(Model.Status == "all" ? " is-active" : "")">
+        All <span class="filter-pill__count">@Model.TotalCount</span>
+    </a>
+</div>
+
+<form method="get" asp-controller="FollowUps" asp-action="Index" class="table-toolbar">
+    <input type="hidden" name="status" value="@Model.Status" />
+
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Notes, customer, lead, or deal" />
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search))
+    {
+        <a asp-controller="FollowUps"
+           asp-action="Index"
+           asp-route-status="@Model.Status"
+           class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th style="width:48px;"></th>
+                <th>Due</th>
+                <th>Notes</th>
+                <th>Linked to</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        Nothing here@(Model.Status == "pending" ? " — you're all caught up." : ".")
+                    </td>
+                </tr>
+            }
+            @foreach (var followUp in Model.Items)
+            {
+                <tr class="@(followUp.IsCompleted ? "row-done" : "")">
+                    <td>
+                        <form method="post"
+                              asp-controller="FollowUps"
+                              asp-action="SetCompleted"
+                              asp-route-id="@followUp.FollowUpID"
+                              data-submit-once>
+                            <input type="hidden" name="status" value="@Model.Status" />
+                            <input type="hidden" name="completed" value="@(followUp.DesiredCompleted ? "true" : "false")" />
+                            <button type="submit"
+                                    class="check-btn@(followUp.IsCompleted ? " is-done" : "")"
+                                    title="@(followUp.IsCompleted ? "Reopen" : "Mark as done")">
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </td>
+                    <td class="@(followUp.IsOverdue ? "is-overdue-text" : "")">
+                        @followUp.DueDate.ToString("MMM d, yyyy")
+                        @if (followUp.IsOverdue)
+                        {
+                            <div class="small">Overdue</div>
+                        }
+                        else if (followUp.IsCompleted && followUp.CompletedAt.HasValue)
+                        {
+                            <div class="small text-muted">Done @followUp.CompletedAt.Value.ToString("MMM d")</div>
+                        }
+                    </td>
+                    <td class="row-title">@(string.IsNullOrEmpty(followUp.Notes) ? "—" : followUp.Notes)</td>
+                    <td><partial name="~/Modules/CRM/Views/Shared/_LinkedTo.cshtml" model="followUp" /></td>
+                    <td class="text-end">
+                        <a asp-controller="FollowUps"
+                           asp-action="Edit"
+                           asp-route-id="@followUp.FollowUpID"
+                           class="icon-btn"
+                           title="Edit">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

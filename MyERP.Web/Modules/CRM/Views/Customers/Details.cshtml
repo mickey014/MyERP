@@ -133,7 +133,63 @@
             </div>
 
             <div class="tab-pane fade" id="tab-activities" role="tabpanel">
-                <p class="text-muted mb-0">Activities will show up here once CRM Activities is built.</p>
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="Activities"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Log Activity
+                    </a>
+                </div>
+
+                @if (!Model.Activities.Any())
+                {
+                    <p class="text-muted mb-0">No activities logged for this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Activity</th>
+                                <th>When</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var activity in Model.Activities)
+                            {
+                                <tr class="@(activity.IsCompleted ? "row-done" : "")">
+                                    <td>
+                                        <span class="row-title">@activity.Subject</span>
+                                        <span class="status-pill status-pill--info ms-1">@activity.TypeName</span>
+                                    </td>
+                                    <td class="text-muted">@activity.ActivityDate.ToString("MMM d, yyyy h:mm tt")</td>
+                                    <td>
+                                        @if (activity.IsCompleted)
+                                        {
+                                            <span class="status-pill status-pill--active">Done</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-pill--warning">Open</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Activities"
+                                           asp-action="Edit"
+                                           asp-route-id="@activity.ActivityID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
             </div>
             <div class="tab-pane fade" id="tab-leads" role="tabpanel">
                 <div class="d-flex justify-content-end mb-2">
@@ -242,7 +298,66 @@
                 }
             </div>
             <div class="tab-pane fade" id="tab-followups" role="tabpanel">
-                <p class="text-muted mb-0">Follow-ups will show up here once CRM Follow-ups is built.</p>
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="FollowUps"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Schedule Follow-up
+                    </a>
+                </div>
+
+                @if (!Model.FollowUps.Any())
+                {
+                    <p class="text-muted mb-0">No follow-ups for this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Due</th>
+                                <th>Notes</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var followUp in Model.FollowUps)
+                            {
+                                <tr class="@(followUp.IsCompleted ? "row-done" : "")">
+                                    <td class="@(followUp.IsOverdue ? "is-overdue-text" : "")">
+                                        @followUp.DueDate.ToString("MMM d, yyyy")
+                                    </td>
+                                    <td class="row-title">@(string.IsNullOrEmpty(followUp.Notes) ? "—" : followUp.Notes)</td>
+                                    <td>
+                                        @if (followUp.IsCompleted)
+                                        {
+                                            <span class="status-pill status-pill--active">Done</span>
+                                        }
+                                        else if (followUp.IsOverdue)
+                                        {
+                                            <span class="status-pill status-pill--warning">Overdue</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-pill--info">Pending</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="FollowUps"
+                                           asp-action="Edit"
+                                           asp-route-id="@followUp.FollowUpID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
             </div>
 
             <div class="tab-pane fade" id="tab-notes" role="tabpanel">

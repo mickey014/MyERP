@@ -6,7 +6,7 @@ namespace MyERP.IntegrationTests.Phase8;
 
 /// <summary>
 /// Phase 8: the CRM opportunity pipeline board and the customer profile's
-/// Opportunities tab. Activities and Follow-ups stay placeholders.
+/// Opportunities tab. Activities and Follow-ups are covered by Phase 9.
 /// </summary>
 public class CrmOpportunitiesTests : IntegrationTestBase
 {

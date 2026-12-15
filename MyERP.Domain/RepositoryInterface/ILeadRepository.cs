@@ -21,5 +21,19 @@ namespace MyERP.Domain.RepositoryInterface
         Task<int?> FindStatusIdByNameAsync(
             string name,
             CancellationToken cancellationToken = default);
+
+        /// <summary>Answers "does this lead exist?" for the slices that link to one.</summary>
+        Task<bool> LeadExistsAsync(
+            int leadId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// The customer this lead belongs to, or null when it is still a
+        /// prospect with no customer record. The lead's existence is a separate
+        /// question (<see cref="LeadExistsAsync"/>).
+        /// </summary>
+        Task<int?> FindCustomerIdAsync(
+            int leadId,
+            CancellationToken cancellationToken = default);
     }
 }

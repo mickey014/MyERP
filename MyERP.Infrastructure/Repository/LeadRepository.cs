@@ -47,5 +47,25 @@ namespace MyERP.Infrastructure.Repository
                 .Select(status => (int?)status.LeadStatusID)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+
+        public Task<bool> LeadExistsAsync(
+            int leadId,
+            CancellationToken cancellationToken = default)
+        {
+            return applicationDbContext.Leads
+                .AsNoTracking()
+                .AnyAsync(lead => lead.LeadID == leadId, cancellationToken);
+        }
+
+        public Task<int?> FindCustomerIdAsync(
+            int leadId,
+            CancellationToken cancellationToken = default)
+        {
+            return applicationDbContext.Leads
+                .AsNoTracking()
+                .Where(lead => lead.LeadID == leadId)
+                .Select(lead => lead.CustomerID)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
     }
 }
