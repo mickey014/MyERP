@@ -50,7 +50,7 @@ namespace MyERP.Web.Modules.POS.Controllers
         public async Task<IActionResult> Void(long id, CancellationToken cancellationToken)
         {
             var result = await sender.Send(
-                new VoidSaleCommand(id),
+                new VoidSaleCommand(id, User.GetUserId()),
                 cancellationToken);
 
             if (result.Kind == ErrorKind.NotFound)

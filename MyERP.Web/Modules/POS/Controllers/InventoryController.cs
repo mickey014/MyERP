@@ -68,7 +68,8 @@ namespace MyERP.Web.Modules.POS.Controllers
                     request.Mode,
                     request.Quantity,
                     request.Remarks,
-                    idempotencyKey),
+                    idempotencyKey,
+                    User.GetUserId()),
                 cancellationToken);
 
             if (result.Kind == ErrorKind.NotFound)

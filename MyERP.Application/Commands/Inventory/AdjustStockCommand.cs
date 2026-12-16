@@ -12,6 +12,7 @@ namespace MyERP.Application.Commands.Inventory
         StockAdjustmentMode Mode,
         int Quantity,
         string? Remarks,
-        Guid IdempotencyKey)
+        Guid IdempotencyKey,
+        string? CreatedBy = null)
         : ICommand, IIdempotentCommand;
 }

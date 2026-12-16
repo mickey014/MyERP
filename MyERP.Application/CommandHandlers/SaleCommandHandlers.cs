@@ -54,7 +54,7 @@ namespace MyERP.Application.CommandHandlers
 
                 var sale = Sale.Create(
                     request.CustomerID,
-                    cashierUserId: null,
+                    command.CashierUserId,
                     request.DiscountAmount,
                     request.TaxAmount,
                     saleItems,
@@ -76,7 +76,8 @@ namespace MyERP.Application.CommandHandlers
                         InventoryTransaction.CreateSale(
                             product.ProductID,
                             quantity,
-                            sale.InvoiceNumber));
+                            sale.InvoiceNumber,
+                            command.CashierUserId));
                 }
 
                 await sales.CommitAsync();
@@ -142,7 +143,7 @@ namespace MyERP.Application.CommandHandlers
                 var saleReturn = SaleReturn.Create(
                     sale.SaleID,
                     request.Reason,
-                    createdBy: null,
+                    command.CreatedBy,
                     returnItems,
                     command.IdempotencyKey);
 
@@ -161,7 +162,8 @@ namespace MyERP.Application.CommandHandlers
                         InventoryTransaction.CreateReturn(
                             saleItem.ProductID,
                             quantity,
-                            sale.InvoiceNumber));
+                            sale.InvoiceNumber,
+                            command.CreatedBy));
                 }
 
                 await saleReturns.CommitAsync();
@@ -198,7 +200,8 @@ namespace MyERP.Application.CommandHandlers
                         InventoryTransaction.CreateVoidRestore(
                             item.ProductID,
                             quantity,
-                            sale.InvoiceNumber));
+                            sale.InvoiceNumber,
+                            command.VoidedBy));
                 }
 
                 await sales.UpdateAsync(sale);

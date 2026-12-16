@@ -96,6 +96,23 @@ public class SaleCommandHandlersTests
     }
 
     [Fact]
+    public async Task Checkout_WithCashier_StampsSaleAndLedgerWithCashierId()
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+
+        var result = await _handlers.Handle(
+            new CheckoutCommand(Checkout(), "cashier-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _sales.Received(1).AddAsync(
+            Arg.Is<Sale>(s => s.CashierUserID == "cashier-1"));
+        await _transactions.Received(1).AddAsync(
+            Arg.Is<InventoryTransaction>(t => t.CreatedBy == "cashier-1"));
+    }
+
+    [Fact]
     public async Task Checkout_EmptyCart_ReturnsValidation()
     {
         var result = await _handlers.Handle(
@@ -213,6 +230,32 @@ public class SaleCommandHandlersTests
     }
 
     [Fact]
+    public async Task ProcessReturn_WithActor_StampsReturnAndLedgerWithActorId()
+    {
+        var (sale, product, _) = BuildSale();
+        _sales.GetWithItemsAsync(10L, Arg.Any<CancellationToken>()).Returns(sale);
+        _returns.GetReturnedQuantitiesAsync(10L, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<long, decimal>());
+        var request = new ProcessReturnRequestDto
+        {
+            SaleID = 10,
+            Reason = "damaged",
+            IdempotencyKey = Guid.NewGuid(),
+            Items = [new ReturnLineItemDto { SaleItemID = 100, Quantity = 2m }]
+        };
+
+        var result = await _handlers.Handle(
+            new ProcessReturnCommand(request, "returner-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _returns.Received(1).AddAsync(
+            Arg.Is<SaleReturn>(r => r.CreatedBy == "returner-1"));
+        await _transactions.Received(1).AddAsync(
+            Arg.Is<InventoryTransaction>(t => t.CreatedBy == "returner-1"));
+    }
+
+    [Fact]
     public async Task ProcessReturn_TooMany_ReturnsValidation()
     {
         var (sale, _, _) = BuildSale(soldQuantity: 5);
@@ -267,6 +310,21 @@ public class SaleCommandHandlersTests
         await _sales.Received(1).CommitAsync();
         await _transactions.Received(1).AddAsync(
             Arg.Is<InventoryTransaction>(t => t.Quantity == 5));
+    }
+
+    [Fact]
+    public async Task VoidSale_WithActor_StampsRestoreLedgerWithActorId()
+    {
+        var (sale, _, _) = BuildSale(soldQuantity: 5, currentStock: 3);
+        _sales.GetWithItemsAsync(10L, Arg.Any<CancellationToken>()).Returns(sale);
+
+        var result = await _handlers.Handle(
+            new VoidSaleCommand(10, "voider-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _transactions.Received(1).AddAsync(
+            Arg.Is<InventoryTransaction>(t => t.Quantity == 5 && t.CreatedBy == "voider-1"));
     }
 
     [Fact]

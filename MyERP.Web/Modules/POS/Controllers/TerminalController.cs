@@ -46,7 +46,7 @@ namespace MyERP.Web.Modules.POS.Controllers
             }
 
             var result = await sender.Send(
-                new CheckoutCommand(request),
+                new CheckoutCommand(request, User.GetUserId()),
                 cancellationToken);
 
             if (!result.Succeeded)
