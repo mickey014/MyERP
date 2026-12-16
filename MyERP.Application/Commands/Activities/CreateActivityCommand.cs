@@ -9,5 +9,6 @@ namespace MyERP.Application.Commands.Activities;
 /// </summary>
 public sealed record CreateActivityCommand(
     ActivityRequestDto Request,
-    Guid IdempotencyKey)
+    Guid IdempotencyKey,
+    string? AssignedTo = null)
     : ICommand, IIdempotentCommand;

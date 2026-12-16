@@ -193,7 +193,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new AddCustomerNoteCommand(id, request, idempotencyKey),
+                new AddCustomerNoteCommand(id, request, idempotencyKey, User.GetUserId()),
                 cancellationToken);
 
             if (result.Kind == ErrorKind.NotFound)

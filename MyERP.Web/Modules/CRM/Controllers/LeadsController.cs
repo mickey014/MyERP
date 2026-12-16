@@ -114,7 +114,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateLeadCommand(request, idempotencyKey),
+                new CreateLeadCommand(request, idempotencyKey, User.GetUserId()),
                 cancellationToken);
 
             if (!result.Succeeded)

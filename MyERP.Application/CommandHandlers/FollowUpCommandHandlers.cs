@@ -49,7 +49,8 @@ public sealed class FollowUpCommandHandlers(
                 request.Notes,
                 customerId,
                 request.LeadId,
-                request.OpportunityId);
+                request.OpportunityId,
+                command.AssignedTo);
 
             await followUps.AddAsync(followUp);
             await followUps.CommitAsync();

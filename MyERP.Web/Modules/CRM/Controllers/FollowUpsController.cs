@@ -108,7 +108,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateFollowUpCommand(request, idempotencyKey),
+                new CreateFollowUpCommand(request, idempotencyKey, User.GetUserId()),
                 cancellationToken);
 
             if (!result.Succeeded)

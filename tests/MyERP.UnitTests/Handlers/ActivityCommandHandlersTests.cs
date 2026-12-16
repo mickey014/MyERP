@@ -77,6 +77,18 @@ public class ActivityCommandHandlersTests
     }
 
     [Fact]
+    public async Task Create_WithAssignedTo_StampsActivityAssignee()
+    {
+        var result = await _handlers.Handle(
+            new CreateActivityCommand(Request(), Guid.NewGuid(), "actor-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _activities.Received(1).AddAsync(
+            Arg.Is<Activity>(activity => activity.AssignedTo == "actor-1"));
+    }
+
+    [Fact]
     public async Task Create_LinkedToALead_ResolvesThatLeadsCustomer()
     {
         _leads.LeadExistsAsync(2).Returns(true);

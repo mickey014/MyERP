@@ -173,6 +173,25 @@ public class CustomerCommandHandlersTests
     }
 
     [Fact]
+    public async Task AddNote_WithActor_StampsNoteAuthor()
+    {
+        var customer = Customer.Create("Jane", "Doe", null).With("CustomerID", 5);
+        _customers.GetByIdAsync(5).Returns(customer);
+
+        var result = await _handlers.Handle(
+            new AddCustomerNoteCommand(
+                5,
+                new AddCustomerNoteRequestDto { Note = "Called customer" },
+                Guid.NewGuid(),
+                "note-author-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _customers.Received(1).AddNoteAsync(
+            Arg.Is<CustomerNote>(n => n.CreatedBy == "note-author-1"));
+    }
+
+    [Fact]
     public async Task AddNote_Blank_ReturnsValidationAndDoesNotSave()
     {
         var customer = Customer.Create("Jane", "Doe", null).With("CustomerID", 5);

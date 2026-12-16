@@ -106,7 +106,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateOpportunityCommand(request, idempotencyKey),
+                new CreateOpportunityCommand(request, idempotencyKey, User.GetUserId()),
                 cancellationToken);
 
             if (!result.Succeeded)
