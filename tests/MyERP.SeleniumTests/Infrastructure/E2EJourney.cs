@@ -34,16 +34,70 @@ public sealed class E2EJourney
 
     public static string NextPhone() => $"0917{NewToken(7)}";
 
+    public static string NextUserEmail() => $"e2e.user.{NewToken(10)}@businesserp.local";
+
+    public static string NextUserFullName() => $"E2E User {NewToken(8)}";
+
+    public static string NextUserPassword() => $"E2Epass-{NewToken(8)}-1A";
+
     // ---------------------------------------------------------------
     // Navigation and form helpers
     // ---------------------------------------------------------------
 
-    public void Open(string path)
+    /// <summary>
+    /// Loads a path and signs in with the configured seeded administrator when
+    /// the request is redirected to the login page.
+    /// </summary>
+    public void Open(string path, bool autoSignIn = true)
     {
         driver.Navigate().GoToUrl(baseUrl + path);
+        WaitForDocumentReady();
 
-        Wait().Until(d => ((IJavaScriptExecutor)d)
-            .ExecuteScript("return document.readyState")?.ToString() == "complete");
+        if (autoSignIn && IsLoginPage())
+        {
+            SignIn(E2EEnvironment.Email, E2EEnvironment.Password);
+        }
+    }
+
+    /// <summary>Signs in from the login page with the supplied credentials.</summary>
+    public void SignIn(string email, string password, bool rememberMe = false)
+    {
+        Fill("Email", email);
+        Fill("Password", password);
+
+        if (rememberMe)
+        {
+            var checkbox = driver.FindElement(By.Id("RememberMe"));
+            if (!checkbox.Selected)
+            {
+                Click(checkbox);
+            }
+        }
+
+        Click(driver.FindElement(By.CssSelector("form[data-submit-once] button[type='submit']")));
+        Wait().Until(d => !IsLoginPage(d));
+        WaitForDocumentReady();
+    }
+
+    /// <summary>Submits the navbar sign-out form and waits for the login page.</summary>
+    public void SignOut()
+    {
+        var form = Wait().Until(d => d.FindElements(By.CssSelector("form[action$='/Account/Logout']"))
+            .FirstOrDefault(candidate => candidate.Displayed || candidate.GetAttribute("action")?.Contains("/Account/Logout") == true));
+        ((IJavaScriptExecutor)driver).ExecuteScript("arguments[0].submit();", form);
+        Wait().Until(d => IsLoginPage(d));
+        WaitForDocumentReady();
+    }
+
+    /// <summary>Clicks the confirmation modal's action button and waits for it to close.</summary>
+    public void ConfirmAction()
+    {
+        var confirm = Wait().Until(d =>
+        {
+            var button = d.FindElement(By.Id("confirmActionBtn"));
+            return button.Displayed ? button : null;
+        });
+        Click(confirm);
     }
 
     public void Fill(string id, string value)
@@ -331,6 +385,81 @@ public sealed class E2EJourney
     private IWebElement Card(string name) =>
         Wait().Until(d => d.FindElements(By.CssSelector(".pipeline__card"))
             .FirstOrDefault(card => card.Displayed && card.Text.Contains(name)));
+
+    // ---------------------------------------------------------------
+    // Admin users
+    // ---------------------------------------------------------------
+
+    public void CreateAdminUser(string fullName, string email, string role, string password)
+    {
+        Open("/Admin/Users/Create");
+        Fill("FullName", fullName);
+        Fill("Email", email);
+        new SelectElement(driver.FindElement(By.Id("Role"))).SelectByText(role);
+        Fill("Password", password);
+        Submit();
+
+        WaitForPathEndsWith("/Admin/Users");
+        WaitForText($"{fullName} can now sign in as {role}.");
+        WaitForRow(email);
+    }
+
+    public void EditAdminUser(string email, string fullName, string role, string? newPassword = null)
+    {
+        var row = WaitForRow(email);
+        Click(row.FindElement(By.CssSelector("a[title='Edit']")));
+        WaitForUrlContaining("/Admin/Users/Edit/");
+
+        Fill("FullName", fullName);
+        new SelectElement(driver.FindElement(By.Id("Role"))).SelectByText(role);
+        if (!string.IsNullOrEmpty(newPassword))
+        {
+            Fill("NewPassword", newPassword);
+        }
+
+        Submit();
+        WaitForPathEndsWith("/Admin/Users");
+        WaitForText($"{fullName} was updated.");
+        WaitForRow(email);
+    }
+
+    public void DeactivateAdminUser(string email)
+    {
+        var row = WaitForRow(email);
+        Click(row.FindElement(By.CssSelector("form[action*='/Admin/Users/Deactivate/'] button[type='submit']")));
+        ConfirmAction();
+
+        WaitForPathEndsWith("/Admin/Users");
+        WaitForText("User deactivated. They can no longer sign in.");
+        WaitForRowStatus(email, "Deactivated");
+    }
+
+    public void ReactivateAdminUser(string email)
+    {
+        var row = WaitForRow(email);
+        Click(row.FindElement(By.CssSelector("form[action*='/Admin/Users/Activate/'] button[type='submit']")));
+        ConfirmAction();
+
+        WaitForPathEndsWith("/Admin/Users");
+        WaitForText("User reactivated.");
+        WaitForRowStatus(email, "Active");
+    }
+
+    private void WaitForRowStatus(string email, string status) =>
+        Wait().Until(d => d.FindElements(By.CssSelector("table.data-table tbody tr"))
+            .Any(row => row.Displayed && row.Text.Contains(email) && row.Text.Contains(status)));
+
+    private void WaitForDocumentReady() =>
+        Wait().Until(d => ((IJavaScriptExecutor)d)
+            .ExecuteScript("return document.readyState")?.ToString() == "complete");
+
+    private bool IsLoginPage() => IsLoginUrl(driver.Url);
+
+    private static bool IsLoginPage(IWebDriver current) => IsLoginUrl(current.Url);
+
+    private static bool IsLoginUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.AbsolutePath.TrimEnd('/').Equals("/Account/Login", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Selects the first option whose visible text contains a fragment.</summary>
     private void SelectContaining(string selectId, string fragment)

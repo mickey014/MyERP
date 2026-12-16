@@ -6,7 +6,7 @@ Three xUnit projects under `tests/` cover the app. They are part of
 | Project | What it proves | Speed |
 | --- | --- | --- |
 | `MyERP.UnitTests` | Entity rules, domain services, command/query handlers, pipeline behaviors, navigation metadata. No database, no HTTP. | Fast |
-| `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, and the Phase 1–6 HTTP flows. | Seconds |
+| `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, authorization, and the Phase 1–10 HTTP flows. | Seconds |
 | `MyERP.SeleniumTests` | Real browser journeys against an already-running app. Opt-in, because they need Chrome/Edge and a live server. | Slow |
 
 There is no CI workflow. Run the suites locally before suggesting a commit.
@@ -54,15 +54,22 @@ skipped by default, so this is safe without a running server.
 
 `Infrastructure/IntegrationTestBase.cs` gives each test:
 
-- a cookie-aware `HttpClient` with `AllowAutoRedirect = false`;
-- a fresh database: `EnsureDeleted` → `EnsureCreated` → `DatabaseSeeder.SeedAsync()`;
-- helpers to scrape `__RequestVerificationToken` for form posts and to send
-  `X-CSRF-TOKEN` for the Terminal's JSON endpoints.
+- a cookie-aware `HttpClient` with `AllowAutoRedirect = false`; `Client` is
+  signed in as the seeded Administrator, while `AnonymousClient` has an empty
+  cookie jar and `CreateClient()` returns another isolated client;
+- sign-in helpers `SignInAsync(client, email, password)` / `SignOutAsync(client)`
+  and `CreateUserAsync(fullName, email, password, role)`;
+- a fresh database: `EnsureDeleted` → `EnsureCreated` → `DatabaseSeeder.SeedAsync()`,
+  including the Identity `Administrator` (`admin@businesserp.local` /
+  `Admin#12345`);
+- client-aware helpers to scrape `__RequestVerificationToken` for form posts
+  and to send `X-CSRF-TOKEN` for the Terminal's JSON endpoints.
 
 Conventions:
 
 - Use `PostFormAsync(path, token, (...fields))` for MVC forms and
-  `PostJsonAsync(path, body, token)` for the Terminal endpoints.
+  `PostJsonAsync(path, body, token)` for the Terminal endpoints. Pass a client
+  to the client-aware overloads when testing anonymous or role-specific access.
 - Clear the change tracker (`Db.ChangeTracker.Clear()`) before asserting on the
   database after an HTTP write, or you may read a stale tracked entity.
 - Resolve seeded ids by querying (`Products.Single(p => p.SKU == "BEV-001")`),
@@ -70,11 +77,12 @@ Conventions:
 - Seeded data: categories `Beverages`/`Snacks`/`Household`, eight products
   (`BEV-001` … `HHD-002`), all stock at zero, customers `CUST-DEMO-001/002`,
   sale `INV-DEMO-0001` (₱190.00, lines `BEV-002`×2 and `SNK-001`×3), payment
-  method `1` = Cash.
+  method `1` = Cash, and the five Identity roles plus one Administrator.
 - Tear-off points that are worth a test: duplicate rejection, idempotent replay
-  (same key and payload), over-removal, over-return, voiding restores stock.
+  (same key and payload), over-removal, over-return, voiding restores stock,
+  role/policy access, last-administrator protection.
 
-Phase folders (`Phase1/` … `Phase7/`) follow `docs/SMOKE-TESTS.md`, so a manual
+Phase folders (`Phase1/` … `Phase10/`) follow `docs/SMOKE-TESTS.md`, so a manual
 smoke step has a matching automated check.
 
 ## Selenium tests
@@ -100,6 +108,12 @@ app it started.
 Useful options: `-SkipBuild`, `-SkipSeed`, `-Browser edge`,
 `-BaseUrl http://localhost:5000`, `-Filter "FullyQualifiedName~PosJourneyTests"`.
 
+Every journey signs in through `/Account/Login`; `E2EJourney.Open` does this
+automatically with `MYERP_E2E_EMAIL` / `MYERP_E2E_PASSWORD` (defaulting to the
+seeded `admin@businesserp.local` / `Admin#12345`) whenever a visit redirects to
+the login page. The Admin journey also signs out and back in as the user it
+creates.
+
 Manual run (seed once, then start the app in another terminal):
 
 ```powershell
@@ -121,6 +135,8 @@ must be started separately. The runner does both.
 | `MYERP_E2E_WRITES=1` | Required as well: every journey creates records. |
 | `MYERP_E2E_BASE_URL` | App URL; defaults to `http://localhost:5164`. |
 | `MYERP_E2E_BROWSER` | `chrome` (default) or `edge`. |
+| `MYERP_E2E_EMAIL` | Sign-in email; defaults to `admin@businesserp.local`. |
+| `MYERP_E2E_PASSWORD` | Sign-in password; defaults to `Admin#12345`. |
 
 xUnit v2 cannot skip a test at run time, so `E2EWriteFactAttribute` sets `Skip`
 at discovery when either gate is missing. Journeys share the serialized `E2E`
@@ -134,8 +150,9 @@ browser under `~/.cache/selenium/`.
 | --- | ---: | --- |
 | `PosJourneyTests` | 6 | category create → edit → deactivate; product create + terminal card; stock add + "N left"; sale + payment (sales, details, payments); return + stock restore; void + stock restore |
 | `CrmJourneyTests` | 4 | customer create → edit; terminal quick-add customer; opportunity create → edit → move stage → customer tab; activity log + complete and follow-up schedule + complete, visible on the profile tabs |
+| `AdminUsersJourneyTests` | 1 | create user with role → edit name/role and reset password → deactivate → reactivate → sign in as the user with the reset password |
 
-A green full run is **10 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
+A green full run is **11 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
 a failure, because under the runner a skip means the gate is misconfigured.
 
 ### Proving the variables took effect
@@ -143,13 +160,13 @@ a failure, because under the runner a skip means the gate is misconfigured.
 The suite never prints its configuration, so a typo shows up only as a skip.
 Check each one:
 
-- `MYERP_E2E=1` — `Skipped: 0`. Without it all 10 report *NotExecuted* with
+- `MYERP_E2E=1` — `Skipped: 0`. Without it all 11 report *NotExecuted* with
   "Set MYERP_E2E=1…".
-- `MYERP_E2E_WRITES=1` — without it all 10 are skipped with
+- `MYERP_E2E_WRITES=1` — without it all 11 are skipped with
   "Set MYERP_E2E_WRITES=1…"; with it they create rows on `/POS/Categories`,
   `/POS/Products`, `/POS/Inventory`, `/POS/Sales`, `/POS/Payments`,
-  `/CRM/Customers`, `/CRM/Opportunities`, `/CRM/Activities` and
-  `/CRM/FollowUps`.
+  `/CRM/Customers`, `/CRM/Opportunities`, `/CRM/Activities`,
+  `/CRM/FollowUps`, and `/Admin/Users`.
 - `MYERP_E2E_BASE_URL` — negative control: set it to an unused port and run one
   journey outside the runner; it must fail with `ERR_CONNECTION_REFUSED`:
 
@@ -181,7 +198,8 @@ A feature is not done until the matching tests exist:
 3. **New route, form, or JSON endpoint** → integration test in the matching
    `Phase` folder.
 4. **New user journey** → a real-data Selenium journey that creates unique
-   records and reads them back, then `.\Scripts\Run-Selenium.ps1` (8 → 9 tests).
+   records and reads them back, then `.\Scripts\Run-Selenium.ps1` (all
+   journeys pass, 0 skipped).
 5. Run all three suites and `dotnet build MyERP.slnx`.
 
 See the `myerp-add-tests` skill for the concrete templates.

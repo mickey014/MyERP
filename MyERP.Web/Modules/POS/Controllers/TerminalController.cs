@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Sales;
 using MyERP.Application.Dtos.Sales;
@@ -13,6 +15,7 @@ namespace MyERP.Web.Modules.POS.Controllers
     /// JSON endpoints bind a request DTO, send it inside an idempotent command,
     /// then read the saved row back by the key the browser sent.
     /// </summary>
+    [Authorize(Policy = AppPolicies.PosEnter)]
     [Route("/POS/Terminal")]
     public class TerminalController(ISender sender) : Controller
     {

@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Sales;
 using MyERP.Application.Queries.Sales;
@@ -9,6 +11,7 @@ using MyERP.Web.Modules.POS.ViewModels.Sales;
 namespace MyERP.Web.Modules.POS.Controllers
 {
     /// <summary>Thin HTTP adapter for sales history and the void action.</summary>
+    [Authorize(Policy = AppPolicies.PosEnter)]
     [Route("/POS/Sales")]
     public class SalesController(ISender sender) : Controller
     {
@@ -42,6 +45,7 @@ namespace MyERP.Web.Modules.POS.Controllers
         }
 
         [HttpPost("Void/{id:long}")]
+        [Authorize(Policy = AppPolicies.PosManage)]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Void(long id, CancellationToken cancellationToken)
         {

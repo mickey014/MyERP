@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Customers;
 using MyERP.Application.Dtos.Customers;
@@ -14,8 +16,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
     /// show a view model; writes bind a request DTO, send it inside a command,
     /// and turn the outcome into a view, redirect or 404.
     /// </summary>
+    [Authorize(Policy = AppPolicies.CrmEnter)]
     [Route("/CRM/Customers")]
-    public class CustomersController(ISender sender) : Controller
+    public class CustomersController(ISender sender, IAuthorizationService authorization) : Controller
     {
         // ---------------------------------------------------------------
         // Read actions (queries -> view models)
@@ -67,8 +70,14 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 return NotFound();
             }
 
+            // A cashier can open a customer (CRM.Enter) but doesn't work the
+            // pipeline (CRM.Full), so the profile hides those tabs. Sale links
+            // are hidden unless the role can also enter POS.
+            var showPipelineTabs = (await authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.CrmFull)).Succeeded;
+            var canViewSaleDetails = (await authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.PosEnter)).Succeeded;
+
             // Every profile view gets a fresh key for its note form.
-            return View(profile.ToProfileViewModel(Guid.NewGuid()));
+            return View(profile.ToProfileViewModel(Guid.NewGuid(), showPipelineTabs, canViewSaleDetails));
         }
 
         // ---------------------------------------------------------------

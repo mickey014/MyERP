@@ -1,0 +1,152 @@
+/* ==========================================================================
+   Shared form-card, auth-page, and status-page styles.
+   ========================================================================== */
+
+.form-card {
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius);
+    padding: 1.75rem;
+    max-width: 640px;
+}
+
+.form-card .form-label {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--erp-text);
+}
+
+.form-card .form-control,
+.form-card .form-select {
+    border-color: var(--erp-border);
+}
+
+.form-card .form-control:focus,
+.form-card .form-select:focus {
+    border-color: var(--erp-text-faint);
+    box-shadow: 0 0 0 0.2rem rgba(16, 24, 38, 0.08);
+}
+
+.form-card .text-danger {
+    font-size: 0.82rem;
+}
+
+.form-card .form-check-label {
+    font-size: 0.92rem;
+}
+
+.form-card .form-actions {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--erp-border);
+}
+
+.btn-secondary-outline {
+    background: transparent;
+    border: 1px solid var(--erp-border);
+    color: var(--erp-text-muted);
+    border-radius: var(--erp-radius-sm);
+    padding: 0.6rem 1.2rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.btn-secondary-outline:hover {
+    background: var(--erp-bg);
+    color: var(--erp-text);
+}
+
+/* ---- Sign-in page --------------------------------------------------------- */
+
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: var(--erp-bg);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius);
+    padding: 2rem;
+    box-shadow: 0 18px 40px rgba(16, 24, 38, 0.08);
+}
+
+.auth-card__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--erp-font-display);
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--erp-ink);
+    margin-bottom: 1.5rem;
+}
+
+.auth-card h1 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.auth-card .auth-sub {
+    color: var(--erp-text-muted);
+    margin-bottom: 1.25rem;
+}
+
+.auth-card .form-label {
+    font-weight: 600;
+    font-size: 0.88rem;
+}
+
+.auth-card .module-card__btn {
+    width: 100%;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+/* ---- Status / error pages -------------------------------------------------- */
+
+.status-page {
+    max-width: 460px;
+    margin: 3rem auto;
+    text-align: center;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius);
+    padding: 2.5rem 2rem;
+}
+
+.status-page__code {
+    font-family: var(--erp-font-display);
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--erp-muted-accent);
+    line-height: 1;
+}
+
+.status-page__icon {
+    font-size: 1.8rem;
+    color: var(--erp-muted-accent);
+    margin-bottom: 0.5rem;
+}
+
+.status-page h1 {
+    font-size: 1.25rem;
+    margin: 0.75rem 0 0.5rem;
+}
+
+.status-page p {
+    color: var(--erp-text-muted);
+    margin-bottom: 1.5rem;
+}

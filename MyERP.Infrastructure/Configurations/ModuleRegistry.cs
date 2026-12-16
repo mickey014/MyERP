@@ -1,4 +1,5 @@
 using MyERP.Domain.Modules;
+using MyERP.Domain.Security;
 
 namespace MyERP.Infrastructure.Configurations;
 
@@ -17,6 +18,7 @@ public static class ModuleRegistry
                 ButtonText = "Open POS",
                 IsEnabled = true,
                 ColorTheme = "primary",
+                RequiredPolicy = PolicyNames.PosEnter,
                 Features =
                 [
                     "POS Terminal",
@@ -36,6 +38,7 @@ public static class ModuleRegistry
                 ButtonText = "Open CRM",
                 IsEnabled = true,
                 ColorTheme = "success",
+                RequiredPolicy = PolicyNames.CrmEnter,
                 Features =
                 [
                     "Customers",
@@ -43,6 +46,25 @@ public static class ModuleRegistry
                     "Opportunities",
                     "Activities",
                     "Follow-ups"
+                ]
+            },
+
+            new()
+            {
+                Title = "Administration",
+                Description = "Manage who can sign in to MyERP, and what each person can do.",
+                Icon = "fa-solid fa-user-shield",
+                Url = "/Admin/Users",
+                ButtonText = "Open Administration",
+                IsEnabled = true,
+                ColorTheme = "primary",
+                RequiredPolicy = PolicyNames.AdminOnly,
+                Features =
+                [
+                    "Users",
+                    "Roles",
+                    "Activate / deactivate",
+                    "Password reset"
                 ]
             },
 

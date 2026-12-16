@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Inventory;
 using MyERP.Application.Dtos.Inventory;
@@ -12,6 +14,7 @@ namespace MyERP.Web.Modules.POS.Controllers
     /// <summary>
     /// Thin HTTP adapter for stock levels and adjustments.
     /// </summary>
+    [Authorize(Policy = AppPolicies.PosManage)]
     [Route("/POS/Inventory")]
     public class InventoryController(ISender sender) : Controller
     {

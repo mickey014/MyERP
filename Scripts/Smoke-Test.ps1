@@ -1,13 +1,14 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Read-only smoke check for MyERP Phase 1-9 routes.
+    Read-only smoke check for MyERP Phase 1-10 routes.
 
 .DESCRIPTION
-    Builds the solution (unless -SkipBuild is set), then checks that the
-    important GET routes respond with HTTP 200 and the expected page marker.
+    Builds the solution (unless -SkipBuild is set), signs in as the seeded
+    administrator, then checks that the important GET routes respond with
+    HTTP 200 and the expected page marker.
 
-    The app must already be running. Start it in another terminal:
+    The app must already be running and seeded. Start it in another terminal:
         dotnet run --project MyERP.Web
 
 .EXAMPLE
@@ -23,7 +24,9 @@
 [CmdletBinding()]
 param(
     [string]$BaseUrl = "http://localhost:5164",
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string]$Email = "admin@businesserp.local",
+    [string]$Password = "Admin#12345"
 )
 
 $ErrorActionPreference = "Stop"
@@ -44,6 +47,9 @@ if (-not $SkipBuild) {
 $checks = @(
     @{ Name = "Home -> Modules";          Path = "/";                 Contains = "Select a module to continue." },
     @{ Name = "Modules launcher";         Path = "/Modules";          Contains = "Select a module to continue." },
+    @{ Name = "Admin users";              Path = "/Admin/Users";      Contains = "Who can sign in" },
+    @{ Name = "Admin user create form";   Path = "/Admin/Users/Create"; Contains = "Give someone access" },
+    @{ Name = "Change password form";     Path = "/Account/ChangePassword"; Contains = "Change password" },
     @{ Name = "POS dashboard";            Path = "/POS";              Contains = "POS Dashboard" },
     @{ Name = "CRM dashboard";            Path = "/CRM";              Contains = "CRM Dashboard" },
     @{ Name = "POS categories";           Path = "/POS/Categories";   Contains = "Add Category" },
@@ -62,23 +68,78 @@ $checks = @(
 
 $failures = 0
 $passed = 0
+$script:webSession = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+
+function New-RequestParameters([string]$Uri, [int]$TimeoutSec = 30) {
+    $request = @{
+        Uri                = $Uri
+        UseBasicParsing    = $true
+        MaximumRedirection = 5
+        TimeoutSec         = $TimeoutSec
+        WebSession         = $script:webSession
+    }
+
+    # PowerShell 6+ can ignore the local ASP.NET development certificate.
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        $request.SkipCertificateCheck = $true
+    }
+
+    return $request
+}
+
+function Connect-App {
+    Write-Host "==> Signing in as $Email" -ForegroundColor Cyan
+
+    try {
+        $loginParams = New-RequestParameters "$BaseUrl/Account/Login"
+        $loginPage = Invoke-WebRequest @loginParams
+    }
+    catch {
+        Write-Host "FAIL  Sign in - $($_.Exception.Message)" -ForegroundColor Red
+        exit 1
+    }
+
+    $tokenMatch = [regex]::Match(
+        $loginPage.Content,
+        '<input[^>]*name="__RequestVerificationToken"[^>]*value="([^"]+)"')
+    if (-not $tokenMatch.Success) {
+        Write-Host "FAIL  Sign in - antiforgery token not found on the login page." -ForegroundColor Red
+        exit 1
+    }
+
+    $body = @{
+        Email                       = $Email
+        Password                    = $Password
+        RememberMe                  = "false"
+        ReturnUrl                   = ""
+        __RequestVerificationToken  = $tokenMatch.Groups[1].Value
+    }
+    $post = New-RequestParameters "$BaseUrl/Account/Login"
+    $post.Method = "Post"
+    $post.Body = $body
+
+    try {
+        $response = Invoke-WebRequest @post
+    }
+    catch {
+        Write-Host "FAIL  Sign in - $($_.Exception.Message)" -ForegroundColor Red
+        exit 1
+    }
+
+    if ($response.StatusCode -ne 200 -or $response.Content -notmatch [regex]::Escape("Select a module to continue.")) {
+        Write-Host "FAIL  Sign in - the app did not reach /Modules after login." -ForegroundColor Red
+        exit 1
+    }
+
+    Write-Host "PASS  Sign in" -ForegroundColor Green
+    Write-Host ""
+}
 
 function Test-Route([string]$Name, [string]$Path, [string]$Contains) {
     $url = "$BaseUrl$Path"
 
     try {
-        $request = @{
-            Uri                = $url
-            UseBasicParsing    = $true
-            MaximumRedirection = 5
-            TimeoutSec         = 30
-        }
-
-        # PowerShell 6+ can ignore the local ASP.NET development certificate.
-        if ($PSVersionTable.PSVersion.Major -ge 6) {
-            $request.SkipCertificateCheck = $true
-        }
-
+        $request = New-RequestParameters $url
         $response = Invoke-WebRequest @request
         $ok = $response.StatusCode -eq 200
 
@@ -111,6 +172,8 @@ function Test-Route([string]$Name, [string]$Path, [string]$Contains) {
 
 Write-Host "==> Checking $BaseUrl" -ForegroundColor Cyan
 Write-Host ""
+
+Connect-App
 
 foreach ($check in $checks) {
     $null = Test-Route -Name $check.Name -Path $check.Path -Contains $check.Contains

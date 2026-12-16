@@ -1,10 +1,10 @@
-# MyERP Smoke Tests — Phase 1 to Phase 9
+# MyERP Smoke Tests — Phase 1 to Phase 10
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
 database seeding, the Phase 4 POS catalog/stock features, the Phase 5
 Terminal/sales/payments/returns flow, the Phase 6 CRM customers feature, the
-Phase 7 CRM lead pipeline, the Phase 8 opportunity board, and the Phase 9
-activities and follow-ups.
+Phase 7 CRM lead pipeline, the Phase 8 opportunity board, the Phase 9
+activities and follow-ups, and the Phase 10 sign-in and access control.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -25,6 +25,7 @@ not every edge case.
 | Phase 7 | CRM Leads pipeline, lead conversion, customer-profile Leads tab |
 | Phase 8 | CRM Opportunities pipeline board, opportunity forms, customer-profile Opportunities tab |
 | Phase 9 | CRM Activities and Follow-ups lists, forms, completion, customer-profile tabs, lead/opportunity quick actions |
+| Phase 10 | Sign-in/sign-out, idle timeout, role-based access control, Admin Users management, friendly error pages |
 
 ---
 
@@ -71,9 +72,12 @@ Stop the web app, or use a second terminal:
 dotnet run --project MyERP.Web -- --seed
 ```
 
-Expected: Categories, Products, Inventory, and PosDemo seeders run. On a fresh
-database, the Inventory seeder creates one zero-stock row per product, and the
-PosDemo seeder adds two demo customers plus one demo sale (`INV-DEMO-0001`).
+Expected: Categories, Products, Inventory, PosDemo, CRM demo, and Identity
+seeders run. On a fresh database, the Inventory seeder creates one zero-stock
+row per product, the PosDemo seeder adds two demo customers plus one demo sale
+(`INV-DEMO-0001`), and the Identity seeder creates the five roles plus the
+first Administrator (`admin@businesserp.local` / `Admin#12345`). Sign in as
+that administrator for the manual checks below.
 
 ---
 
@@ -94,7 +98,11 @@ If the HTTP-to-HTTPS redirect gives you trouble:
 The script:
 
 - builds the solution unless `-SkipBuild` is supplied;
-- checks all Phase 1–9 GET routes;
+- signs in as the seeded administrator (`-Email` / `-Password` override the
+  defaults `admin@businesserp.local` / `Admin#12345`) and keeps the session
+  cookie for every route check;
+- checks all Phase 1–10 GET routes, including `/Admin/Users`,
+  `/Admin/Users/Create`, and `/Account/ChangePassword`;
 - checks the product create/edit forms, the stock adjust form, a sale
   details page, the customer create form, a customer profile page, the
   opportunity create/edit forms, and the activity/follow-up create/edit forms
@@ -416,7 +424,55 @@ contract.` (completed).
 
 ---
 
-## 14. Regression checks
+## 14. Phase 10 — Sign-in and access control
+
+Default seeded administrator: `admin@businesserp.local` / `Admin#12345`.
+Signing out and back in is required for these checks; anonymous visits to app
+routes redirect to `/Account/Login`.
+
+### 14.1 Authentication and session
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AU-01 | Anonymous redirect | Sign out, then open `/Modules` or `/POS` | Redirects to `/Account/Login` | ✓ |
+| AU-02 | Invalid credentials | Submit a wrong password | Generic `Invalid email or password.`; no account-existence hint | ✓ |
+| AU-03 | Lockout | Fail five sign-ins for one account | Account is locked; message says locked/deactivated; unlock after 15 minutes or reactivate | ✓ |
+| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows name, Modules/POS/CRM/Users | ✓ |
+| AU-05 | Remember me | Sign in with `Remember me on this device` | Email cookie remembers the address after sign-out; password is never remembered | ✓ |
+| AU-06 | Sign out | Use the profile menu → `Sign out` | Redirects to `/Account/Login`; back button does not reopen an authenticated page | ✓ |
+| AU-07 | Idle timeout | Sign in and wait for the idle warning modal | `Stay signed in` keeps the session; `Sign out now` or expiry redirects to login with the inactivity message | ✓ |
+| AU-08 | Change password | Profile menu → `Change password` → change it | Success message; session stays signed in; old password fails, new password works | ✓ |
+| AU-09 | Error pages | Open `/Error/403`, `/Error/404`, `/Error/500`, and an unknown URL while signed in | Friendly pages render (404 for unknown URLs); no raw exception page | ✓ |
+
+### 14.2 Role-based access
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AC-01 | Module launcher filtering | Sign in as Cashier, then Sales, Manager, and CRM User | Launcher cards and navbar links only show modules the role can enter | ✓ |
+| AC-02 | POS manage routes | Sign in as Cashier; open `/POS/Products`, `/POS/Categories`, `/POS/Inventory`, `/POS/Payments`, `/POS/Returns` | Redirects to `/Account/AccessDenied`; Cashier can still use `/POS`, `/POS/Terminal`, `/POS/Sales` | ✓ |
+| AC-03 | Sale actions | Open a sale as Cashier, then as Manager | Void and Process Return are hidden for Cashier and allowed for Manager | ✓ |
+| AC-04 | CRM pipeline routes | Sign in as Cashier; open `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Access denied; Cashier can still view `/CRM` and `/CRM/Customers` | ✓ |
+| AC-05 | Customer profile tabs | Open a customer as Cashier, Sales, and CRM User | Pipeline tabs show only with `CRM.Full`; sale links show only with `POS.Enter` | ✓ |
+| AC-06 | Admin-only routes | Sign in as Manager; open `/Admin/Users` | Access denied; only Administrator sees Users | ✓ |
+| AC-07 | Sidebar filtering | Inspect POS and CRM sidebars per role | Sidebar links hide pages the role cannot open | ✓ |
+
+### 14.3 Admin Users
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AD-01 | Users list | Sign in as Administrator; open `/Admin/Users` | Name, email, role, status, actions; current user shows `(you)` | ✓ |
+| AD-02 | Create user | `Add User`, unique email, choose a role, starting password, save | Redirects to list with success; row appears; new user can sign in | ✓ |
+| AD-03 | Create idempotency | Submit the Create form twice with the same hidden key | Only one account is created; failed attempts keep the same key | ✓ |
+| AD-04 | Validation | Try a duplicate email or an invalid role | Form stays open with a friendly message; nothing is created | ✓ |
+| AD-05 | Edit user | Change name and role, leave password blank, save | Row updates; existing password still works | ✓ |
+| AD-06 | Reset password | Edit a user, enter a new password, save | User can sign in with the new password | ✓ |
+| AD-07 | Deactivate / reactivate | Deactivate a user, try signing in, then reactivate | Deactivated user cannot sign in; reactivated user can | ✓ |
+| AD-08 | Self-deactivation | Try to deactivate your own account | Refused; you remain active and signed in | ✓ |
+| AD-09 | Last administrator | As the only active Administrator, try changing your role | Refused; one active Administrator always remains | ✓ |
+
+---
+
+## 15. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
@@ -427,10 +483,11 @@ contract.` (completed).
 | R-05 | Build is clean | `dotnet build MyERP.slnx` has 0 errors | ✓ |
 | R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
 | R-07 | CRM customers still work | List/search/create/edit/deactivate and note add all succeed after the CRM dashboard change | ✓ |
+| R-08 | Signed-in route regression | After Phase 10, every Phase 1–9 route still works for the seeded Administrator; anonymous requests redirect to login | ✓ |
 
 ---
 
-## 15. Optional SQL checks
+## 16. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -442,7 +499,7 @@ FROM SeederFlags
 ORDER BY Feature;
 ```
 
-Expected: `Categories`, `Products`, `Inventory`, `PosDemo`, and `CrmDemo` (and any later features).
+Expected: `Categories`, `Products`, `Inventory`, `PosDemo`, `CrmDemo`, and `Identity` (and any later features).
 
 ### Demo data
 
@@ -511,7 +568,7 @@ Expected: each count is greater than zero.
 
 ---
 
-## 16. Results summary
+## 17. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -538,6 +595,9 @@ Expected: each count is greater than zero.
 | Phase 9 — Activities list/forms |Yes|  |  |
 | Phase 9 — Follow-ups list/forms |Yes|  |  |
 | Phase 9 — Profile/pipeline/dashboard |Yes|  |  |
+| Phase 10 — Sign-in/session |Yes |  |  |
+| Phase 10 — Role-based access |Yes |  |  |
+| Phase 10 — Admin Users |Yes |  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -546,7 +606,7 @@ Build/commit: ____________________
 
 ---
 
-## 17. Troubleshooting
+## 18. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -562,7 +622,7 @@ Build/commit: ____________________
 
 ---
 
-## 18. Notes
+## 19. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
@@ -579,3 +639,7 @@ Build/commit: ____________________
   lead conversion, checkout, return processing, note adding, and quick-add
   customer are idempotent: the same hidden key cannot apply the same write twice.
 - A voided sale cannot be returned; the Returns lookup excludes it.
+- Phase 10 requires an authenticated session on `/Account/Login`; the Identity
+  seeder creates the five roles and the first Administrator only when `--seed`
+  runs. Role policies control POS/CRM pages, module cards, sidebar links, sale
+  actions, customer profile tabs, and Admin-only user management.

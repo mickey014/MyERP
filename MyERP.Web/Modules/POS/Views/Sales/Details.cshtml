@@ -1,5 +1,9 @@
 @model MyERP.Web.Modules.POS.ViewModels.Sales.SaleDetailsViewModel
+@using MyERP.Web.Configuration
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 @{
+    // Cashiers and sales reps can look at a sale; undoing or returning one is a manager action.
+    var canManage = (await Authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.PosManage)).Succeeded;
     ViewData["Title"] = "Sale " + Model.InvoiceNumber;
 }
 
@@ -25,20 +29,23 @@
         else
         {
             <span class="status-pill status-pill--active">@Model.Status</span>
-            <form method="post"
-                  asp-controller="Sales"
-                  asp-action="Void"
-                  asp-route-id="@Model.SaleID"
-                  class="d-inline"
-                  data-confirm-message="This restores the stock it took out. It can't be undone."
-                  data-confirm-text="Void Sale">
-                <button type="submit" class="btn btn-soft">
-                    <i class="fa-solid fa-ban"></i> Void Sale
-                </button>
-            </form>
-            <a asp-controller="Returns" asp-action="Process" asp-route-saleId="@Model.SaleID" class="btn btn-soft">
-                <i class="fa-solid fa-rotate-left"></i> Process Return
-            </a>
+            @if (canManage)
+            {
+                <form method="post"
+                      asp-controller="Sales"
+                      asp-action="Void"
+                      asp-route-id="@Model.SaleID"
+                      class="d-inline"
+                      data-confirm-message="This restores the stock it took out. It can't be undone."
+                      data-confirm-text="Void Sale">
+                    <button type="submit" class="btn btn-soft">
+                        <i class="fa-solid fa-ban"></i> Void Sale
+                    </button>
+                </form>
+                <a asp-controller="Returns" asp-action="Process" asp-route-saleId="@Model.SaleID" class="btn btn-soft">
+                    <i class="fa-solid fa-rotate-left"></i> Process Return
+                </a>
+            }
         }
     </div>
 </div>

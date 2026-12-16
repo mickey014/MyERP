@@ -27,22 +27,33 @@ public class MyERPWebFactory : WebApplicationFactory<Program>
     private const string DummyConnectionString =
         "Server=(localdb)\\MSSQLLocalDB;Database=MyERP.IntegrationTests;Trusted_Connection=True;";
 
+    /// <summary>The first Administrator created by <c>IdentitySeeder</c> in tests.</summary>
+    public const string AdminEmail = "admin@businesserp.local";
+
+    /// <summary>Matches the Development fallback used by <c>IdentitySeeder</c>.</summary>
+    public const string AdminPassword = "Admin#12345";
+
     private readonly string databaseName = $"MyERP.IntegrationTests.{Guid.NewGuid():N}";
 
     static MyERPWebFactory()
     {
         // Environment variables are read by WebApplicationBuilder before the
         // factory's service overrides run.
-        Environment.SetEnvironmentVariable(
-            "ConnectionStrings__DefaultConnection",
-            DummyConnectionString);
+        ConfigureTestEnvironment();
     }
 
     public MyERPWebFactory()
     {
+        ConfigureTestEnvironment();
+    }
+
+    private static void ConfigureTestEnvironment()
+    {
         Environment.SetEnvironmentVariable(
             "ConnectionStrings__DefaultConnection",
             DummyConnectionString);
+        Environment.SetEnvironmentVariable("Seed__AdminEmail", AdminEmail);
+        Environment.SetEnvironmentVariable("Seed__AdminPassword", AdminPassword);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

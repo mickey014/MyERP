@@ -1,4 +1,6 @@
-﻿using MediatR;
+using MediatR;
+using MyERP.Web.Configuration;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Sales;
 using MyERP.Application.Dtos.Sales;
@@ -9,6 +11,7 @@ using MyERP.Web.Modules.POS.ViewModels.Returns;
 namespace MyERP.Web.Modules.POS.Controllers
 {
     /// <summary>Thin HTTP adapter for invoice lookup and processing returns.</summary>
+    [Authorize(Policy = AppPolicies.PosManage)]
     [Route("/POS/Returns")]
     public class ReturnsController(ISender sender) : Controller
     {

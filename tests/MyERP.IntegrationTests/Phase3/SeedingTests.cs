@@ -34,8 +34,9 @@ public class SeedingTests : IntegrationTestBase
 
         var flags = await Db.SeederFlags.ToListAsync();
 
-        Assert.Equal(5, flags.Count);
+        Assert.Equal(6, flags.Count);
         Assert.All(flags, flag => Assert.True(flag.IsEnabled));
+        Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Identity);
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Categories);
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Products);
         Assert.Contains(flags, flag => flag.Feature == SeederFeatures.Inventory);

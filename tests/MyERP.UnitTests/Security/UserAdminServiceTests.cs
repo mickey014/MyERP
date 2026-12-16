@@ -1,0 +1,228 @@
+using NSubstitute;
+using MyERP.Application.Abstractions.Security;
+using MyERP.Application.Common;
+using MyERP.Application.ReadModels.Security;
+using MyERP.Application.Services.Security;
+using MyERP.Domain.Enums;
+using MyERP.Domain.Security;
+
+namespace MyERP.UnitTests.Security;
+
+public class UserAdminServiceTests
+{
+    private readonly IUserAdminRepository _users = Substitute.For<IUserAdminRepository>();
+    private readonly UserAdminService _service;
+
+    public UserAdminServiceTests()
+    {
+        _service = new UserAdminService(_users);
+    }
+
+    private static AdminUser User(string id, string role = AppRoles.Cashier, bool isActive = true) => new()
+    {
+        Id = id,
+        FullName = "Test User",
+        Email = $"{id}@example.com",
+        Role = role,
+        IsActive = isActive
+    };
+
+    [Fact]
+    public async Task Create_InvalidRole_ReturnsValidationWithoutWriting()
+    {
+        var result = await _service.CreateAsync(
+            "Ana", "ana@example.com", "Passw0rd", "Superuser", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("Choose a valid role.", result.Error);
+        await _users.DidNotReceive().CreateAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Create_ValidRole_DelegatesToRepository()
+    {
+        _users.CreateAsync(
+                "Ana", "ana@example.com", "Passw0rd", AppRoles.Manager, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.CreateAsync(
+            "Ana", "ana@example.com", "Passw0rd", AppRoles.Manager, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.Received(1).CreateAsync(
+            "Ana", "ana@example.com", "Passw0rd", AppRoles.Manager, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_InvalidRole_ReturnsValidationWithoutReadingOrWriting()
+    {
+        var result = await _service.UpdateAsync(
+            "u1", "Ana", "Superuser", null, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        await _users.DidNotReceive().GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _users.DidNotReceive().UpdateAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_MissingUser_ReturnsNotFound()
+    {
+        _users.GetAsync("u1", Arg.Any<CancellationToken>()).Returns((AdminUser?)null);
+
+        var result = await _service.UpdateAsync(
+            "u1", "Ana", AppRoles.Cashier, null, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.NotFound, result.Kind);
+    }
+
+    [Fact]
+    public async Task Update_LastActiveAdministrator_RoleChangeIsRejected()
+    {
+        _users.GetAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(User("admin", AppRoles.Administrator));
+        _users.HasOtherActiveAdministratorAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var result = await _service.UpdateAsync(
+            "admin", "Admin", AppRoles.Manager, null, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Contains("only active administrator", result.Error);
+        await _users.DidNotReceive().UpdateAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_Administrator_WithAnotherActiveAdministrator_CanChangeRole()
+    {
+        _users.GetAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(User("admin", AppRoles.Administrator));
+        _users.HasOtherActiveAdministratorAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(true);
+        _users.UpdateAsync("admin", "Admin", AppRoles.Manager, null, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.UpdateAsync(
+            "admin", "Admin", AppRoles.Manager, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.Received(1).UpdateAsync(
+            "admin", "Admin", AppRoles.Manager, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_UnchangedRole_DoesNotTouchRoles()
+    {
+        _users.GetAsync("u1", Arg.Any<CancellationToken>())
+            .Returns(User("u1", AppRoles.Cashier));
+        _users.UpdateAsync("u1", "Ana", null, "NewPassw0rd", Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.UpdateAsync(
+            "u1", "Ana", AppRoles.Cashier, "NewPassw0rd", CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.DidNotReceive().HasOtherActiveAdministratorAsync(
+            Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _users.Received(1).UpdateAsync(
+            "u1", "Ana", null, "NewPassw0rd", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_SelfDeactivation_IsRejectedBeforeLookup()
+    {
+        var result = await _service.SetActiveAsync(
+            "u1", active: false, actorId: "u1", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("You can't deactivate your own account.", result.Error);
+        await _users.DidNotReceive().GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _users.DidNotReceive().SetActiveAsync(
+            Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_MissingUser_ReturnsNotFound()
+    {
+        _users.GetAsync("u1", Arg.Any<CancellationToken>()).Returns((AdminUser?)null);
+
+        var result = await _service.SetActiveAsync(
+            "u1", active: false, actorId: "admin", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.NotFound, result.Kind);
+    }
+
+    [Fact]
+    public async Task SetActive_LastActiveAdministrator_DeactivationIsRejected()
+    {
+        _users.GetAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(User("admin", AppRoles.Administrator));
+        _users.HasOtherActiveAdministratorAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var result = await _service.SetActiveAsync(
+            "admin", active: false, actorId: "someone-else", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Contains("only active administrator", result.Error);
+        await _users.DidNotReceive().SetActiveAsync(
+            Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_Administrator_WithAnotherActiveAdministrator_CanDeactivate()
+    {
+        _users.GetAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(User("admin", AppRoles.Administrator));
+        _users.HasOtherActiveAdministratorAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(true);
+        _users.SetActiveAsync("admin", false, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.SetActiveAsync(
+            "admin", active: false, actorId: "other-admin", CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.Received(1).SetActiveAsync("admin", false, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_ActivateAdministrator_IsAlwaysAllowed()
+    {
+        _users.GetAsync("admin", Arg.Any<CancellationToken>())
+            .Returns(User("admin", AppRoles.Administrator, isActive: false));
+        _users.SetActiveAsync("admin", true, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.SetActiveAsync(
+            "admin", active: true, actorId: "someone-else", CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.DidNotReceive().HasOtherActiveAdministratorAsync(
+            Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _users.Received(1).SetActiveAsync("admin", true, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_RegularUser_Delegates()
+    {
+        _users.GetAsync("u1", Arg.Any<CancellationToken>())
+            .Returns(User("u1", AppRoles.Cashier));
+        _users.SetActiveAsync("u1", false, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.SetActiveAsync(
+            "u1", active: false, actorId: "admin", CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.Received(1).SetActiveAsync("u1", false, Arg.Any<CancellationToken>());
+    }
+}

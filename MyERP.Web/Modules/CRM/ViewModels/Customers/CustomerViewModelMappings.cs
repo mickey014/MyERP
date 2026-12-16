@@ -65,7 +65,9 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         /// <summary>The profile page, with a fresh idempotency key for its note form.</summary>
         public static CustomerProfileViewModel ToProfileViewModel(
             this CustomerProfileReadModel profile,
-            Guid addNoteIdempotencyKey) => new()
+            Guid addNoteIdempotencyKey,
+            bool showPipelineTabs,
+            bool canViewSaleDetails) => new()
         {
             CustomerID = profile.CustomerID,
             CustomerCode = profile.CustomerCode,
@@ -80,6 +82,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
             TotalPurchases = profile.TotalPurchases,
             OrderCount = profile.OrderCount,
             LastPurchaseDate = profile.LastPurchaseDate,
+            ShowPipelineTabs = showPipelineTabs,
+            CanViewSaleDetails = canViewSaleDetails,
             RecentSales = profile.RecentSales
                 .Select(sale => new CustomerSaleRowViewModel
                 {
@@ -98,7 +102,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     CreatedAt = note.CreatedAt
                 })
                 .ToList(),
-            Leads = profile.Leads
+            Leads = !showPipelineTabs ? [] : profile.Leads
                 .Select(lead => new CustomerLeadRowViewModel
                 {
                     LeadID = lead.LeadID,
@@ -108,7 +112,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     CreatedAt = lead.CreatedAt
                 })
                 .ToList(),
-            Opportunities = profile.Opportunities
+            Opportunities = !showPipelineTabs ? [] : profile.Opportunities
                 .Select(opportunity => new CustomerOpportunityRowViewModel
                 {
                     OpportunityID = opportunity.OpportunityID,
@@ -118,7 +122,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     ExpectedCloseDate = opportunity.ExpectedCloseDate
                 })
                 .ToList(),
-            Activities = profile.Activities
+            Activities = !showPipelineTabs ? [] : profile.Activities
                 .Select(activity => new CustomerActivityRowViewModel
                 {
                     ActivityID = activity.ActivityID,
@@ -128,7 +132,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
                     IsCompleted = activity.IsCompleted
                 })
                 .ToList(),
-            FollowUps = profile.FollowUps
+            FollowUps = !showPipelineTabs ? [] : profile.FollowUps
                 .Select(followUp => new CustomerFollowUpRowViewModel
                 {
                     FollowUpID = followUp.FollowUpID,
