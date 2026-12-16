@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MyERP.Infrastructure.Persistence;
+using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Infrastructure.Seeding;
 
 namespace MyERP.Web
@@ -14,7 +15,10 @@ namespace MyERP.Web
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("Connection string 'DefaultConnection' wat not found in appsettings.json");
 
-            builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+            builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+                options
+                    .UseSqlServer(connectionString)
+                    .AddInterceptors(serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>()));
 
             builder.Services.AddPresentationLayer(builder.Configuration);
             builder.Services.AddInfrastructureLayer(builder.Configuration);

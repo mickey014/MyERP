@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MyERP.Infrastructure.Persistence;
+using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Web;
 
 namespace MyERP.IntegrationTests.Infrastructure;
@@ -69,8 +70,10 @@ public class MyERPWebFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions>();
             services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
 
-            services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseInMemoryDatabase(databaseName));
+            services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+                options
+                    .UseInMemoryDatabase(databaseName)
+                    .AddInterceptors(serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>()));
         });
     }
 }

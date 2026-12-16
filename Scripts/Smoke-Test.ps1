@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Read-only smoke check for MyERP Phase 1-10 routes.
+    Read-only smoke check for MyERP Phase 1-11 routes.
 
 .DESCRIPTION
     Builds the solution (unless -SkipBuild is set), signs in as the seeded
@@ -49,6 +49,7 @@ $checks = @(
     @{ Name = "Modules launcher";         Path = "/Modules";          Contains = "Select a module to continue." },
     @{ Name = "Admin users";              Path = "/Admin/Users";      Contains = "Who can sign in" },
     @{ Name = "Admin user create form";   Path = "/Admin/Users/Create"; Contains = "Give someone access" },
+    @{ Name = "Admin audit log";          Path = "/Admin/AuditLog"; Contains = "Who changed what" },
     @{ Name = "Change password form";     Path = "/Account/ChangePassword"; Contains = "Change password" },
     @{ Name = "POS dashboard";            Path = "/POS";              Contains = "POS Dashboard" },
     @{ Name = "CRM dashboard";            Path = "/CRM";              Contains = "CRM Dashboard" },

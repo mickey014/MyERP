@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using MyERP.Application.Abstractions.Auditing;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Web.Configuration;
 using MyERP.Web.ViewModels;
@@ -17,15 +18,18 @@ public class AccountController : Controller
     private readonly SignInManager<ApplicationUser> signInManager;
     private readonly UserManager<ApplicationUser> userManager;
     private readonly AuthSettings auth;
+    private readonly IAuditTrail audit;
 
     public AccountController(
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
-        IOptions<AuthSettings> authOptions)
+        IOptions<AuthSettings> authOptions,
+        IAuditTrail audit)
     {
         this.signInManager = signInManager;
         this.userManager = userManager;
         auth = authOptions.Value;
+        this.audit = audit;
     }
 
     [AllowAnonymous]
@@ -88,6 +92,15 @@ public class AccountController : Controller
                     Response.Cookies.Delete(RememberedEmailCookie);
                 }
 
+                // Nobody is signalled as signed in on this request yet, so name the user explicitly.
+                await audit.LogAsync(
+                    "Signed in",
+                    "User",
+                    user.Id,
+                    newValues: new { user.Email, model.RememberMe },
+                    userId: user.Id,
+                    userName: user.Email);
+
                 if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 {
                     return LocalRedirect(model.ReturnUrl);
@@ -105,6 +118,20 @@ public class AccountController : Controller
             ? "This account is locked or deactivated. Try again later, or ask an administrator."
             : "Invalid email or password.");
 
+        // The audit log is for administrators, so it can say which of the two
+        // it was even though the sign-in page deliberately doesn't. The
+        // password is never recorded — only the email that was tried.
+        await audit.LogAsync(
+            "Sign-in failed",
+            "User",
+            user?.Id,
+            newValues: new
+            {
+                Email = model.Email.Trim(),
+                Reason = lockedOut ? "Account locked or deactivated" : "Invalid email or password"
+            },
+            userName: model.Email.Trim());
+
         model.Password = string.Empty;
         return View(model);
     }
@@ -113,6 +140,7 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        await audit.LogAsync("Signed out", "User", User.GetUserId());
         await signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login));
     }
@@ -125,6 +153,11 @@ public class AccountController : Controller
     [HttpGet("/Account/TimedOut")]
     public async Task<IActionResult> TimedOut()
     {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            await audit.LogAsync("Signed out (inactivity)", "User", User.GetUserId());
+        }
+
         await signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login), new { timedOut = true });
     }
@@ -189,6 +222,7 @@ public class AccountController : Controller
         // Changing the password rotates the security stamp; refresh this
         // session instead of signing the user out.
         await signInManager.RefreshSignInAsync(user);
+        await audit.LogAsync("Changed own password", "User", user.Id);
 
         TempData["Success"] = "Your password was changed.";
         return RedirectToAction("Index", "Modules");
