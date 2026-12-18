@@ -60,7 +60,8 @@ namespace MyERP.Application.CommandHandlers
                     InventoryTransaction.CreateAdjustment(
                         product.ProductID,
                         delta,
-                        remarks));
+                        remarks,
+                        command.CreatedBy));
 
                 await inventories.CommitAsync();
 

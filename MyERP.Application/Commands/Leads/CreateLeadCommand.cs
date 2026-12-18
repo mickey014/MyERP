@@ -7,5 +7,8 @@ namespace MyERP.Application.Commands.Leads;
 /// Creating a lead adds a row, so it is only ever meant to run once per form
 /// submission and carries an idempotency key.
 /// </summary>
-public sealed record CreateLeadCommand(LeadRequestDto Request, Guid IdempotencyKey)
+public sealed record CreateLeadCommand(
+    LeadRequestDto Request,
+    Guid IdempotencyKey,
+    string? AssignedTo = null)
     : ICommand, IIdempotentCommand;

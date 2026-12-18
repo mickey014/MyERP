@@ -3,7 +3,9 @@ using MyERP.Application.Dtos.Sales;
 
 namespace MyERP.Application.Commands.Sales
 {
-    public sealed record ProcessReturnCommand(ProcessReturnRequestDto Request)
+    public sealed record ProcessReturnCommand(
+        ProcessReturnRequestDto Request,
+        string? CreatedBy = null)
         : ICommand, IIdempotentCommand
     {
         public Guid IdempotencyKey => Request.IdempotencyKey;

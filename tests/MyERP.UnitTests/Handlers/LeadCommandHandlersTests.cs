@@ -76,6 +76,18 @@ public class LeadCommandHandlersTests
     }
 
     [Fact]
+    public async Task Create_WithAssignedTo_StampsLeadAssignee()
+    {
+        var result = await _handlers.Handle(
+            new CreateLeadCommand(Request(), Guid.NewGuid(), "rep-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _leads.Received(1).AddAsync(
+            Arg.Is<Lead>(lead => lead.AssignedTo == "rep-1"));
+    }
+
+    [Fact]
     public async Task Create_WithoutStatus_ReturnsValidationAndDoesNotSave()
     {
         var result = await _handlers.Handle(

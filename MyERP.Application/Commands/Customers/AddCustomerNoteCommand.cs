@@ -10,5 +10,6 @@ namespace MyERP.Application.Commands.Customers;
 public sealed record AddCustomerNoteCommand(
     int CustomerId,
     AddCustomerNoteRequestDto Request,
-    Guid IdempotencyKey)
+    Guid IdempotencyKey,
+    string? CreatedBy = null)
     : ICommand, IIdempotentCommand;

@@ -60,7 +60,8 @@ public sealed class ActivityCommandHandlers(
                 customerId,
                 request.LeadId,
                 request.OpportunityId,
-                request.IsCompleted);
+                request.IsCompleted,
+                command.AssignedTo);
 
             await activities.AddAsync(activity);
             await activities.CommitAsync();

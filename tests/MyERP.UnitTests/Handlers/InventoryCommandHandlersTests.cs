@@ -28,8 +28,9 @@ public class InventoryCommandHandlersTests
         StockAdjustmentMode mode,
         int quantity,
         string? remarks = null,
-        int productId = 1) =>
-        new(productId, mode, quantity, remarks, Guid.NewGuid());
+        int productId = 1,
+        string? createdBy = null) =>
+        new(productId, mode, quantity, remarks, Guid.NewGuid(), createdBy);
 
     [Fact]
     public async Task MissingProduct_ReturnsNotFound()
@@ -57,6 +58,22 @@ public class InventoryCommandHandlersTests
         await _transactions.Received(1).AddAsync(
             Arg.Is<InventoryTransaction>(t => t.Quantity == 5 && t.ProductID == 1));
         await _inventories.Received(1).CommitAsync();
+    }
+
+    [Fact]
+    public async Task Adjust_WithActor_StampsLedgerCreatedBy()
+    {
+        _products.GetByIdAsync(1).Returns(ExistingProduct());
+        var inventory = Inventory.CreateForProduct(1);
+        _inventories.GetByProductIdAsync(1, Arg.Any<CancellationToken>()).Returns(inventory);
+
+        var result = await _handlers.Handle(
+            Command(StockAdjustmentMode.Add, 5, createdBy: "stock-actor-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _transactions.Received(1).AddAsync(
+            Arg.Is<InventoryTransaction>(t => t.CreatedBy == "stock-actor-1"));
     }
 
     [Fact]

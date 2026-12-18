@@ -64,6 +64,18 @@ public class FollowUpCommandHandlersTests
     }
 
     [Fact]
+    public async Task Create_WithAssignedTo_StampsFollowUpAssignee()
+    {
+        var result = await _handlers.Handle(
+            new CreateFollowUpCommand(Request(), Guid.NewGuid(), "rep-2"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _followUps.Received(1).AddAsync(
+            Arg.Is<FollowUp>(followUp => followUp.AssignedTo == "rep-2"));
+    }
+
+    [Fact]
     public async Task Create_LinkedToAnOpportunity_ResolvesTheDealOwner()
     {
         _opportunities.OpportunityExistsAsync(3).Returns(true);

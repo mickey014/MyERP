@@ -91,6 +91,25 @@ public class CrmJourneyTests : E2ETestBase
     }
 
     [E2EWriteFact]
+    public void Lead_And_Customer_Note_Journey_Creates_Records_As_The_SignedIn_User()
+    {
+        var lastName = E2EJourney.NextLastName();
+        var note = $"E2E note for {lastName}";
+        var leadName = $"E2E Lead {lastName}";
+        var email = $"{lastName.ToLowerInvariant()}@example.com";
+
+        Journey.CreateCustomer("E2E", lastName, E2EJourney.NextPhone());
+        Journey.AddCustomerNote(lastName, note);
+        Journey.CreateLead(leadName, email);
+
+        Journey.Open($"/CRM/Leads?search={Uri.EscapeDataString(leadName)}");
+        Journey.WaitForRow(leadName);
+
+        Journey.OpenCustomerDetails(lastName);
+        Journey.WaitForText(note);
+    }
+
+    [E2EWriteFact]
     public void Terminal_Quick_Add_Journey_Creates_A_Customer_For_The_Picker()
     {
         var lastName = E2EJourney.NextLastName();

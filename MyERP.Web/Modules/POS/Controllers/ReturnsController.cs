@@ -96,7 +96,7 @@ namespace MyERP.Web.Modules.POS.Controllers
             };
 
             var result = await sender.Send(
-                new ProcessReturnCommand(request),
+                new ProcessReturnCommand(request, User.GetUserId()),
                 cancellationToken);
 
             if (result.Kind == ErrorKind.NotFound)

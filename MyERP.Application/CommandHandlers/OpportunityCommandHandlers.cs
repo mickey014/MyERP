@@ -48,7 +48,8 @@ public sealed class OpportunityCommandHandlers(
                 opportunityStageId,
                 estimatedValue,
                 request.ExpectedCloseDate,
-                request.Description);
+                request.Description,
+                command.AssignedTo);
 
             await opportunities.AddAsync(opportunity);
             await opportunities.CommitAsync();

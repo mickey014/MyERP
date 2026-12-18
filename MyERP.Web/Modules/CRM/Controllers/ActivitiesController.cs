@@ -115,7 +115,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateActivityCommand(request, idempotencyKey),
+                new CreateActivityCommand(request, idempotencyKey, User.GetUserId()),
                 cancellationToken);
 
             if (!result.Succeeded)

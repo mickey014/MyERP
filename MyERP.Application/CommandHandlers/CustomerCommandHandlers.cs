@@ -130,8 +130,7 @@ public sealed class CustomerCommandHandlers(ICustomerRepository customers)
 
         try
         {
-            // The signed-in user is not wired yet, so the note has no author.
-            var note = customer.AddNote(command.Request.Note);
+            var note = customer.AddNote(command.Request.Note, command.CreatedBy);
 
             await customers.AddNoteAsync(note);
             await customers.CommitAsync();

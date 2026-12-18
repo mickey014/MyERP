@@ -289,6 +289,42 @@ public sealed class E2EJourney
         WaitForUrlContaining("/CRM/Customers/Details/");
     }
 
+    /// <summary>Adds a note on the customer profile and proves the note shows up.</summary>
+    public void AddCustomerNote(string customerSearch, string note)
+    {
+        OpenCustomerDetails(customerSearch);
+        Click(driver.FindElement(By.CssSelector("[data-bs-target='#tab-notes']")));
+
+        var textarea = Wait().Until(d =>
+            d.FindElement(By.CssSelector("#tab-notes textarea[name='Note']")));
+        textarea.Clear();
+        textarea.SendKeys(note);
+
+        Click(driver.FindElement(By.CssSelector("#tab-notes form button[type='submit']")));
+        WaitForUrlContaining("/CRM/Customers/Details/");
+        WaitForText("Note added.");
+
+        Click(driver.FindElement(By.CssSelector("[data-bs-target='#tab-notes']")));
+        WaitForText(note);
+    }
+
+    /// <summary>Adds a lead from the pipeline form and proves the list shows it.</summary>
+    public void CreateLead(string leadName, string email)
+    {
+        Open("/CRM/Leads/Create");
+        Fill("LeadName", leadName);
+        Fill("Email", email);
+        Fill("Phone", NextPhone());
+        new SelectElement(driver.FindElement(By.Id("LeadStatusId"))).SelectByText("New");
+        new SelectElement(driver.FindElement(By.Id("LeadSourceId"))).SelectByText("Website");
+        Fill("EstimatedValue", "42000");
+
+        Submit();
+        WaitForPathEndsWith("/CRM/Leads");
+        WaitForText($"Lead \"{leadName}\" was added.");
+        WaitForRow(leadName);
+    }
+
     /// <summary>
     /// Captures a deal for the customer whose dropdown text contains
     /// <paramref name="customerFragment"/>, then proves the board shows it.

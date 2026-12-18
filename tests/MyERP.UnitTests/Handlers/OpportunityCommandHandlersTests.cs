@@ -70,6 +70,18 @@ public class OpportunityCommandHandlersTests
     }
 
     [Fact]
+    public async Task Create_WithAssignedTo_StampsOpportunityOwner()
+    {
+        var result = await _handlers.Handle(
+            new CreateOpportunityCommand(Request(), Guid.NewGuid(), "owner-1"),
+            default);
+
+        Assert.True(result.Succeeded);
+        await _opportunities.Received(1).AddAsync(
+            Arg.Is<Opportunity>(opportunity => opportunity.AssignedTo == "owner-1"));
+    }
+
+    [Fact]
     public async Task Create_WithoutCustomer_ReturnsValidationAndDoesNotSave()
     {
         var result = await _handlers.Handle(

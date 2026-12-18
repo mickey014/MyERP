@@ -44,7 +44,8 @@ public sealed class LeadCommandHandlers(
                 request.Email,
                 request.Phone,
                 request.EstimatedValue,
-                request.CustomerId);
+                request.CustomerId,
+                command.AssignedTo);
 
             await leads.AddAsync(lead);
             await leads.CommitAsync();

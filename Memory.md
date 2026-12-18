@@ -231,6 +231,31 @@ Phase (9) End
 
 Phase (10) End
 
+### 2026-12-16 — Current-user attribution follow-up
+
+- Scope: sign-in user attribution completed across POS and CRM. Web
+  controllers pass `User.GetUserId()` into commands via optional actor
+  parameters (keeping existing command callers source-compatible) and handlers
+  stamp `Sale.CashierUserID`, `SaleReturn.CreatedBy`,
+  `InventoryTransaction.CreatedBy` (remarks stored as `"{Mode}: {Remarks}"`),
+  `CustomerNote.CreatedBy`, and default `AssignedTo` on Lead, Opportunity,
+  Activity, and FollowUp creations. No schema change.
+- Key files: `MyERP.Application/Commands/{Sales,Inventory,Customers,Leads,Opportunities,Activities,FollowUps}/`,
+  `MyERP.Application/CommandHandlers/`,
+  `MyERP.Web/Modules/POS/Controllers/`,
+  `MyERP.Web/Modules/CRM/Controllers/`,
+  `tests/MyERP.IntegrationTests/Phase10/CurrentUserAttributionTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/CrmJourneyTests.cs`.
+- Branch / commits: `agents/current-user-attribution` — `ea4868d` (POS
+  attribution), `6307b73` (CRM attribution), `05cb65d` (integration and
+  Selenium coverage).
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  372 unit + 227 integration passed, 12 Selenium skipped by default;
+  `has-pending-model-changes` clean; seeding twice adds no rows;
+  `Smoke-Test.ps1` 41 passed; `Run-Selenium.ps1` 12 passed, 0 skipped.
+
+Phase (10) End
+
 ## Entry template
 
 ```markdown
