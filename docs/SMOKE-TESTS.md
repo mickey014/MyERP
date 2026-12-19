@@ -1,11 +1,11 @@
-# MyERP Smoke Tests — Phase 1 to Phase 11
+# MyERP Smoke Tests — Phase 1 to Phase 12
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
 database seeding, the Phase 4 POS catalog/stock features, the Phase 5
 Terminal/sales/payments/returns flow, the Phase 6 CRM customers feature, the
 Phase 7 CRM lead pipeline, the Phase 8 opportunity board, the Phase 9
-activities and follow-ups, the Phase 10 sign-in and access control, and the
-Phase 11 audit log.
+activities and follow-ups, the Phase 10 sign-in and access control, the
+Phase 11 audit log, and the Phase 12 reports.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -28,6 +28,7 @@ not every edge case.
 | Phase 9 | CRM Activities and Follow-ups lists, forms, completion, customer-profile tabs, lead/opportunity quick actions |
 | Phase 10 | Sign-in/sign-out, idle timeout, role-based access control, Admin Users management, friendly error pages |
 | Phase 11 | Automatic and explicit audit logging, Admin Audit log page with filters and before/after details |
+| Phase 12 | Read-only Reports module (Sales, Inventory, Pipeline, Customers), date ranges, CSV exports, export audit entries |
 
 ---
 
@@ -103,8 +104,10 @@ The script:
 - signs in as the seeded administrator (`-Email` / `-Password` override the
   defaults `admin@businesserp.local` / `Admin#12345`) and keeps the session
   cookie for every route check;
-- checks all Phase 1–11 GET routes, including `/Admin/Users`,
-  `/Admin/Users/Create`, `/Admin/AuditLog`, and `/Account/ChangePassword`;
+- checks all Phase 1–12 GET routes, including `/Admin/Users`,
+  `/Admin/Users/Create`, `/Admin/AuditLog`, `/Account/ChangePassword`,
+  `/Reports`, `/Reports/Sales`, `/Reports/Inventory`, `/Reports/Pipeline`, and
+  `/Reports/Customers`;
 - checks the product create/edit forms, the stock adjust form, a sale
   details page, the customer create form, a customer profile page, the
   opportunity create/edit forms, and the activity/follow-up create/edit forms
@@ -515,7 +518,71 @@ page is Administrator-only at `/Admin/AuditLog`.
 
 ---
 
-## 16. Regression checks
+## 16. Phase 12 — Reports
+
+Reports are read-only and reachable only by Administrator and Manager. The
+launcher card, navbar link, and sidebar links are hidden from other roles, and
+their routes redirect to `/Account/AccessDenied`.
+
+### 16.1 Overview, navigation, and date range
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| RP-01 | Overview | Sign in as Administrator; open `/Reports` | Cards for Sales, Inventory, Pipeline, Customers; sidebar shows Overview, Sales, Inventory, Pipeline, Customers; Reports navbar link is active | ✓ |
+| RP-02 | Launcher and navbar visibility | Sign in as Manager, then Cashier, Sales, and CRM User | Manager sees `Open Reports` and the Reports navbar link; the other roles do not | ✓ |
+| RP-03 | Role restriction | As Cashier/Sales/CRM User open `/Reports` and `/Reports/Sales/Export` | Redirected to `/Account/AccessDenied`; Administrator and Manager get 200 | ✓ |
+| RP-04 | Default range | Open `/Reports/Sales` | From = today − 29 days, To = today; heading matches the period; `Last 30 days` preset is selected | ✓ |
+| RP-05 | Reversed dates | Open `/Reports/Sales?fromDate=2025-06-07&toDate=2025-06-01` | Inputs normalize to `2025-06-01`–`2025-06-07` | ✓ |
+| RP-06 | 366-day cap | Open `/Reports/Sales?fromDate=2020-01-01&toDate=2021-12-31` | Inputs normalize to `2020-12-31`–`2021-12-31` (366 inclusive days) | ✓ |
+
+### 16.2 Sales report
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| RS-01 | Seeded sales page | Open `/Reports/Sales` | Net sales ₱190.00, 1 transaction, average ₱190.00, refunds ₱0.00 for `INV-DEMO-0001`; Cash shows ₱190.00 (the ₱10 change is deducted); Cola 1.5L ×2 and Potato Chips 50g ×3 top products; daily rows and cashier section render | ✓ |
+| RS-02 | Voided excluded | Void a completed sale, then reload `/Reports/Sales` | Voided sale is excluded from net sales, transaction count, payment methods, top products, and daily totals; the separate `Voided sales` line counts it | ✓ |
+| RS-03 | Refunds | Process a return in the period, then reload `/Reports/Sales` | `Refunds (returns)` and `Net sales after refunds` reflect the refund; top products remain before returns | ✓ |
+| RS-04 | Daily rows | Pick a short range | Every calendar day appears, including days with 0 sales | ✓ |
+| RS-05 | Export | Click `Export CSV` | Downloads `sales-<from>_to_<to>.csv` with daily `Date,Transactions,Net sales` rows, UTF-8 BOM, invariant numbers/dates | ✓ |
+
+### 16.3 Inventory report
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| RI-01 | Snapshot | Open `/Reports/Inventory` | Active products and units show; stock values at cost/selling price and potential margin render; category bar breakdown and reorder list (Out/Low pills, shortfall, adjust link) show | ✓ |
+| RI-02 | Inactive excluded | Deactivate a product, then reload `/Reports/Inventory` | Product leaves active count, values, category breakdown, and reorder list | ✓ |
+| RI-03 | Missing stock row | Remove a product's Inventory row in test data | Product is treated as 0 on hand and appears in the reorder list | ✓ |
+| RI-04 | Export | Click `Export CSV` | Downloads `stock-<today>.csv` with active products and invariant numbers; injection-prone text is prefixed with `'` and quoted | ✓ |
+
+### 16.4 Pipeline report
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| RP-07 | Snapshot and leads | Open `/Reports/Pipeline` | Open pipeline value/count, Won, win rate, overdue deals, lead counts, status/source breakdown, activities logged/completed, pending/overdue follow-ups render | ✓ |
+| RP-08 | Period filters | Change the range to exclude a lead/activity date | Leads and activities (and their breakdowns/counts) only include the selected period; opportunities and follow-ups stay current snapshots | ✓ |
+| RP-09 | Won/Lost/Converted | Move a deal to Won and convert a lead, then reload | Won total/win rate and converted/lead conversion rate update using the stage/status names | ✓ |
+| RP-10 | Export | Click `Export all opportunities (CSV)` | Downloads `opportunities-<today>.csv` listing all opportunities; injection-prone names are protected | ✓ |
+
+### 16.5 Customers report
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| RC-01 | Known vs walk-in | Open `/Reports/Customers` | Known-customer sales and walk-in totals/counts reflect only completed sales in the period; new customers added counts customers created in the period | ✓ |
+| RC-02 | Top 15 vs CSV | Have more than 15 customers with sales in the period | Page lists the top 15 by spend; `Export CSV` lists all buyers | ✓ |
+| RC-03 | Voided/outside period | Void a sale or move its date outside the range, then reload | That sale is excluded from totals and top customers | ✓ |
+| RC-04 | Export | Click `Export CSV` | Downloads `customers-<from>_to_<to>.csv` with `Customer,Orders,Total spent,Last purchase`; injection-prone names are protected | ✓ |
+
+### 16.6 Export audit and safety
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| RA-01 | Export audit entries | Perform each export, then open `/Admin/AuditLog` as Administrator and search `Exported report` | One entry per export: action `Exported report`, entity `Report`, entity ID `Sales`/`Inventory`/`Pipeline`/`Customers`, new values `{ From, To }` in `yyyy-MM-dd` or null for the snapshot reports, user = signed-in account | ✓ |
+| RA-02 | CSV safety | Export a report containing a name beginning with `=`, `+`, `-`, `@`, tab, or CR, and fields with commas/quotes | Dangerous text starts with `'`; commas/quotes are RFC-4180 quoted; file starts with UTF-8 BOM | ✓ |
+| RA-03 | No schema/seeding change | Run `--seed` twice and `has-pending-model-changes` | Reports adds no entity/migration/seeder; second seed adds no rows; model check is clean | ✓ |
+
+---
+
+## 17. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
@@ -531,7 +598,7 @@ page is Administrator-only at `/Admin/AuditLog`.
 
 ---
 
-## 17. Optional SQL checks
+## 18. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -631,7 +698,7 @@ security stamps.
 
 ---
 
-## 18. Results summary
+## 19. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -663,6 +730,12 @@ security stamps.
 | Phase 10 — Admin Users |Yes |  |  |
 | Phase 11 — Audit page and records | Yes |  |  |
 | Phase 11 — Auth/user audit | Yes |  |  |
+| Phase 12 — Reports overview/access/range | Yes |  |  |
+| Phase 12 — Sales report | Yes |  |  |
+| Phase 12 — Inventory report | Yes |  |  |
+| Phase 12 — Pipeline report | Yes |  |  |
+| Phase 12 — Customers report | Yes |  |  |
+| Phase 12 — Export safety/audit | Yes |  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -671,7 +744,7 @@ Build/commit: ____________________
 
 ---
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -687,7 +760,7 @@ Build/commit: ____________________
 
 ---
 
-## 20. Notes
+## 21. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
@@ -713,3 +786,8 @@ Build/commit: ____________________
   interceptor; sign-in, password, and user-management actions are recorded
   explicitly. Audit writes are best-effort and never fail the audited
   operation, and the page is read-only.
+- Phase 12 adds the read-only Reports module at `/Reports` for Administrator
+  and Manager only. It introduces no entities, tables, migrations, or seeders;
+  every CSV export writes an `Exported report` audit row, and the Selenium
+  `ReportsJourneyTests` check is read-only while sharing the existing write
+  gate.

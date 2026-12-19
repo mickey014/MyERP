@@ -6,7 +6,7 @@ Three xUnit projects under `tests/` cover the app. They are part of
 | Project | What it proves | Speed |
 | --- | --- | --- |
 | `MyERP.UnitTests` | Entity rules, domain services, command/query handlers, pipeline behaviors, navigation metadata. No database, no HTTP. | Fast |
-| `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, authorization, and the Phase 1–11 HTTP flows. | Seconds |
+| `MyERP.IntegrationTests` | The real `MyERP.Web` pipeline over an in-memory database: routing, antiforgery, model binding, CQRS wiring, EF mappings, seeders, authorization, and the Phase 1–12 HTTP flows. | Seconds |
 | `MyERP.SeleniumTests` | Real browser journeys against an already-running app. Opt-in, because they need Chrome/Edge and a live server. | Slow |
 
 There is no CI workflow. Run the suites locally before suggesting a commit.
@@ -82,17 +82,21 @@ Conventions:
   (same key and payload), over-removal, over-return, voiding restores stock,
   role/policy access, last-administrator protection.
 
-Phase folders (`Phase1/` … `Phase11/`) follow `docs/SMOKE-TESTS.md`, so a
+Phase folders (`Phase1/` … `Phase12/`) follow `docs/SMOKE-TESTS.md`, so a
 manual smoke step has a matching automated check. `Phase11/` covers the Admin
 Audit log page, automatic/explicit audit events, secret redaction, and
-best-effort audit failures.
+best-effort audit failures. `Phase12/` covers the Reports pages and access,
+report semantics (sales, inventory, pipeline, customers), date-range
+normalization, CSV exports, and export audit entries.
 
 ## Selenium tests
 
-The suite is a **real-data end-to-end gate**. Every journey drives the UI to
-create unique records and then proves them by reading them back — a list row, a
-details page, the receipt, the stock ledger. There are no read-only page-text
-checks: a journey that cannot prove its own records did not run.
+The suite is a **real-data end-to-end gate**. Write journeys drive the UI to
+create unique records and then prove them by reading them back — a list row, a
+details page, the receipt, the stock ledger. The Reports journey is a
+read-only page check of the seeded reports (overview, all four reports, selected
+date range, export/print controls) and writes nothing; it still uses the same
+write gate so `Run-Selenium.ps1` keeps its zero-skip contract.
 
 The app is external, backed by the Development database. Each run leaves
 `E2E <guid>` rows behind; that is intentional, so reruns never collide. Run the
@@ -153,8 +157,9 @@ browser under `~/.cache/selenium/`.
 | `PosJourneyTests` | 6 | category create → edit → deactivate; product create + terminal card; stock add + "N left"; sale + payment (sales, details, payments); return + stock restore; void + stock restore |
 | `CrmJourneyTests` | 5 | customer create → edit; terminal quick-add customer; opportunity create → edit → move stage → customer tab; activity log + complete and follow-up schedule + complete, visible on the profile tabs; lead + customer note created as the signed-in user |
 | `AdminUsersJourneyTests` | 1 | create user with role → edit name/role and reset password → deactivate → reactivate → verify the user actions on `/Admin/AuditLog` → sign in as the user with the reset password |
+| `ReportsJourneyTests` | 1 | read-only: open Reports from the launcher → visit overview and Sales/Inventory/Pipeline/Customers → verify default and selected date ranges plus CSV/print controls |
 
-A green full run is **12 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
+A green full run is **13 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
 a failure, because under the runner a skip means the gate is misconfigured.
 
 ### Proving the variables took effect
@@ -162,14 +167,16 @@ a failure, because under the runner a skip means the gate is misconfigured.
 The suite never prints its configuration, so a typo shows up only as a skip.
 Check each one:
 
-- `MYERP_E2E=1` — `Skipped: 0`. Without it all 12 report *NotExecuted* with
+- `MYERP_E2E=1` — `Skipped: 0`. Without it all 13 report *NotExecuted* with
   "Set MYERP_E2E=1…".
-- `MYERP_E2E_WRITES=1` — without it all 12 are skipped with
-  "Set MYERP_E2E_WRITES=1…"; with it they create rows on `/POS/Categories`,
-  `/POS/Products`, `/POS/Inventory`, `/POS/Sales`, `/POS/Payments`,
-  `/CRM/Customers`, `/CRM/Opportunities`, `/CRM/Activities`,
+- `MYERP_E2E_WRITES=1` — without it all 13 are skipped with
+  "Set MYERP_E2E_WRITES=1…"; with it the write journeys create rows on
+  `/POS/Categories`, `/POS/Products`, `/POS/Inventory`, `/POS/Sales`,
+  `/POS/Payments`, `/CRM/Customers`, `/CRM/Opportunities`, `/CRM/Activities`,
   `/CRM/FollowUps`, and `/Admin/Users`, and read back the recorded user actions
-  on `/Admin/AuditLog`.
+  on `/Admin/AuditLog`. The Reports journey only reads the seeded
+  `/Reports`, `/Reports/Sales`, `/Reports/Inventory`, `/Reports/Pipeline`, and
+  `/Reports/Customers` pages.
 - `MYERP_E2E_BASE_URL` — negative control: set it to an unused port and run one
   journey outside the runner; it must fail with `ERR_CONNECTION_REFUSED`:
 
@@ -201,8 +208,8 @@ A feature is not done until the matching tests exist:
 3. **New route, form, or JSON endpoint** → integration test in the matching
    `Phase` folder.
 4. **New user journey** → a real-data Selenium journey that creates unique
-   records and reads them back, then `.\Scripts\Run-Selenium.ps1` (all
-   journeys pass, 0 skipped).
+   records and reads them back (read-only page checks are limited to reports),
+   then `.\Scripts\Run-Selenium.ps1` (all journeys pass, 0 skipped).
 5. Run all three suites and `dotnet build MyERP.slnx`.
 
 See the `myerp-add-tests` skill for the concrete templates.

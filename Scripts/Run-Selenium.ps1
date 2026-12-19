@@ -5,8 +5,10 @@
     real-data Selenium journeys with the E2E gate enabled.
 
 .DESCRIPTION
-    Every Selenium journey creates real records through the UI and verifies them
-    again, so this runner needs a live app backed by the Development database.
+    The Selenium write journeys create real records through the UI and verify
+    them again, while the Reports journey is a read-only page check; all share
+    one gate, so this runner needs a live app backed by the Development
+    database.
 
     The script:
       1. builds the solution (unless -SkipBuild),
