@@ -23,9 +23,10 @@ finished entry.
 | Phase 9 | CRM activities and follow-ups — lists, forms, completion, links | Done |
 | Phase 10 | Sign-in and access control — auth flows, idle timeout, roles/policies, Admin Users, error pages | Done |
 | Phase 11 | Audit log — automatic/explicit auditing, Admin Audit log page, filters and field diffs | Done |
+| Phase 12 | Reports — overview, Sales, Inventory, Pipeline, Customers, CSV exports, print, role-gated access | Done |
 | Testing | Unit, integration, real-data Selenium gate, smoke scripts | Done |
 
-All phases 1–11 are complete.
+All phases 1–12 are complete.
 
 ## Log
 
@@ -291,6 +292,39 @@ Phase (10) End
   `Smoke-Test.ps1` 42 passed; `Run-Selenium.ps1` 12 passed, 0 skipped.
 
 Phase (11) End
+
+### 2026-12-19 — Phase 12: reports
+
+- Scope: role-gated Reports module (`Administrator` and `Manager` only) with
+  `/Reports` overview plus Sales, Inventory, Pipeline, and Customers reports;
+  local calendar-date range selection with last-30-day default, date swap, and
+  366-day cap; consistent sales totals (voided excluded from live figures,
+  returns by return date, cash change deducted, daily rows for every day),
+  inventory value and low-stock lists, pipeline snapshot and period lists,
+  customer top-15/full CSV lists; UTF-8 BOM CSV exports with invariant
+  formatting and injection protection; print-friendly views; export audit
+  entries with report name and date range; launcher card, navbar, and sidebar
+  visibility.
+- Key files: `MyERP.Domain/ValueObjects/ReportPeriod.cs`,
+  `MyERP.Application/Queries/Reports/`, `MyERP.Application/QueryHandlers/ReportQueryHandlers.cs`,
+  `MyERP.Application/Services/Reports/ReportExportService.cs`,
+  `MyERP.Application/Common/CsvBuilder.cs`,
+  `MyERP.Infrastructure/Repository/ReportQueryRepository.cs`,
+  `MyERP.Web/Modules/Reports/`, `MyERP.Web/Views/Shared/_Navbar.cshtml`,
+  `MyERP.Web/Modules/Module/Views/Shared/_ModuleSidebar.cshtml`,
+  `MyERP.Web/wwwroot/css/reports.css`,
+  `tests/MyERP.UnitTests/`, `tests/MyERP.IntegrationTests/Phase12/`,
+  `tests/MyERP.SeleniumTests/Journeys/ReportsJourneyTests.cs`,
+  `Scripts/Smoke-Test.ps1`, `docs/SMOKE-TESTS.md`, `docs/TESTING.md`.
+- Branch / commits: `agents/reports` (based on `agents/audit-log`) —
+  `b8836ff` (module, queries, exports), `322fd0b` (tests and Selenium check),
+  `2bd3b39` (smoke script and docs).
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  418 unit + 328 integration passed, 13 Selenium skipped by default;
+  `has-pending-model-changes` clean; `--seed` run twice adds no rows;
+  `Smoke-Test.ps1` 47 passed; `Run-Selenium.ps1` 13 passed, 0 skipped.
+
+Phase (12) End
 
 ## Entry template
 
