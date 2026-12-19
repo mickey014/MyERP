@@ -359,6 +359,28 @@ Phase (12) End
 
 Phase (12) End
 
+### 2026-12-19 — Login page static assets blocked by fallback policy
+
+- Scope: anonymous requests for `/css/site.css`, `/css/auth.css`, scripts,
+  and fonts were challenged by `FallbackPolicy` (RequireAuthenticatedUser)
+  because `MapStaticAssets()` endpoints had no anonymous metadata; the
+  browser followed the login redirect and received HTML instead of CSS, so
+  the login page rendered unstyled. Marked the static-asset endpoints
+  `AllowAnonymous()` in `Program.cs`; all other MVC routes still fall under
+  the fallback policy. Added an integration test covering anonymous CSS/JS
+  delivery.
+- Key files: `MyERP.Web/Program.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/AuthFlowTests.cs`.
+- Branch / commits: `agents/ui-login-css` — `419946b`
+  (`fix(web): allow anonymous access to static assets for login page`).
+- Verification: `dotnet test MyERP.slnx` passed 418 unit + 331 integration
+  (13 Selenium skipped by default); `.\Scripts\Run-Selenium.ps1 -SkipBuild`
+  passed 13/13. `graphify update .` refreshed the graph (4883 nodes, 13667
+  edges, 286 communities) and the new test node plus `AllowAnonymous` query
+  result are present.
+
+Phase (12) End
+
 ## Entry template
 
 ```markdown
