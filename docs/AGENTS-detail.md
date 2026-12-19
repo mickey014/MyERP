@@ -153,6 +153,9 @@ before debugging rather than re-deriving the rules above:
 | `myerp-debug-startup` | connection string, ports, `--seed` guard |
 | `myerp-debug-cqrs-di` | handler resolution, Scrutor conventions, `Result` mapping |
 | `myerp-debug-razor-views` | module view location, layouts, imports |
+| `myerp-debug-ui-styling` | layout CSS chain, CDN assets, dark mode, responsive/print styling |
+| `myerp-debug-ui-scripts` | script load order, Bootstrap/jQuery, validation, confirm/submit-once, Terminal JS, idle timeout |
+| `myerp-debug-ui-access` | role/policy visibility: navbar, sidebars, module cards, AccessDenied/403 |
 | `myerp-debug-ef-migrations` | schema drift, `dotnet ef` |
 | `myerp-debug-seeding` | `SeederFlags`, `--seed` |
 | `myerp-debug-idempotency` | `IdempotencyBehavior`, key reuse |
