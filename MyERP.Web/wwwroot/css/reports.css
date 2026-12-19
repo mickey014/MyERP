@@ -1,0 +1,243 @@
+/* ==========================================================================
+   Reports: toolbar, panels, CSS-only bar charts, and print.
+
+   The "charts" are plain divs whose width is a percentage — no chart
+   library, nothing to load, and they print exactly as they look.
+   ========================================================================== */
+
+.report-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.report-range-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.report-range-form .form-control {
+    width: auto;
+}
+
+.report-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--erp-text-muted);
+}
+
+.report-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    font-size: 0.84rem;
+}
+
+.report-presets a {
+    color: var(--erp-text-muted);
+    font-weight: 600;
+}
+
+.report-presets a:hover {
+    color: var(--shell-accent, var(--erp-pos));
+}
+
+.report-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.report-period {
+    color: var(--erp-text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+
+.report-section-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.25rem;
+}
+
+.report-section-note {
+    color: var(--erp-text-faint);
+    font-size: 0.82rem;
+    margin-bottom: 0.9rem;
+}
+
+.report-panel {
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius);
+    padding: 1.1rem 1.25rem;
+    height: 100%;
+}
+
+.report-panel h2 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.85rem;
+}
+
+.report-panel__note {
+    color: var(--erp-text-faint);
+    font-size: 0.78rem;
+    margin: 0.75rem 0 0;
+}
+
+.report-empty {
+    color: var(--erp-text-faint);
+    font-size: 0.88rem;
+    margin: 0;
+}
+
+.report-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+/* ---- bar lists ----------------------------------------------------------- */
+
+.bar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.bar-list__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.88rem;
+}
+
+.bar-list__label {
+    font-weight: 600;
+    color: var(--erp-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar-list__value {
+    color: var(--erp-text-muted);
+    white-space: nowrap;
+}
+
+.bar-list__detail {
+    font-size: 0.76rem;
+    color: var(--erp-text-faint);
+    margin-top: 0.15rem;
+}
+
+.bar-track {
+    height: 8px;
+    background: var(--erp-bg);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 0.3rem;
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--shell-accent, var(--erp-pos));
+    border-radius: 999px;
+    min-width: 2px;
+}
+
+/* A bar inside a table cell. */
+.bar-cell {
+    min-width: 120px;
+}
+
+/* ---- launcher cards on /Reports ------------------------------------------- */
+
+.report-card {
+    display: flex;
+    gap: 1rem;
+    background: var(--erp-surface);
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius);
+    padding: 1.25rem 1.4rem;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.report-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(16, 24, 38, 0.08);
+    color: inherit;
+}
+
+.report-card__icon {
+    flex: 0 0 44px;
+    height: 44px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--shell-accent-tint);
+    color: var(--shell-accent);
+    font-size: 1.15rem;
+}
+
+.report-card h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+}
+
+.report-card p {
+    margin: 0;
+    color: var(--erp-text-muted);
+    font-size: 0.9rem;
+}
+
+/* ---- print ------------------------------------------------------------------ */
+
+@media print {
+    .erp-topbar,
+    .erp-footer,
+    .module-shell__sidebar,
+    .no-print {
+        display: none !important;
+    }
+
+    body,
+    main {
+        background: #fff;
+        padding: 0;
+    }
+
+    .module-shell {
+        display: block;
+    }
+
+    .report-scroll {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .stat-card,
+    .report-panel,
+    .report-card,
+    .bar-list__item {
+        break-inside: avoid;
+    }
+
+    /* Browsers skip background colors when printing unless told not to. */
+    .bar-fill,
+    .bar-track {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

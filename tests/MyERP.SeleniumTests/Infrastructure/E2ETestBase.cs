@@ -18,7 +18,7 @@ public abstract class E2ETestBase : IClassFixture<E2EFixture>
 
     protected string BaseUrl => E2EEnvironment.BaseUrl;
 
-    /// <summary>Writes records through the UI and proves them by reading them back.</summary>
+    /// <summary>Drives the UI to write records and read them back (or to check read-only reports).</summary>
     protected E2EJourney Journey { get; }
 
     /// <summary>Loads a path and waits for the document to finish loading.</summary>

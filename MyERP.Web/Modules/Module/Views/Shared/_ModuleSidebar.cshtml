@@ -21,7 +21,7 @@
         @foreach (var item in Model.Items)
         {
             // Dashboard/root links require an exact match.
-            var isModuleRoot = item.Url is "/POS" or "/CRM";
+            var isModuleRoot = item.Url is "/POS" or "/CRM" or "/Reports";
 
             var isActive = isModuleRoot
                 ? currentPath.Equals(item.Url, StringComparison.OrdinalIgnoreCase)

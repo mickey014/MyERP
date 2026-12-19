@@ -1,0 +1,139 @@
+@model InventoryReportViewModel
+@{
+    ViewData["Title"] = "Inventory report";
+}
+
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>Inventory report</h1>
+        <p>A snapshot of active products as of right now.</p>
+    </div>
+    <div class="report-actions no-print">
+        <a asp-controller="Reports" asp-action="InventoryExport" class="btn-secondary-outline">
+            <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV
+        </a>
+        <button type="button" class="btn-secondary-outline" onclick="window.print()">
+            <i class="fa-solid fa-print" aria-hidden="true"></i> Print
+        </button>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.ProductCount.ToString("N0")</div>
+            <div class="stat-card__label">Active products &middot; @Model.UnitsOnHand.ToString("N0") units</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.CostValue.ToString("N2")</div>
+            <div class="stat-card__label">Stock value at cost</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-tags" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.RetailValue.ToString("N2")</div>
+            <div class="stat-card__label">Stock value at selling price</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.OutOfStockCount.ToString("N0") <span class="text-muted" style="font-size:.9rem;">out</span> &middot; @Model.LowStockCount.ToString("N0") <span class="text-muted" style="font-size:.9rem;">low</span></div>
+            <div class="stat-card__label">Needs attention</div>
+        </div>
+    </div>
+</div>
+
+<p class="text-muted small">
+    If all of it sold at the current price, the gross margin on this stock would be
+    <strong>&#8369;@Model.PotentialMargin.ToString("N2")</strong>.
+</p>
+
+<h2 class="report-section-title">Where the money is tied up</h2>
+<p class="report-section-note">By category, largest stock value at cost first. Bars are relative to the biggest category.</p>
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th class="text-end">Products</th>
+                <th class="text-end">Units</th>
+                <th class="text-end">Value at cost</th>
+                <th class="text-end">Value at price</th>
+                <th class="bar-cell"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Categories.Any())
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No active products yet.</td></tr>
+            }
+            @foreach (var c in Model.Categories)
+            {
+                <tr>
+                    <td class="fw-semibold">@c.Category</td>
+                    <td class="text-end">@c.Products.ToString("N0")</td>
+                    <td class="text-end">@c.Units.ToString("N0")</td>
+                    <td class="text-end">&#8369;@c.CostValue.ToString("N2")</td>
+                    <td class="text-end">&#8369;@c.RetailValue.ToString("N2")</td>
+                    <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width: @(c.PercentCss)%"></div></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="report-section-title">Reorder list</h2>
+<p class="report-section-note">Products at or below their reorder level, emptiest first.</p>
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th class="text-end">On hand</th>
+                <th class="text-end">Reorder at</th>
+                <th class="text-end">Short by</th>
+                <th class="text-end no-print">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.LowStock.Any())
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">Nothing needs reordering.</td></tr>
+            }
+            @foreach (var item in Model.LowStock)
+            {
+                <tr>
+                    <td class="text-muted">@item.SKU</td>
+                    <td class="fw-semibold">@item.Name</td>
+                    <td class="text-muted">@item.Category</td>
+                    <td class="text-end">
+                        @item.OnHand.ToString("N0")
+                        @if (item.IsOut)
+                        {
+                            <span class="status-pill status-pill--inactive ms-1">Out</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-pill--warning ms-1">Low</span>
+                        }
+                    </td>
+                    <td class="text-end text-muted">@item.ReorderLevel.ToString("N0")</td>
+                    <td class="text-end">@item.Shortfall.ToString("N0")</td>
+                    <td class="text-end no-print">
+                        <a href="/POS/Inventory/Adjust/@item.ProductID" class="icon-btn" title="Adjust stock">
+                            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

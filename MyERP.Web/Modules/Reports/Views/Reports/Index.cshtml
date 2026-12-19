@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<div class="module-page-header">
+    <h1>Reports</h1>
+    <p>How the business is doing. Pick a report — each can be exported to CSV or printed.</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <a asp-controller="Reports" asp-action="Sales" class="report-card">
+            <span class="report-card__icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+            <span>
+                <h2>Sales</h2>
+                <p>Net sales, daily trend, payment methods, top products and sales by cashier for any period.</p>
+            </span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a asp-controller="Reports" asp-action="Inventory" class="report-card">
+            <span class="report-card__icon"><i class="fa-solid fa-warehouse" aria-hidden="true"></i></span>
+            <span>
+                <h2>Inventory</h2>
+                <p>What your stock is worth, where the money is tied up, and what needs reordering.</p>
+            </span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a asp-controller="Reports" asp-action="Pipeline" class="report-card">
+            <span class="report-card__icon"><i class="fa-solid fa-filter-circle-dollar" aria-hidden="true"></i></span>
+            <span>
+                <h2>Pipeline</h2>
+                <p>Open deals by stage, win rate, lead conversion, and the activity behind them.</p>
+            </span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a asp-controller="Reports" asp-action="Customers" class="report-card">
+            <span class="report-card__icon"><i class="fa-solid fa-address-book" aria-hidden="true"></i></span>
+            <span>
+                <h2>Customers</h2>
+                <p>Your best customers by spend, and how much of your trade is walk-in versus known customers.</p>
+            </span>
+        </a>
+    </div>
+</div>

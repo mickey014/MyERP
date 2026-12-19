@@ -6,7 +6,7 @@ namespace MyERP.UnitTests.Modules;
 public class ModuleRegistryTests
 {
     [Fact]
-    public void GetModules_ReturnsPosCrmAndAdministrationEnabled()
+    public void GetModules_ReturnsPosCrmReportsAndAdministrationEnabled()
     {
         var modules = ModuleRegistry.GetModules();
 
@@ -21,6 +21,13 @@ public class ModuleRegistryTests
         Assert.Equal("/CRM", crm.Url);
         Assert.Equal(PolicyNames.CrmEnter, crm.RequiredPolicy);
         Assert.Contains("Customers", crm.Features);
+
+        var reports = Assert.Single(modules, m => m.Title == "Reports");
+        Assert.True(reports.IsEnabled);
+        Assert.Equal("/Reports", reports.Url);
+        Assert.Equal("Open Reports", reports.ButtonText);
+        Assert.Equal(PolicyNames.ReportsAccess, reports.RequiredPolicy);
+        Assert.Contains("CSV export", reports.Features);
 
         var admin = Assert.Single(modules, m => m.Title == "Administration");
         Assert.True(admin.IsEnabled);
@@ -37,6 +44,7 @@ public class ModuleRegistryTests
         var comingSoon = modules
             .Where(m => m.Title != "POS System"
                 && m.Title != "CRM System"
+                && m.Title != "Reports"
                 && m.Title != "Administration")
             .ToList();
         Assert.NotEmpty(comingSoon);
@@ -80,5 +88,19 @@ public class NavigationTests
             i => { Assert.Equal("/CRM/Opportunities", i.Url); Assert.Equal(PolicyNames.CrmFull, i.Policy); },
             i => { Assert.Equal("/CRM/Activities", i.Url); Assert.Equal(PolicyNames.CrmFull, i.Policy); },
             i => { Assert.Equal("/CRM/FollowUps", i.Url); Assert.Equal(PolicyNames.CrmFull, i.Policy); });
+    }
+
+    [Fact]
+    public void ReportsSidebar_HasEveryReportsPage()
+    {
+        var sidebar = ReportsNavigation.GetSideBar();
+
+        Assert.Equal("Reports", sidebar.ModuleTitle);
+        Assert.Collection(sidebar.Items,
+            i => { Assert.Equal("Overview", i.Label); Assert.Equal("/Reports", i.Url); Assert.Equal(PolicyNames.ReportsAccess, i.Policy); },
+            i => { Assert.Equal("Sales", i.Label); Assert.Equal("/Reports/Sales", i.Url); Assert.Equal(PolicyNames.ReportsAccess, i.Policy); },
+            i => { Assert.Equal("Inventory", i.Label); Assert.Equal("/Reports/Inventory", i.Url); Assert.Equal(PolicyNames.ReportsAccess, i.Policy); },
+            i => { Assert.Equal("Pipeline", i.Label); Assert.Equal("/Reports/Pipeline", i.Url); Assert.Equal(PolicyNames.ReportsAccess, i.Policy); },
+            i => { Assert.Equal("Customers", i.Label); Assert.Equal("/Reports/Customers", i.Url); Assert.Equal(PolicyNames.ReportsAccess, i.Policy); });
     }
 }
