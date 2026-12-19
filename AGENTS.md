@@ -20,11 +20,12 @@
 3. Read only the files relevant to that module.
 4. Implement the feature, without rereading unrelated modules.
 5. Run targeted tests while iterating: build/test the affected projects, not the whole solution every time.
+6. Refresh the knowledge graph after the final code change: run `graphify update .`, then verify the new feature appears (`graphify def <Feature>Controller` or `graphify query "<Feature>"`). If the feature added or changed docs, run `/graphify --update` to refresh semantic document nodes.
 
 Targeted tests are for the loop. Before reporting done, still run the full suites required by the hard rules (`dotnet test MyERP.slnx` plus the Selenium gate).
 
 ## Memory
-- Keep `Memory.md` current: when an assigned task or feature is finished, append an entry (what changed, key files, branch/commits, verification) and end it with `Phase (<n>) End` for the phase it completed.
+- Keep `Memory.md` current: when an assigned task or feature is finished, append an entry (what changed, key files, branch/commits, verification including the `graphify update .` refresh) and end it with `Phase (<n>) End` for the phase it completed.
 
 ## Commands (run from the repo root)
 - Build: `dotnet build MyERP.slnx` (quiet: add `-v q -nologo` and pipe through `Select-String "error|warning"`).
@@ -44,6 +45,7 @@ Targeted tests are for the loop. Before reporting done, still run the full suite
 - Module code lives in `MyERP.Web/Modules/<Module>/…` with absolute attribute routes; MVC Areas are not used. Module views stay in the module folder, never the root `Views/`.
 - MediatR is pinned to 12.5.0 — do not upgrade to 13+ without a licensing review.
 - A finished feature ships with tests: unit tests for entities/handlers, integration tests for routes/forms/JSON, and a real-data Selenium journey that creates records through the UI and verifies them. Run the suites, including `.\Scripts\Run-Selenium.ps1`, before reporting done; see `docs/TESTING.md` and the `myerp-add-tests` skill.
+- A finished feature refreshes the knowledge graph: after the final code change and tests, run `graphify update .` and confirm the new feature appears (for example `graphify def <Feature>Controller` or `graphify query "<Feature>"`). Do not assume auto-update — hooks may be absent. If feature docs were added or changed, run `/graphify --update` to refresh semantic document nodes.
 
 ## Debugging skills
 - Load the matching skill before debugging: `myerp-debug-startup`, `myerp-debug-cqrs-di`, `myerp-debug-razor-views`, `myerp-debug-ef-migrations`, `myerp-debug-seeding`, `myerp-debug-idempotency`; porting scaffold features: `myerp-port-scaffold-feature`; adding tests: `myerp-add-tests`.
@@ -59,5 +61,5 @@ Rules:
 - Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- After modifying code — and always at the end of a feature before reporting done — run `graphify update .` (AST-only, no API cost) and verify the new feature appears in the graph, e.g. `graphify def <Feature>Controller` or `graphify query "<Feature>"`. Do not rely on automatic hooks; they may not be installed. For new or changed Markdown/docs, run `/graphify --update` to refresh semantic document nodes.
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

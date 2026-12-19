@@ -17,9 +17,10 @@ Port the **behaviour**, not the code shape. Never copy a scaffold controller or 
 ## 0. Decide the scope first
 
 1. List the scaffold pages/actions for the phase you are porting (for example Phase 4: Products, Inventory, Dashboard).
-2. Search MyERP for an existing equivalent before writing anything:
+2. Make sure the knowledge graph is current if code changed since the last graph build: run `graphify update .` (AST-only). Then search MyERP for an existing equivalent before writing anything:
    - `grep "class <Name>Controller" MyERP.Web`
    - `grep "class <Name>" MyERP.Domain/Entities MyERP.Application/ReadModels`
+   - graphify: `graphify def <Name>Controller` and `graphify query "<feature> controller handler repository"` (see the graphify rules in `AGENTS.md`)
 3. Keep anything already implemented (for example Categories) untouched. Only fill genuine gaps.
 4. Note which parts of the scaffold are placeholders (Terminal, Sales, Payments, Returns, most CRM). Leave those as
    MyERP placeholders — do not invent behaviour the scaffold does not have.
@@ -151,7 +152,7 @@ Scaffold dashboards are hardcoded numbers. Replace with a query:
 
 ## 6. Tests, then verify (both required)
 
-A port is not finished until the feature has tests. Before verifying, add:
+A port is not finished until the feature has tests and the knowledge graph has been refreshed. Before verifying, add:
 
 - unit tests for the new entity rules / domain service / handler in `tests/MyERP.UnitTests`;
 - integration tests for every new route, form, and JSON endpoint in the matching
@@ -177,6 +178,16 @@ Then start the app (`dotnet run --project MyERP.Web`, ports 7025/5164) and:
 - Walk the write paths in `docs/SMOKE-TESTS.md` for the feature: create, duplicate rejection, edit, deactivate/activate,
   and (for stock) add/remove/over-remove/set plus idempotent double-submit.
 - Re-check the previously working feature (Categories) — porting must not change its routes, validation, or seeding.
+
+Finally, refresh and verify the graph before reporting the port done:
+
+```powershell
+graphify update .
+graphify def <Feature>Controller   # or another new symbol; confirms the feature is indexed
+```
+
+- If the feature also added or changed docs, run `/graphify --update` to refresh semantic document nodes.
+- Do not report the port complete until the update succeeds and the new controller/handler appears in the graph.
 
 ## 7. Pitfalls seen in this repo
 
