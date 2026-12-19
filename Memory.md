@@ -326,6 +326,39 @@ Phase (11) End
 
 Phase (12) End
 
+### 2026-12-19 — UI debugging skills
+
+- Scope: added three project-local OpenCode debugging skills covering UI
+  diagnostics: `myerp-debug-ui-styling` (layout CSS chain, CDN/local assets,
+  dark-mode variables, responsive/print rules), `myerp-debug-ui-scripts`
+  (script load order, `_Layout` vs `_AuthLayout`, Bootstrap/jQuery/validation,
+  `site.js` confirm/submit-once/toast/dark-mode, `idle-timeout.js`,
+  `terminal.js`), and `myerp-debug-ui-access` (three authorization gates,
+  `AppPolicies` role matrix, navbar/sidebar/module-card filtering,
+  `AccessDenied` HTTP 200 behavior). Updated the repo debugging-skills lists in
+  `AGENTS.md` and `docs/AGENTS-detail.md`. Docs/skills only; no app code
+  changes.
+- Key files: `.opencode/skills/myerp-debug-ui-styling/SKILL.md`,
+  `.opencode/skills/myerp-debug-ui-scripts/SKILL.md`,
+  `.opencode/skills/myerp-debug-ui-access/SKILL.md`, `AGENTS.md`,
+  `docs/AGENTS-detail.md`.
+- Branch / commits: `agents/ui-debug-skills` — `b7849ad`
+  (`feat(ui): add UI debugging skills`).
+- Verification: `dotnet test MyERP.slnx` passed 418 unit + 328 integration,
+  13 Selenium skipped by default. `Run-Selenium.ps1` (with and without
+  `-SkipBuild`) failed all 13 journeys at `E2EJourney.SignIn` timeout; manual
+  login POST against `http://localhost:5164` returned "This account is locked
+  or deactivated", showing the seeded admin account is locked/deactivated in
+  the local Development database (environment/login state, not caused by the
+  docs/skills change; gate not green). `graphify update .` succeeded; ran the
+  semantic `/graphify --update` flow for changed Markdown docs (6 documents,
+  subagent extraction, merge, cluster, labels, HTML export) and verified the
+  three skills appear in `graphify-out/graph.json` and `graphify query`
+  (4874 nodes, 13667 edges, 284 communities after refresh; 2 self-loop edges
+  diagnostic warning reported by graph health check).
+
+Phase (12) End
+
 ## Entry template
 
 ```markdown

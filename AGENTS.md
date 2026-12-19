@@ -48,7 +48,7 @@ Targeted tests are for the loop. Before reporting done, still run the full suite
 - A finished feature refreshes the knowledge graph: after the final code change and tests, run `graphify update .` and confirm the new feature appears (for example `graphify def <Feature>Controller` or `graphify query "<Feature>"`). Do not assume auto-update — hooks may be absent. If feature docs were added or changed, run `/graphify --update` to refresh semantic document nodes.
 
 ## Debugging skills
-- Load the matching skill before debugging: `myerp-debug-startup`, `myerp-debug-cqrs-di`, `myerp-debug-razor-views`, `myerp-debug-ef-migrations`, `myerp-debug-seeding`, `myerp-debug-idempotency`; porting scaffold features: `myerp-port-scaffold-feature`; adding tests: `myerp-add-tests`.
+- Load the matching skill before debugging: `myerp-debug-startup`, `myerp-debug-cqrs-di`, `myerp-debug-razor-views`, `myerp-debug-ef-migrations`, `myerp-debug-seeding`, `myerp-debug-idempotency`; UI styling: `myerp-debug-ui-styling`; UI scripts/behaviour: `myerp-debug-ui-scripts`; UI role/policy visibility: `myerp-debug-ui-access`; porting scaffold features: `myerp-port-scaffold-feature`; adding tests: `myerp-add-tests`.
 
 ## graphify
 
