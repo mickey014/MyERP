@@ -67,7 +67,10 @@ namespace MyERP.Web
             app.UseAuthentication();
             app.UseAuthorization();
 
-            app.MapStaticAssets();
+            // Static files (CSS, JS, fonts, images) must be reachable without a
+            // session; otherwise FallbackPolicy challenges them and the browser
+            // receives the login page HTML instead of the stylesheet/script.
+            app.MapStaticAssets().AllowAnonymous();
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}")

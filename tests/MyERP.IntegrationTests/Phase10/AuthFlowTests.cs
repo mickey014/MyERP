@@ -23,6 +23,19 @@ public class AuthFlowTests : Phase10TestBase
         Assert.Contains("Use your MyERP account.", html);
     }
 
+    [Theory]
+    [InlineData("/css/site.css", "text/css")]
+    [InlineData("/css/auth.css", "text/css")]
+    [InlineData("/js/site.js", "javascript")]
+    public async Task Login_Page_Static_Assets_Are_Served_To_Anonymous_Visitors(
+        string path, string expectedContentType)
+    {
+        var response = await AnonymousClient.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(expectedContentType, response.Content.Headers.ContentType?.MediaType);
+    }
+
     [Fact]
     public async Task SignedIn_Visitor_Visiting_Login_Is_Redirected_To_Modules()
     {
