@@ -131,3 +131,59 @@
 .table-toolbar .form-select {
     max-width: 240px;
 }
+
+/* Administration tabs + audit change details */
+.admin-tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--erp-border);
+    margin-bottom: 1.1rem;
+}
+
+.admin-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.9rem;
+    color: var(--erp-text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.admin-tab:hover {
+    color: var(--erp-text);
+}
+
+.admin-tab.is-active {
+    color: var(--shell-accent, var(--erp-pos));
+    border-bottom-color: var(--shell-accent, var(--erp-pos));
+}
+
+.audit-details summary {
+    cursor: pointer;
+    color: var(--erp-pos);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.audit-changes {
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    width: 100%;
+}
+
+.audit-changes th,
+.audit-changes td {
+    padding: 0.25rem 0.6rem;
+    border-bottom: 1px solid var(--erp-border);
+    vertical-align: top;
+    word-break: break-word;
+}
+
+.audit-changes th {
+    color: var(--erp-text-faint);
+    font-weight: 600;
+}

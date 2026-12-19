@@ -1,0 +1,13 @@
+@{
+    var path = Context.Request.Path.Value ?? string.Empty;
+    var onAudit = path.StartsWith("/Admin/AuditLog", StringComparison.OrdinalIgnoreCase);
+}
+
+<nav class="admin-tabs" aria-label="Administration">
+    <a asp-controller="Users" asp-action="Index" class="admin-tab@(onAudit ? "" : " is-active")">
+        <i class="fa-solid fa-users" aria-hidden="true"></i> Users
+    </a>
+    <a asp-controller="AuditLog" asp-action="Index" class="admin-tab@(onAudit ? " is-active" : "")">
+        <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Audit log
+    </a>
+</nav>

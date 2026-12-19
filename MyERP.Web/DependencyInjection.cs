@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using MyERP.Application;
 using MyERP.Application.Abstractions;
+using MyERP.Application.Abstractions.Auditing;
 using MyERP.Application.Extensions;
 using MyERP.Domain.RepositoryInterface;
 using MyERP.Domain.Services;
 using MyERP.Infrastructure;
 using MyERP.Infrastructure.Idempotency;
 using MyERP.Infrastructure.Persistence;
+using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Infrastructure.Razor;
 using MyERP.Infrastructure.Repository;
 using MyERP.Infrastructure.Seeding;
@@ -129,6 +131,12 @@ namespace MyERP.Web
 
             // Idempotency keys share the request's DbContext (and so its transaction).
             services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+
+            // Audit trail: automatic business-record logging plus explicit events.
+            services.AddHttpContextAccessor();
+            services.AddScoped<AuditLogWriter>();
+            services.AddScoped<IAuditTrail, AuditTrail>();
+            services.AddScoped<AuditSaveChangesInterceptor>();
 
             // Development/staging seeders; run explicitly with the --seed flag.
             services.Scan(scan => scan

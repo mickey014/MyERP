@@ -43,7 +43,7 @@ public sealed class UserAdminRepository(
         return administrators.Any(admin => admin.Id != userId && !IsLocked(admin));
     }
 
-    public async Task<Result> CreateAsync(
+    public async Task<Result<string>> CreateAsync(
         string fullName,
         string email,
         string password,
@@ -61,7 +61,7 @@ public sealed class UserAdminRepository(
         var created = await userManager.CreateAsync(user, password);
         if (!created.Succeeded)
         {
-            return Fail(created);
+            return Result<string>.Failure(Describe(created));
         }
 
         var roleResult = await userManager.AddToRoleAsync(user, role);
@@ -69,10 +69,10 @@ public sealed class UserAdminRepository(
         {
             // Don't leave a user with no role behind.
             await userManager.DeleteAsync(user);
-            return Fail(roleResult);
+            return Result<string>.Failure(Describe(roleResult));
         }
 
-        return Result.Success();
+        return Result<string>.Success(user.Id);
     }
 
     public async Task<Result> UpdateAsync(
@@ -175,5 +175,8 @@ public sealed class UserAdminRepository(
     }
 
     private static Result Fail(IdentityResult result)
-        => Result.Failure(string.Join(" ", result.Errors.Select(error => error.Description)));
+        => Result.Failure(Describe(result));
+
+    private static string Describe(IdentityResult result)
+        => string.Join(" ", result.Errors.Select(error => error.Description));
 }

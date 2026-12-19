@@ -1,4 +1,5 @@
 using NSubstitute;
+using MyERP.Application.Abstractions.Auditing;
 using MyERP.Application.Abstractions.Security;
 using MyERP.Application.Common;
 using MyERP.Application.ReadModels.Security;
@@ -11,11 +12,12 @@ namespace MyERP.UnitTests.Security;
 public class UserAdminServiceTests
 {
     private readonly IUserAdminRepository _users = Substitute.For<IUserAdminRepository>();
+    private readonly IAuditTrail _audit = Substitute.For<IAuditTrail>();
     private readonly UserAdminService _service;
 
     public UserAdminServiceTests()
     {
-        _service = new UserAdminService(_users);
+        _service = new UserAdminService(_users, _audit);
     }
 
     private static AdminUser User(string id, string role = AppRoles.Cashier, bool isActive = true) => new()
@@ -45,7 +47,7 @@ public class UserAdminServiceTests
     {
         _users.CreateAsync(
                 "Ana", "ana@example.com", "Passw0rd", AppRoles.Manager, Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
+            .Returns(Result<string>.Success("new-user-id"));
 
         var result = await _service.CreateAsync(
             "Ana", "ana@example.com", "Passw0rd", AppRoles.Manager, CancellationToken.None);
@@ -53,6 +55,17 @@ public class UserAdminServiceTests
         Assert.True(result.Succeeded);
         await _users.Received(1).CreateAsync(
             "Ana", "ana@example.com", "Passw0rd", AppRoles.Manager, Arg.Any<CancellationToken>());
+        await _audit.Received(1).LogAsync(
+            "Created user",
+            "User",
+            "new-user-id",
+            Arg.Is<object?>(value => value == null),
+            Arg.Is<object>(value => value != null
+                && value.ToString()!.Contains("ana@example.com")
+                && !value.ToString()!.Contains("Passw0rd")),
+            Arg.Is<string?>(value => value == null),
+            Arg.Is<string?>(value => value == null),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

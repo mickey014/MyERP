@@ -27,4 +27,8 @@
     <ProjectReference Include="..\MyERP.Domain\MyERP.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MyERP.UnitTests" />
+  </ItemGroup>
+
 </Project>

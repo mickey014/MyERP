@@ -64,7 +64,8 @@ public static class ModuleRegistry
                     "Users",
                     "Roles",
                     "Activate / deactivate",
-                    "Password reset"
+                    "Password reset",
+                    "Audit log"
                 ]
             },
 

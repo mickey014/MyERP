@@ -31,6 +31,25 @@ public class AdminUsersJourneyTests : E2ETestBase
         Journey.DeactivateAdminUser(email);
         Journey.ReactivateAdminUser(email);
 
+        // The Admin Audit log records the create/edit/reset/deactivate/reactivate actions.
+        Journey.Open("/Admin/AuditLog?entityName=User&search=Created%20user");
+        Journey.WaitForText("Audit log");
+        Journey.WaitForText(email);
+        Journey.WaitForRow("Created user");
+
+        Journey.Open("/Admin/AuditLog?entityName=User&search=Updated%20user");
+        Journey.WaitForText(updatedName);
+        Journey.WaitForRow("Updated user");
+
+        Journey.Open("/Admin/AuditLog?entityName=User&search=Reset%20user%20password");
+        Journey.WaitForRow("Reset user password");
+
+        Journey.Open("/Admin/AuditLog?entityName=User&search=Deactivated%20user");
+        Journey.WaitForRow("Deactivated user");
+
+        Journey.Open("/Admin/AuditLog?entityName=User&search=Reactivated%20user");
+        Journey.WaitForRow("Reactivated user");
+
         // Prove the reactivated account can sign in with the password reset on edit.
         Journey.SignOut();
         Journey.SignIn(email, updatedPassword);

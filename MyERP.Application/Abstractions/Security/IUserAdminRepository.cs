@@ -17,7 +17,7 @@ public interface IUserAdminRepository
     /// <summary>True when an active Administrator other than <paramref name="userId"/> exists.</summary>
     Task<bool> HasOtherActiveAdministratorAsync(string userId, CancellationToken cancellationToken);
 
-    Task<Result> CreateAsync(
+    Task<Result<string>> CreateAsync(
         string fullName,
         string email,
         string password,

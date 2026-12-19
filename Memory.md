@@ -22,10 +22,10 @@ finished entry.
 | Phase 8 | CRM opportunities — pipeline board, forms, profile tab | Done |
 | Phase 9 | CRM activities and follow-ups — lists, forms, completion, links | Done |
 | Phase 10 | Sign-in and access control — auth flows, idle timeout, roles/policies, Admin Users, error pages | Done |
+| Phase 11 | Audit log — automatic/explicit auditing, Admin Audit log page, filters and field diffs | Done |
 | Testing | Unit, integration, real-data Selenium gate, smoke scripts | Done |
 
-All phases 1–10 are complete. Current-user attribution is tracked in a
-follow-up branch.
+All phases 1–11 are complete.
 
 ## Log
 
@@ -255,6 +255,42 @@ Phase (10) End
   `Smoke-Test.ps1` 41 passed; `Run-Selenium.ps1` 12 passed, 0 skipped.
 
 Phase (10) End
+
+### 2026-12-16 — Phase 11: audit logging
+
+- Scope: append-only `AuditLog` entity and `AuditLogs` table with migration;
+  automatic create/update/deactivate/reactivate auditing through
+  `AuditSaveChangesInterceptor` for Category, Product, Customer, CustomerNote,
+  Lead, Opportunity, Activity, FollowUp, Sale, and SaleReturn (ignoring
+  `UpdatedAt`, with `Voided Sale`, `Completed/Reopened Follow-up`, and friendly
+  display names); explicit `IAuditTrail` events for sign-in/out, failed
+  sign-in, inactivity sign-out, own-password change, and user-management
+  actions without passwords, hashes, or security stamps; best-effort writes
+  through a fresh scope that never fail the audited operation; Admin-only
+  `/Admin/AuditLog` page with search, entity filter, local-date range, paging,
+  and before/after field details; Admin tabs linking Users and Audit log.
+- Key files: `MyERP.Domain/Entities/AuditLog.cs`,
+  `MyERP.Infrastructure/Persistence/Auditing/`,
+  `MyERP.Infrastructure/Repository/AuditLogQueryRepository.cs`,
+  `MyERP.Infrastructure/Migrations/20261216130412_AddAuditLogs.cs`,
+  `MyERP.Web/Modules/Admin/Controllers/AuditLogController.cs`,
+  `MyERP.Web/Modules/Admin/Views/AuditLog/Index.cshtml`,
+  `MyERP.Application/Services/Security/UserAdminService.cs`,
+  `MyERP.Web/Controllers/AccountController.cs`,
+  `tests/MyERP.IntegrationTests/Phase11/`,
+  `tests/MyERP.UnitTests/Domain/AuditLogTests.cs`,
+  `tests/MyERP.UnitTests/Handlers/AuditLogQueryHandlerTests.cs`,
+  `tests/MyERP.UnitTests/Services/AuditJsonTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/AdminUsersJourneyTests.cs`,
+  `Scripts/Smoke-Test.ps1`, `docs/SMOKE-TESTS.md`, `docs/TESTING.md`.
+- Branch / commits: `agents/audit-log` — `33a23b3` (feature, tests, scripts,
+  docs).
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  380 unit + 245 integration passed, 12 Selenium skipped by default;
+  `has-pending-model-changes` clean; `--seed` run twice adds no rows;
+  `Smoke-Test.ps1` 42 passed; `Run-Selenium.ps1` 12 passed, 0 skipped.
+
+Phase (11) End
 
 ## Entry template
 

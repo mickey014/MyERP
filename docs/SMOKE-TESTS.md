@@ -1,10 +1,11 @@
-# MyERP Smoke Tests — Phase 1 to Phase 10
+# MyERP Smoke Tests — Phase 1 to Phase 11
 
 Manual and read-only smoke checks for the MyERP foundation, POS/CRM shells,
 database seeding, the Phase 4 POS catalog/stock features, the Phase 5
 Terminal/sales/payments/returns flow, the Phase 6 CRM customers feature, the
 Phase 7 CRM lead pipeline, the Phase 8 opportunity board, the Phase 9
-activities and follow-ups, and the Phase 10 sign-in and access control.
+activities and follow-ups, the Phase 10 sign-in and access control, and the
+Phase 11 audit log.
 
 Use this document after pulling the latest changes or before handing the app to
 someone else. It is intentionally a smoke test: it proves the main paths work,
@@ -26,6 +27,7 @@ not every edge case.
 | Phase 8 | CRM Opportunities pipeline board, opportunity forms, customer-profile Opportunities tab |
 | Phase 9 | CRM Activities and Follow-ups lists, forms, completion, customer-profile tabs, lead/opportunity quick actions |
 | Phase 10 | Sign-in/sign-out, idle timeout, role-based access control, Admin Users management, friendly error pages |
+| Phase 11 | Automatic and explicit audit logging, Admin Audit log page with filters and before/after details |
 
 ---
 
@@ -101,8 +103,8 @@ The script:
 - signs in as the seeded administrator (`-Email` / `-Password` override the
   defaults `admin@businesserp.local` / `Admin#12345`) and keeps the session
   cookie for every route check;
-- checks all Phase 1–10 GET routes, including `/Admin/Users`,
-  `/Admin/Users/Create`, and `/Account/ChangePassword`;
+- checks all Phase 1–11 GET routes, including `/Admin/Users`,
+  `/Admin/Users/Create`, `/Admin/AuditLog`, and `/Account/ChangePassword`;
 - checks the product create/edit forms, the stock adjust form, a sale
   details page, the customer create form, a customer profile page, the
   opportunity create/edit forms, and the activity/follow-up create/edit forms
@@ -472,7 +474,48 @@ routes redirect to `/Account/Login`.
 
 ---
 
-## 15. Regression checks
+## 15. Phase 11 — Audit log
+
+Audit entries are written automatically for Category, Product, Customer,
+CustomerNote, Lead, Opportunity, Activity, FollowUp, Sale, and SaleReturn
+changes, and explicitly for authentication and user-management actions. The
+page is Administrator-only at `/Admin/AuditLog`.
+
+### 15.1 Audit page and records
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AL-01 | Admin-only page | Sign in as Manager; open `/Admin/AuditLog` | Redirects to `/Account/AccessDenied`; only Administrator sees the Audit log tab | ✓ |
+| AL-02 | Audit log tab | Sign in as Administrator; open `/Admin/Users` | `Users` and `Audit log` tabs show; `Audit log` opens `/Admin/AuditLog` | ✓ |
+| AL-03 | Empty state | Filter to a term no entry matches | Friendly `No entries match.` message; no 500 | ✓ |
+| AL-04 | Business create actions | Create a category, product, customer, lead, opportunity, activity, follow-up | Each appears as `Created <Entity>` with the signed-in administrator as the user | ✓ |
+| AL-05 | Business update actions | Edit a category/product/customer/lead/opportunity/activity/follow-up | `Updated <Entity>` entry expanded shows only the changed fields with before → after values; `UpdatedAt` never appears | ✓ |
+| AL-06 | Activate/deactivate actions | Deactivate then reactivate a category, product, or customer | `Deactivated <Entity>` and `Reactivated <Entity>` entries appear | ✓ |
+| AL-07 | Sale, void, and return actions | Void a sale and process a return | `Voided Sale` and `Created Sale return` entries appear; stock/ledger details are not duplicated into audit rows | ✓ |
+| AL-08 | Customer note | Add a note on a customer profile | `Created Customer note` entry appears linked to the note id | ✓ |
+| AL-09 | Follow-up completion | Complete then reopen a follow-up | `Completed Follow-up` and `Reopened Follow-up` entries appear | ✓ |
+| AL-10 | Search | Search by action text, user email, and record id | Matching entries show; `Clear` resets to all entries | ✓ |
+| AL-11 | Entity filter | Choose an entity type in the dropdown | Only entries for that record type show | ✓ |
+| AL-12 | Date range | Filter with `From`/`To` around today, then a past-only range | Today's entries show; the past-only range shows none; dates use the viewer's local day | ✓ |
+| AL-13 | Pagination | Seed enough entries to exceed one page | Page summary and `Older`/`Newer` links move through entries newest-first and keep the active filters | ✓ |
+| AL-14 | Append-only UI | Inspect the audit table | No edit or delete actions exist on entries | ✓ |
+
+### 15.2 Auth and user-management audit
+
+| ID | Test | Steps | Expected | Result |
+| --- | --- | --- | --- | --- |
+| AL-15 | Sign in and sign out | Sign out, then sign in as the administrator | `Signed out` and `Signed in` entries record the user id and email | ✓ |
+| AL-16 | Failed sign-in | Submit a wrong password | `Sign-in failed` entry records the attempted email and a generic reason, never the password | ✓ |
+| AL-17 | Inactivity sign-out | Let the idle warning expire or choose `Sign out now` | `Signed out (inactivity)` entry records the user | ✓ |
+| AL-18 | Password change | Profile menu → `Change password` | `Changed own password` entry appears with no password values | ✓ |
+| AL-19 | User management | Create a user, edit name/role, reset password, deactivate, reactivate | `Created user`, `Updated user`, `Reset user password`, `Deactivated user`, and `Reactivated user` entries appear with the acting administrator | ✓ |
+| AL-20 | No secrets stored | Inspect the user/auth audit entries in the page or SQL | No passwords, password hashes, or security stamps appear in old or new values | ✓ |
+| AL-21 | Best-effort failure | Covered by `tests/MyERP.IntegrationTests/Phase11/AuditFailureTests.cs` | A failing audit store never rolls back or fails the audited operation | ✓ |
+| AL-22 | Seeding | Run `--seed` twice after Phase 11 | No duplicate rows are added; seeded audit rows show `System` as the user | ✓ |
+
+---
+
+## 16. Regression checks
 
 | ID | Test | Expected | Result |
 | --- | --- | --- | --- |
@@ -484,10 +527,11 @@ routes redirect to `/Account/Login`.
 | R-06 | Demo data present | After seeding, `/POS/Sales` shows `INV-DEMO-0001` and `/POS/Payments` shows its cash payment | ✓ |
 | R-07 | CRM customers still work | List/search/create/edit/deactivate and note add all succeed after the CRM dashboard change | ✓ |
 | R-08 | Signed-in route regression | After Phase 10, every Phase 1–9 route still works for the seeded Administrator; anonymous requests redirect to login | ✓ |
+| R-09 | Audit logging does not break app flows | After Phase 11, all Phase 1–10 routes and write paths still work and the smoke script passes | ✓ |
 
 ---
 
-## 16. Optional SQL checks
+## 17. Optional SQL checks
 
 Run these against the MyERP database.
 
@@ -566,9 +610,28 @@ SELECT COUNT(*) AS ActivityTypes FROM ActivityTypes;
 
 Expected: each count is greater than zero.
 
+### Audit rows
+
+```sql
+SELECT TOP (20)
+    AuditLogID,
+    CreatedAt,
+    UserName,
+    Action,
+    EntityName,
+    EntityID
+FROM AuditLogs
+ORDER BY CreatedAt DESC, AuditLogID DESC;
+```
+
+Expected: recent changes record the action, entity, and signed-in user (or
+`System` when there is no signed-in user). `OldValues` and `NewValues` hold
+JSON field diffs; user and auth rows never contain passwords, hashes, or
+security stamps.
+
 ---
 
-## 17. Results summary
+## 18. Results summary
 
 | Phase | Passed | Failed | Notes |
 |---|---:|---:|---|
@@ -598,6 +661,8 @@ Expected: each count is greater than zero.
 | Phase 10 — Sign-in/session |Yes |  |  |
 | Phase 10 — Role-based access |Yes |  |  |
 | Phase 10 — Admin Users |Yes |  |  |
+| Phase 11 — Audit page and records | Yes |  |  |
+| Phase 11 — Auth/user audit | Yes |  |  |
 | Regression |Yes|  |  |
 
 Tester: ____________________  
@@ -606,7 +671,7 @@ Build/commit: ____________________
 
 ---
 
-## 18. Troubleshooting
+## 19. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -622,7 +687,7 @@ Build/commit: ____________________
 
 ---
 
-## 19. Notes
+## 20. Notes
 
 - Automated coverage lives in `tests/` — `MyERP.UnitTests`,
   `MyERP.IntegrationTests`, and `MyERP.SeleniumTests`; run `dotnet test MyERP.slnx`.
@@ -643,3 +708,8 @@ Build/commit: ____________________
   seeder creates the five roles and the first Administrator only when `--seed`
   runs. Role policies control POS/CRM pages, module cards, sidebar links, sale
   actions, customer profile tabs, and Admin-only user management.
+- Phase 11 adds the Admin-only `/Admin/AuditLog` page and the `AuditLogs`
+  table. Business changes are recorded automatically by the EF SaveChanges
+  interceptor; sign-in, password, and user-management actions are recorded
+  explicitly. Audit writes are best-effort and never fail the audited
+  operation, and the page is read-only.
