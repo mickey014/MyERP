@@ -1,0 +1,38 @@
+@model ReportRangeViewModel
+@{
+    var today = DateTime.Today;
+    var firstOfMonth = new DateTime(today.Year, today.Month, 1);
+
+    string Fmt(DateTime d) => d.ToString("yyyy-MM-dd");
+    string PresetUrl(DateTime start, DateTime end)
+        => Url.Action(Model.ReportAction, "Reports", new { fromDate = Fmt(start), toDate = Fmt(end) }) ?? "#";
+}
+
+<div class="report-toolbar no-print">
+    <form method="get" action="@Url.Action(Model.ReportAction, "Reports")" class="report-range-form">
+        <label class="report-label" for="fromDate">From</label>
+        <input type="date" id="fromDate" name="fromDate" value="@Fmt(Model.From)" class="form-control" />
+        <label class="report-label" for="toDate">To</label>
+        <input type="date" id="toDate" name="toDate" value="@Fmt(Model.To)" class="form-control" />
+        <button type="submit" class="btn-secondary-outline">Apply</button>
+    </form>
+
+    <div class="report-presets">
+        <a href="@PresetUrl(today, today)">Today</a>
+        <a href="@PresetUrl(today.AddDays(-6), today)">Last 7 days</a>
+        <a href="@PresetUrl(today.AddDays(-29), today)">Last 30 days</a>
+        <a href="@PresetUrl(firstOfMonth, today)">This month</a>
+        <a href="@PresetUrl(firstOfMonth.AddMonths(-1), firstOfMonth.AddDays(-1))">Last month</a>
+    </div>
+
+    <div class="report-actions">
+        <a href="@Url.Action(Model.ReportAction + "Export", "Reports", new { fromDate = Fmt(Model.From), toDate = Fmt(Model.To) })" class="btn-secondary-outline">
+            <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV
+        </a>
+        <button type="button" class="btn-secondary-outline" onclick="window.print()">
+            <i class="fa-solid fa-print" aria-hidden="true"></i> Print
+        </button>
+    </div>
+</div>
+
+<p class="report-period">@Model.From.ToString("MMM d, yyyy") &ndash; @Model.To.ToString("MMM d, yyyy")</p>

@@ -1,0 +1,110 @@
+@model SalesReportViewModel
+@{
+    ViewData["Title"] = "Sales report";
+}
+
+<div class="module-page-header">
+    <h1>Sales report</h1>
+    <p>Completed sales in the period. Voided sales are counted separately and left out of the totals.</p>
+</div>
+
+<partial name="~/Modules/Reports/Views/Reports/_DateRange.cshtml" model="Model" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.NetSales.ToString("N2")</div>
+            <div class="stat-card__label">Net sales</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.TransactionCount.ToString("N0")</div>
+            <div class="stat-card__label">Transactions</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.AverageSale.ToString("N2")</div>
+            <div class="stat-card__label">Average sale</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.Refunds.ToString("N2")</div>
+            <div class="stat-card__label">Refunds (returns)</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <div class="report-panel">
+            <h2>How net sales add up</h2>
+            <table class="table data-table mb-0" style="min-width: 0;">
+                <tbody>
+                    <tr><td>Gross sales (before discounts and tax)</td><td class="text-end">&#8369;@Model.GrossSales.ToString("N2")</td></tr>
+                    <tr><td>Discounts</td><td class="text-end">&minus;&#8369;@Model.Discounts.ToString("N2")</td></tr>
+                    <tr><td>Tax</td><td class="text-end">&#8369;@Model.Tax.ToString("N2")</td></tr>
+                    <tr class="fw-semibold"><td>Net sales</td><td class="text-end">&#8369;@Model.NetSales.ToString("N2")</td></tr>
+                    <tr><td>Refunds for returns processed in the period</td><td class="text-end">&minus;&#8369;@Model.Refunds.ToString("N2")</td></tr>
+                    <tr class="fw-semibold"><td>Net sales after refunds</td><td class="text-end">&#8369;@Model.NetAfterRefunds.ToString("N2")</td></tr>
+                    <tr class="text-muted"><td>Voided sales (not included above)</td><td class="text-end">@Model.VoidedCount.ToString("N0") &middot; &#8369;@Model.VoidedAmount.ToString("N2")</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<h2 class="report-section-title">Sales by day</h2>
+<p class="report-section-note">Bars are relative to the best day in the period.</p>
+<div class="data-table-card report-scroll">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th class="text-end">Sales</th>
+                <th class="text-end">Net sales</th>
+                <th class="bar-cell"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var day in Model.Daily)
+            {
+                <tr>
+                    <td>@day.Date.ToString("ddd, MMM d, yyyy")</td>
+                    <td class="text-end">@day.Count.ToString("N0")</td>
+                    <td class="text-end">&#8369;@day.Total.ToString("N2")</td>
+                    <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width: @(day.PercentCss)%"></div></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-4">
+        <div class="report-panel">
+            <h2>By payment method</h2>
+            <partial name="~/Modules/Reports/Views/Reports/_BarList.cshtml" model="Model.PaymentMethods" />
+            <p class="report-panel__note">Change given back is taken off Cash, so each method shows what it actually took in.</p>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="report-panel">
+            <h2>Top products by revenue</h2>
+            <partial name="~/Modules/Reports/Views/Reports/_BarList.cshtml" model="Model.TopProducts" />
+            <p class="report-panel__note">Before returns.</p>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="report-panel">
+            <h2>By cashier</h2>
+            <partial name="~/Modules/Reports/Views/Reports/_BarList.cshtml" model="Model.Cashiers" />
+        </div>
+    </div>
+</div>

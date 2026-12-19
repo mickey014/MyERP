@@ -10,5 +10,6 @@ public static class PolicyNames
     public const string PosManage = "POS.Manage";
     public const string CrmEnter = "CRM.Enter";
     public const string CrmFull = "CRM.Full";
+    public const string ReportsAccess = "Reports.Access";
     public const string AdminOnly = "Admin.Only";
 }

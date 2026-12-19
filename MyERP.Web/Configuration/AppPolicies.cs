@@ -8,7 +8,7 @@ namespace MyERP.Web.Configuration;
 /// editing this file only.
 ///
 ///   Administrator  everything, plus user management
-///   Manager        POS (all) + CRM (all)
+///   Manager        POS (all) + CRM (all) + reports
 ///   Cashier        POS Terminal and Sales; customers
 ///   Sales          POS Terminal and Sales; all of CRM
 ///   CRM User       all of CRM; no POS
@@ -26,6 +26,9 @@ public static class AppPolicies
 
     /// <summary>Leads, Opportunities, Activities, Follow-ups.</summary>
     public const string CrmFull = "CRM.Full";
+
+    /// <summary>Sales, inventory, pipeline, and customer reports.</summary>
+    public const string ReportsAccess = "Reports.Access";
 
     /// <summary>User management.</summary>
     public const string AdminOnly = "Admin.Only";
@@ -49,6 +52,9 @@ public static class AppPolicies
 
         options.AddPolicy(CrmFull, policy => policy.RequireRole(
             AppRoles.Administrator, AppRoles.Manager, AppRoles.Sales, AppRoles.CrmUser));
+
+        options.AddPolicy(ReportsAccess, policy => policy.RequireRole(
+            AppRoles.Administrator, AppRoles.Manager));
 
         options.AddPolicy(AdminOnly, policy => policy.RequireRole(AppRoles.Administrator));
     }
