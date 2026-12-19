@@ -75,26 +75,31 @@ public class AppPoliciesTests
     [InlineData(AppRoles.Administrator, AppPolicies.PosManage, true)]
     [InlineData(AppRoles.Administrator, AppPolicies.CrmEnter, true)]
     [InlineData(AppRoles.Administrator, AppPolicies.CrmFull, true)]
+    [InlineData(AppRoles.Administrator, AppPolicies.ReportsAccess, true)]
     [InlineData(AppRoles.Administrator, AppPolicies.AdminOnly, true)]
     [InlineData(AppRoles.Manager, AppPolicies.PosEnter, true)]
     [InlineData(AppRoles.Manager, AppPolicies.PosManage, true)]
     [InlineData(AppRoles.Manager, AppPolicies.CrmEnter, true)]
     [InlineData(AppRoles.Manager, AppPolicies.CrmFull, true)]
+    [InlineData(AppRoles.Manager, AppPolicies.ReportsAccess, true)]
     [InlineData(AppRoles.Manager, AppPolicies.AdminOnly, false)]
     [InlineData(AppRoles.Cashier, AppPolicies.PosEnter, true)]
     [InlineData(AppRoles.Cashier, AppPolicies.PosManage, false)]
     [InlineData(AppRoles.Cashier, AppPolicies.CrmEnter, true)]
     [InlineData(AppRoles.Cashier, AppPolicies.CrmFull, false)]
+    [InlineData(AppRoles.Cashier, AppPolicies.ReportsAccess, false)]
     [InlineData(AppRoles.Cashier, AppPolicies.AdminOnly, false)]
     [InlineData(AppRoles.Sales, AppPolicies.PosEnter, true)]
     [InlineData(AppRoles.Sales, AppPolicies.PosManage, false)]
     [InlineData(AppRoles.Sales, AppPolicies.CrmEnter, true)]
     [InlineData(AppRoles.Sales, AppPolicies.CrmFull, true)]
+    [InlineData(AppRoles.Sales, AppPolicies.ReportsAccess, false)]
     [InlineData(AppRoles.Sales, AppPolicies.AdminOnly, false)]
     [InlineData(AppRoles.CrmUser, AppPolicies.PosEnter, false)]
     [InlineData(AppRoles.CrmUser, AppPolicies.PosManage, false)]
     [InlineData(AppRoles.CrmUser, AppPolicies.CrmEnter, true)]
     [InlineData(AppRoles.CrmUser, AppPolicies.CrmFull, true)]
+    [InlineData(AppRoles.CrmUser, AppPolicies.ReportsAccess, false)]
     [InlineData(AppRoles.CrmUser, AppPolicies.AdminOnly, false)]
     public async Task AccessMatrix_MatchesPhase10Policy(string role, string policy, bool expected)
     {
@@ -108,6 +113,7 @@ public class AppPoliciesTests
         Assert.Equal(PolicyNames.PosManage, AppPolicies.PosManage);
         Assert.Equal(PolicyNames.CrmEnter, AppPolicies.CrmEnter);
         Assert.Equal(PolicyNames.CrmFull, AppPolicies.CrmFull);
+        Assert.Equal(PolicyNames.ReportsAccess, AppPolicies.ReportsAccess);
         Assert.Equal(PolicyNames.AdminOnly, AppPolicies.AdminOnly);
         Assert.True(await AuthorizeAsync(AppRoles.Cashier, PolicyNames.PosEnter));
     }

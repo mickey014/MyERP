@@ -3,8 +3,9 @@ namespace MyERP.SeleniumTests.Infrastructure;
 /// <summary>
 /// How the browser suite is switched on. The tests never start the app
 /// themselves — they drive an already-running instance, so a missing
-/// environment variable means "skip", not "fail". Every journey creates real
-/// data, hence <c>MYERP_E2E_WRITES=1</c> is required as well.
+/// environment variable means "skip", not "fail". The suite is gated as a
+/// real-data gate (including the read-only Reports check), hence
+/// <c>MYERP_E2E_WRITES=1</c> is required as well.
 /// </summary>
 public static class E2EEnvironment
 {
