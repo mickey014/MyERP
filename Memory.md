@@ -381,6 +381,31 @@ Phase (12) End
 
 Phase (12) End
 
+### 2026-12-20 — dark-mode text and hover contrast
+
+- Scope: filled the dark-theme token gap in `site.css` (added `--erp-ink`,
+  `--erp-ink-soft`, `--erp-text`, `--erp-text-muted`, `--erp-text-faint`),
+  switched `.icon-btn:hover` / `.filter-pill:hover` to
+  `--erp-muted-bg-hover` + `--text-primary`, added a dark
+  `icon-btn--danger:hover` override, and added dark terminal overrides for
+  the category pill, totals labels, and disabled product card. Fixes invisible
+  dark-mode text on Terminal, Products, Categories, Customers, Leads,
+  Opportunities, Activities and Follow-ups pages.
+- Key files: `MyERP.Web/wwwroot/css/site.css`,
+  `MyERP.Web/wwwroot/css/tables.css`, `MyERP.Web/wwwroot/css/pos.css`,
+  `tests/MyERP.IntegrationTests/Phase10/DarkModeStylesTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/DarkModeJourneyTests.cs`.
+- Branch / commits: `agents/ui-dark-mode-fixes` — `d56183b`
+  (`fix(ui): restore dark-mode text and hover contrast`).
+- Verification: `dotnet build MyERP.slnx` 0 errors (pre-existing NuGet
+  advisory warnings only); `dotnet test MyERP.slnx` 418 unit + 334 integration
+  passed, 14 Selenium skipped by default; `.\Scripts\Run-Selenium.ps1`
+  14 passed, 0 skipped; `graphify update .` rebuilt the graph (4903 nodes,
+  13715 edges, 274 communities) and `graphify def DarkModeStylesTests` /
+  `graphify def DarkModeJourneyTests` confirmed the new tests appear.
+
+Phase (12) End
+
 ## Entry template
 
 ```markdown

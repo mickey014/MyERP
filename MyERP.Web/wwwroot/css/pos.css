@@ -76,6 +76,10 @@
     color: #fff;
 }
 
+[data-bs-theme="dark"] .terminal__category-pill {
+    color: #fff;
+}
+
 .terminal__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -104,6 +108,10 @@
 .terminal__product-card.is-disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+[data-bs-theme="dark"] .terminal__product-card.is-disabled {
+    opacity: 0.55;
 }
 
 .terminal__product-name {
@@ -284,6 +292,10 @@
 
 .terminal__totals-row label {
     color: var(--erp-text-muted);
+}
+
+[data-bs-theme="dark"] .terminal__totals-row label {
+    color: var(--erp-text);
 }
 
 .terminal__totals-row input {
