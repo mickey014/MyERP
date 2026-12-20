@@ -75,6 +75,13 @@
     /* Borders */
     --erp-border: #303A49;
     --erp-border-strong: #414D5E;
+    /* Text / ink — without these the light-mode near-black ink stays in
+       dark mode and headings/values disappear against the dark surface. */
+    --erp-ink: #F4F7FC;
+    --erp-ink-soft: #E3E9F2;
+    --erp-text: #E1E7F0;
+    --erp-text-muted: #AEB8C8;
+    --erp-text-faint: #8E99AB;
 
     --surface: #161a23;
     --surface-alt: #0f1219;
