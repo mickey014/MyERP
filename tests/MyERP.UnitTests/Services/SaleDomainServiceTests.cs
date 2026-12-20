@@ -11,11 +11,13 @@ namespace MyERP.UnitTests.Services;
 public class SaleDomainServiceTests
 {
     private readonly IProductRepository _products = Substitute.For<IProductRepository>();
+    private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
+    private readonly IPaymentMethodRepository _paymentMethods = Substitute.For<IPaymentMethodRepository>();
     private readonly SaleDomainService _service;
 
     public SaleDomainServiceTests()
     {
-        _service = new SaleDomainService(_products);
+        _service = new SaleDomainService(_products, _customers, _paymentMethods);
     }
 
     private static Product Product(int id, int stock, bool active = true, string name = "Tea")
@@ -112,5 +114,91 @@ public class SaleDomainServiceTests
 
         Assert.True(result.ContainsKey(1));
         Assert.Same(product, result[1]);
+    }
+
+    [Fact]
+    public async Task FractionalQuantity_ThrowsValidation()
+    {
+        var exception = await Assert.ThrowsAsync<DomainException>(
+            () => _service.EnsureLinesAreSaleableAsync([(1, 1.5m)]));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Every quantity must be a whole number from 1 to 1,000,000.", exception.Message);
+    }
+
+    [Fact]
+    public async Task TooManyLines_ThrowsValidation()
+    {
+        var lines = Enumerable.Range(0, Sale.MaxLines + 1)
+            .Select(_ => (ProductId: 1, Quantity: 1m))
+            .ToList();
+
+        var exception = await Assert.ThrowsAsync<DomainException>(
+            () => _service.EnsureLinesAreSaleableAsync(lines));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("A sale can have at most 200 lines.", exception.Message);
+    }
+
+    [Fact]
+    public async Task EnsureCustomerIsActiveAsync_AllowsWalkIn()
+    {
+        await _service.EnsureCustomerIsActiveAsync(null);
+
+        await _customers.DidNotReceive().IsActiveAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EnsureCustomerIsActiveAsync_ActiveCustomer_Passes()
+    {
+        _customers.IsActiveAsync(5, Arg.Any<CancellationToken>()).Returns(true);
+
+        await _service.EnsureCustomerIsActiveAsync(5);
+    }
+
+    [Fact]
+    public async Task EnsureCustomerIsActiveAsync_InactiveOrUnknownCustomer_ThrowsValidation()
+    {
+        _customers.IsActiveAsync(5, Arg.Any<CancellationToken>()).Returns(false);
+
+        var exception = await Assert.ThrowsAsync<DomainException>(
+            () => _service.EnsureCustomerIsActiveAsync(5));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(
+            "That customer is no longer available. Pick another, or sell to a walk-in.",
+            exception.Message);
+    }
+
+    [Fact]
+    public async Task EnsurePaymentMethodsAreActiveAsync_NoIds_DoesNothing()
+    {
+        await _service.EnsurePaymentMethodsAreActiveAsync([]);
+
+        await _paymentMethods.DidNotReceive().AreAllActiveAsync(
+            Arg.Any<IEnumerable<int>>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EnsurePaymentMethodsAreActiveAsync_AllActive_Passes()
+    {
+        _paymentMethods.AreAllActiveAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        await _service.EnsurePaymentMethodsAreActiveAsync([1, 2, 1]);
+    }
+
+    [Fact]
+    public async Task EnsurePaymentMethodsAreActiveAsync_InactiveOrUnknownMethod_ThrowsValidation()
+    {
+        _paymentMethods.AreAllActiveAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var exception = await Assert.ThrowsAsync<DomainException>(
+            () => _service.EnsurePaymentMethodsAreActiveAsync([1, 99]));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Choose a valid payment method for each payment.", exception.Message);
     }
 }

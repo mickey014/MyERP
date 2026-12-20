@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Application.Dtos.Leads;
@@ -21,6 +22,7 @@ public class LeadRequestDto
     public string? Email { get; set; }
 
     [StringLength(Lead.PhoneMaxLength)]
+    [ContactPhone]
     public string? Phone { get; set; }
 
     /// <summary>Null means "(Unknown)".</summary>
@@ -30,5 +32,6 @@ public class LeadRequestDto
     public int? LeadStatusId { get; set; }
 
     [Range(0, 999999999, ErrorMessage = "Estimated value must be between zero and 999,999,999.")]
+    [MaxDecimalPlaces(2)]
     public decimal? EstimatedValue { get; set; }
 }

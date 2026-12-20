@@ -6,16 +6,18 @@ namespace MyERP.UnitTests.Domain;
 
 public class FollowUpTests
 {
+    private static DateTime FutureDay => DateTime.Today.AddDays(30);
+
     [Fact]
     public void Create_KeepsOnlyTheDate_AndTrimsNotes()
     {
         var followUp = FollowUp.Create(
-            new DateTime(2027, 1, 15, 15, 30, 0, DateTimeKind.Utc),
+            FutureDay.AddHours(15).AddMinutes(30),
             "  Call back about the quote  ",
             customerId: 5,
             assignedTo: "  user-1  ");
 
-        Assert.Equal(new DateTime(2027, 1, 15), followUp.DueDate);
+        Assert.Equal(FutureDay, followUp.DueDate);
         Assert.Equal("Call back about the quote", followUp.Notes);
         Assert.Equal(5, followUp.CustomerID);
         Assert.Equal("user-1", followUp.AssignedTo);
@@ -27,7 +29,7 @@ public class FollowUpTests
     public void Create_BlankNotes_BecomeNull()
     {
         var followUp = FollowUp.Create(
-            new DateTime(2027, 1, 15),
+            FutureDay,
             "   ",
             assignedTo: "  ");
 
@@ -41,7 +43,7 @@ public class FollowUpTests
     public void Create_NonPositiveLinkIds_BecomeNull(int id)
     {
         var followUp = FollowUp.Create(
-            new DateTime(2027, 1, 15),
+            FutureDay,
             null,
             customerId: id,
             leadId: id,
@@ -61,11 +63,51 @@ public class FollowUpTests
     }
 
     [Fact]
+    public void Create_PastDueDate_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(
+            () => FollowUp.Create(DateTime.Today.AddDays(-1), "Overdue"));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("A follow-up can't be due in the past.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(1999, 12, 31)]
+    [InlineData(2101, 1, 1)]
+    public void Create_InsaneDueDate_ThrowsValidation(int year, int month, int day)
+    {
+        var exception = Assert.Throws<DomainException>(
+            () => FollowUp.Create(new DateTime(year, month, day), "Way off"));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Enter a date between the years 2000 and 2100.", exception.Message);
+    }
+
+    [Fact]
+    public void CreateHistorical_AllowsPastDate_ButStillAppliesOtherRules()
+    {
+        var past = DateTime.Today.AddDays(-5);
+
+        var followUp = FollowUp.CreateHistorical(past, "Seeded overdue");
+
+        Assert.Equal(past, followUp.DueDate);
+        Assert.Equal("Seeded overdue", followUp.Notes);
+
+        Assert.Throws<DomainException>(() => FollowUp.CreateHistorical(
+            past,
+            new string('a', FollowUp.NotesMaxLength + 1)));
+
+        Assert.Throws<DomainException>(
+            () => FollowUp.CreateHistorical(new DateTime(1999, 12, 31), "Too old"));
+    }
+
+    [Fact]
     public void Create_OverlongNotes_ThrowsValidation()
     {
         var exception = Assert.Throws<DomainException>(() =>
             FollowUp.Create(
-                new DateTime(2027, 1, 15),
+                FutureDay,
                 new string('a', FollowUp.NotesMaxLength + 1)));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
@@ -75,15 +117,15 @@ public class FollowUpTests
     public void Update_ChangesDueDateAndNotes_AndLeavesLinksAlone()
     {
         var followUp = FollowUp.Create(
-            new DateTime(2027, 1, 15),
+            FutureDay,
             "Old notes",
             customerId: 5);
 
         followUp.Update(
-            new DateTime(2027, 2, 1, 18, 0, 0, DateTimeKind.Utc),
+            FutureDay.AddDays(17).AddHours(18),
             "  New notes  ");
 
-        Assert.Equal(new DateTime(2027, 2, 1), followUp.DueDate);
+        Assert.Equal(FutureDay.AddDays(17), followUp.DueDate);
         Assert.Equal("New notes", followUp.Notes);
         Assert.Equal(5, followUp.CustomerID);
     }
@@ -91,23 +133,64 @@ public class FollowUpTests
     [Fact]
     public void Update_InvalidNotes_ThrowsAndLeavesFollowUpAlone()
     {
-        var followUp = FollowUp.Create(new DateTime(2027, 1, 15), "Old notes");
+        var followUp = FollowUp.Create(FutureDay, "Old notes");
 
         var exception = Assert.Throws<DomainException>(() =>
             followUp.Update(
-                new DateTime(2027, 2, 1),
+                FutureDay.AddDays(17),
                 new string('a', FollowUp.NotesMaxLength + 1)));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
-        Assert.Equal(new DateTime(2027, 1, 15), followUp.DueDate);
+        Assert.Equal(FutureDay, followUp.DueDate);
         Assert.Equal("Old notes", followUp.Notes);
+    }
+
+    [Fact]
+    public void Update_OverdueFollowUp_CanKeepItsPastDateWhileEditingNotes()
+    {
+        var past = DateTime.Today.AddDays(-3);
+        var followUp = FollowUp.CreateHistorical(past, "Old notes");
+
+        followUp.Update(past, "Updated notes");
+
+        Assert.Equal(past, followUp.DueDate);
+        Assert.Equal("Updated notes", followUp.Notes);
+    }
+
+    [Fact]
+    public void Update_MovingToAnotherPastDate_ThrowsAndLeavesFollowUpAlone()
+    {
+        var past = DateTime.Today.AddDays(-3);
+        var followUp = FollowUp.CreateHistorical(past, "Old notes");
+
+        var exception = Assert.Throws<DomainException>(
+            () => followUp.Update(past.AddDays(-1), "Updated notes"));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("A follow-up can't be moved to a date in the past.", exception.Message);
+        Assert.Equal(past, followUp.DueDate);
+        Assert.Equal("Old notes", followUp.Notes);
+    }
+
+    [Theory]
+    [InlineData(1999, 12, 31)]
+    [InlineData(2101, 1, 1)]
+    public void Update_InsaneDueDate_ThrowsValidation(int year, int month, int day)
+    {
+        var followUp = FollowUp.Create(FutureDay, "Old notes");
+
+        var exception = Assert.Throws<DomainException>(
+            () => followUp.Update(new DateTime(year, month, day), "Updated notes"));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(FutureDay, followUp.DueDate);
     }
 
     [Fact]
     public void Complete_StampsOnce_SoAReplayCannotMoveIt()
     {
-        var followUp = FollowUp.Create(new DateTime(2027, 1, 15), "Call back");
-        var completedAt = new DateTime(2027, 1, 16, 9, 0, 0, DateTimeKind.Utc);
+        var followUp = FollowUp.Create(FutureDay, "Call back");
+        var completedAt = new DateTime(2026, 1, 16, 9, 0, 0, DateTimeKind.Utc);
 
         followUp.Complete(completedAt);
         followUp.Complete(completedAt.AddDays(3));
@@ -119,8 +202,8 @@ public class FollowUpTests
     [Fact]
     public void Reopen_ClearsTheCompletionStamp()
     {
-        var followUp = FollowUp.Create(new DateTime(2027, 1, 15), "Call back");
-        followUp.Complete(new DateTime(2027, 1, 16, 9, 0, 0, DateTimeKind.Utc));
+        var followUp = FollowUp.Create(FutureDay, "Call back");
+        followUp.Complete(new DateTime(2026, 1, 16, 9, 0, 0, DateTimeKind.Utc));
 
         followUp.Reopen();
 

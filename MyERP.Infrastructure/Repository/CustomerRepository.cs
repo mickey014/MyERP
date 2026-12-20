@@ -30,5 +30,16 @@ namespace MyERP.Infrastructure.Repository
                 .AsNoTracking()
                 .AnyAsync(customer => customer.CustomerID == customerId, cancellationToken);
         }
+
+        public Task<bool> IsActiveAsync(
+            int customerId,
+            CancellationToken cancellationToken = default)
+        {
+            return applicationDbContext.Customers
+                .AsNoTracking()
+                .AnyAsync(
+                    customer => customer.CustomerID == customerId && customer.IsActive,
+                    cancellationToken);
+        }
     }
 }

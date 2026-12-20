@@ -1,6 +1,7 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using MyERP.Application.Queries.Sales;
 using MyERP.Application.ReadModels.Sales;
+using MyERP.Application.Validation;
 using MyERP.Infrastructure.Persistence;
 
 namespace MyERP.Infrastructure.Repository
@@ -21,6 +22,9 @@ namespace MyERP.Infrastructure.Repository
             DateTime? toDate = null,
             CancellationToken cancellationToken = default)
         {
+            fromDate = QueryGuard.SaneDate(fromDate);
+            toDate = QueryGuard.SaneDate(toDate);
+
             var query = applicationDbContext.Sales
                 .AsNoTracking();
 
@@ -141,3 +145,4 @@ namespace MyERP.Infrastructure.Repository
         }
     }
 }
+

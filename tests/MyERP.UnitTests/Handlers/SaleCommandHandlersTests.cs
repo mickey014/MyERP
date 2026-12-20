@@ -18,16 +18,21 @@ public class SaleCommandHandlersTests
     private readonly IGenericRepository<InventoryTransaction> _transactions =
         Substitute.For<IGenericRepository<InventoryTransaction>>();
     private readonly IProductRepository _products = Substitute.For<IProductRepository>();
+    private readonly IPaymentMethodRepository _paymentMethods = Substitute.For<IPaymentMethodRepository>();
     private readonly SaleCommandHandlers _handlers;
 
     public SaleCommandHandlersTests()
     {
+        _customers.IsActiveAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        _paymentMethods.AreAllActiveAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
         _handlers = new SaleCommandHandlers(
             _sales,
             _returns,
             _customers,
             _transactions,
-            new SaleDomainService(_products),
+            new SaleDomainService(_products, _customers, _paymentMethods),
             new SaleReturnDomainService(_returns));
     }
 
@@ -44,10 +49,11 @@ public class SaleCommandHandlersTests
     }
 
     private static CheckoutRequestDto Checkout(
-        decimal quantity = 2m, decimal payment = 100m, Guid? key = null) =>
+        decimal quantity = 2m, decimal payment = 100m, Guid? key = null, int? customerId = null) =>
         new()
         {
             IdempotencyKey = key ?? Guid.NewGuid(),
+            CustomerID = customerId,
             Items = [new CheckoutLineItemDto { ProductID = 1, Quantity = quantity }],
             Payments = [new CheckoutPaymentDto { PaymentMethodID = 1, Amount = payment }]
         };
@@ -150,6 +156,186 @@ public class SaleCommandHandlersTests
 
         Assert.False(result.Succeeded);
         Assert.Equal(ErrorKind.Validation, result.Kind);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1.5)]
+    [InlineData(1_000_001)]
+    public async Task Checkout_InvalidQuantity_ReturnsValidationWithoutTouchingStock(decimal quantity)
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+
+        var result = await _handlers.Handle(
+            new CheckoutCommand(Checkout(quantity: quantity)),
+            default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal(
+            "Every quantity must be a whole number from 1 to 1,000,000.",
+            result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().AddAsync(Arg.Any<Sale>());
+        await _sales.DidNotReceive().CommitAsync();
+        await _transactions.DidNotReceive().AddAsync(Arg.Any<InventoryTransaction>());
+    }
+
+    [Fact]
+    public async Task Checkout_TooManyLines_ReturnsValidationWithoutTouchingStock()
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+        var request = Checkout();
+        request.Items = Enumerable.Range(0, Sale.MaxLines + 1)
+            .Select(_ => new CheckoutLineItemDto { ProductID = 1, Quantity = 1m })
+            .ToList();
+
+        var result = await _handlers.Handle(new CheckoutCommand(request), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("A sale can have at most 200 lines.", result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Fact]
+    public async Task Checkout_TooManyPayments_ReturnsValidationWithoutTouchingStock()
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+        var request = Checkout();
+        request.Payments = Enumerable.Range(0, Sale.MaxPayments + 1)
+            .Select(_ => new CheckoutPaymentDto { PaymentMethodID = 1, Amount = 1m })
+            .ToList();
+
+        var result = await _handlers.Handle(new CheckoutCommand(request), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("A sale can have at most 20 payments.", result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, -1)]
+    [InlineData(0.001, 0)]
+    [InlineData(0, 0.001)]
+    public async Task Checkout_InvalidDiscountOrTax_ReturnsValidation(
+        decimal discount,
+        decimal tax)
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+        var request = Checkout();
+        request.DiscountAmount = discount;
+        request.TaxAmount = tax;
+
+        var result = await _handlers.Handle(new CheckoutCommand(request), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal(
+            "Discount and tax must be amounts of zero or more, with at most 2 decimal places.",
+            result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Fact]
+    public async Task Checkout_DiscountGreaterThanSubtotal_ReturnsValidationWithoutTouchingStock()
+    {
+        var product = ProductWithStock(stock: 10, price: 10m);
+        ReturnProducts(product);
+        var request = Checkout(quantity: 1, payment: 100m);
+        request.DiscountAmount = 11m;
+
+        var result = await _handlers.Handle(new CheckoutCommand(request), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Contains("can't be more than the subtotal", result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(12.345)]
+    public async Task Checkout_InvalidPaymentAmount_ReturnsValidation(decimal amount)
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+
+        var result = await _handlers.Handle(
+            new CheckoutCommand(Checkout(payment: amount)),
+            default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal(
+            "Each payment must be an amount of zero or more, with at most 2 decimal places.",
+            result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Fact]
+    public async Task Checkout_OverlongPaymentReference_ReturnsValidation()
+    {
+        var product = ProductWithStock();
+        ReturnProducts(product);
+        var request = Checkout();
+        request.Payments[0].ReferenceNumber = new string('R', Payment.ReferenceMaxLength + 1);
+
+        var result = await _handlers.Handle(new CheckoutCommand(request), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("Payment reference numbers can be at most 100 characters.", result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Fact]
+    public async Task Checkout_InactiveCustomer_ReturnsValidationWithoutTouchingStock()
+    {
+        _customers.IsActiveAsync(5, Arg.Any<CancellationToken>()).Returns(false);
+        var product = ProductWithStock();
+        ReturnProducts(product);
+
+        var result = await _handlers.Handle(
+            new CheckoutCommand(Checkout(customerId: 5)),
+            default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal(
+            "That customer is no longer available. Pick another, or sell to a walk-in.",
+            result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    [Fact]
+    public async Task Checkout_InvalidPaymentMethod_ReturnsValidationWithoutTouchingStock()
+    {
+        _paymentMethods.AreAllActiveAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        var product = ProductWithStock();
+        ReturnProducts(product);
+
+        var result = await _handlers.Handle(new CheckoutCommand(Checkout()), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("Choose a valid payment method for each payment.", result.Error);
+        Assert.Equal(10, product.Inventory!.QuantityOnHand);
+        await _sales.DidNotReceive().CommitAsync();
     }
 
     // --------------------------- QuickAdd ------------------------------

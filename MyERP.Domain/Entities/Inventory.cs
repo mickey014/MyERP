@@ -1,4 +1,5 @@
-﻿using MyERP.Domain.Enums;
+﻿using MyERP.Domain.Common;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
@@ -45,33 +46,50 @@ namespace MyERP.Domain.Entities
             };
         }
 
+        /// <summary>Stock quantities must be between 0 and 1,000,000.</summary>
+        /// <exception cref="DomainException">The quantity is outside the accepted range.</exception>
+        public static void EnsureQuantityIsValid(int quantity)
+        {
+            if (quantity < 0 || quantity > ValidationLimits.MaxQuantity)
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "Quantity must be between 0 and 1,000,000.");
+            }
+        }
+
         /// <summary>
-        /// Applies a signed stock movement. Stock can never fall below zero.
+        /// Applies a signed stock movement. Stock can never fall below zero or
+        /// exceed the system's quantity limit.
         /// </summary>
-        /// <exception cref="DomainException">The movement would make stock negative.</exception>
+        /// <exception cref="DomainException">The movement would make stock invalid.</exception>
         public void ApplyDelta(int delta)
         {
-            var nextQuantity = QuantityOnHand + delta;
+            var nextQuantity = (long)QuantityOnHand + delta;
 
             if (nextQuantity < 0)
             {
                 throw new DomainException(
                     ErrorKind.Validation,
-                    $"Cannot remove {Math.Abs(delta)} unit(s); only {QuantityOnHand} on hand.");
+                    $"Cannot remove {Math.Abs((long)delta)} unit(s); only {QuantityOnHand} on hand.");
             }
 
-            QuantityOnHand = nextQuantity;
+            if (nextQuantity > ValidationLimits.MaxQuantity)
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "Quantity must be between 0 and 1,000,000.");
+            }
+
+            QuantityOnHand = (int)nextQuantity;
             UpdatedAt = DateTime.UtcNow;
         }
 
         /// <summary>Sets stock to an exact count.</summary>
-        /// <exception cref="DomainException">The count is negative.</exception>
+        /// <exception cref="DomainException">The count is outside the accepted range.</exception>
         public void SetQuantity(int quantity)
         {
-            if (quantity < 0)
-            {
-                throw new DomainException(ErrorKind.Validation, "Quantity must be zero or more.");
-            }
+            EnsureQuantityIsValid(quantity);
 
             QuantityOnHand = quantity;
             UpdatedAt = DateTime.UtcNow;

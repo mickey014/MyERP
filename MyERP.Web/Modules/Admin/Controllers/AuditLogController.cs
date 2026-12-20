@@ -1,7 +1,8 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Queries.Auditing;
+using MyERP.Application.Validation;
 using MyERP.Web.Configuration;
 using MyERP.Web.Modules.Admin.ViewModels;
 
@@ -20,6 +21,10 @@ public class AuditLogController(ISender sender) : Controller
         int page = 1,
         CancellationToken cancellationToken = default)
     {
+        fromDate = QueryGuard.SaneDate(fromDate);
+        toDate = QueryGuard.SaneDate(toDate);
+        page = QueryGuard.Page(page);
+
         var result = await sender.Send(
             new GetAuditLogPageQuery(search, entityName, fromDate, toDate, page),
             cancellationToken);

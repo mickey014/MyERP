@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Application.Dtos.Products
@@ -25,9 +26,11 @@ namespace MyERP.Application.Dtos.Products
         public string? Description { get; set; }
 
         [Range(0, 999999999, ErrorMessage = "Cost price must be zero or more.")]
+        [MaxDecimalPlaces(2)]
         public decimal CostPrice { get; set; }
 
         [Range(0, 999999999, ErrorMessage = "Selling price must be zero or more.")]
+        [MaxDecimalPlaces(2)]
         public decimal SellingPrice { get; set; }
 
         [Range(0, Product.MaxReorderLevel, ErrorMessage = "Reorder level must be zero or more.")]

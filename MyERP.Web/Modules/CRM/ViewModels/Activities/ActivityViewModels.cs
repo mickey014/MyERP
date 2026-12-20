@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 using MyERP.Web.Modules.CRM.ViewModels.Shared;
 
@@ -69,6 +70,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
 
         [Required(ErrorMessage = "Date and time are required.")]
         [DataType(DataType.DateTime)]
+        [SaneDate]
         [Display(Name = "Date & time")]
         public DateTime? ActivityDate { get; set; }
 

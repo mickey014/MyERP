@@ -116,4 +116,32 @@ public class ProductTests
         product.Activate();
         Assert.True(product.IsActive);
     }
+
+    [Theory]
+    [InlineData(1.234, 2)]
+    [InlineData(1, 2.345)]
+    public void Create_PriceWithMoreThanTwoDecimals_ThrowsValidation(decimal cost, decimal selling)
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Product.Create("SKU", null, "Tea", 1, null, cost, selling, 0));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Use at most 2 decimal places.", exception.Message);
+    }
+
+    [Fact]
+    public void Update_PriceWithMoreThanTwoDecimals_ThrowsAndLeavesProductAlone()
+    {
+        var product = NewProduct();
+
+        Assert.Throws<DomainException>(() =>
+            product.Update("SKU-9", null, "Green Tea", 2, null, 3.456m, 4m, 1, false));
+        Assert.Throws<DomainException>(() =>
+            product.Update("SKU-9", null, "Green Tea", 2, null, 3m, 4.567m, 1, false));
+
+        Assert.Equal("SKU-1", product.SKU);
+        Assert.Equal(10m, product.CostPrice);
+        Assert.Equal(20m, product.SellingPrice);
+        Assert.True(product.IsActive);
+    }
 }

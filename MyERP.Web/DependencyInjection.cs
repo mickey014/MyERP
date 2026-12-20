@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using MyERP.Application;
 using MyERP.Application.Abstractions;
@@ -109,7 +110,12 @@ namespace MyERP.Web
         public static IServiceCollection AddInfrastructureLayer(this IServiceCollection services, IConfiguration configuration)
         {
             // MVC + Razor
-            services.AddControllersWithViews().AddRazorOptions(options =>
+            services.AddControllersWithViews(options =>
+            {
+                // Every unsafe method (POST/PUT/PATCH/DELETE) requires a token,
+                // even if a controller forgets [ValidateAntiForgeryToken].
+                options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+            }).AddRazorOptions(options =>
             {
                 options.ViewLocationExpanders.Add(new ModuleViewLocationExpander());
             });

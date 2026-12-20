@@ -292,9 +292,9 @@ public class ReportsSemanticsTests : Phase12TestBase
         // Follow-ups are also a snapshot.
         Db.FollowUps.Add(FollowUp.Create(
             DateTime.Today.AddDays(5), "RPT future follow-up", customerId: customerId));
-        Db.FollowUps.Add(FollowUp.Create(
+        Db.FollowUps.Add(FollowUp.CreateHistorical(
             DateTime.Today.AddDays(-2), "RPT overdue follow-up", customerId: customerId));
-        var done = FollowUp.Create(
+        var done = FollowUp.CreateHistorical(
             DateTime.Today.AddDays(-4), "RPT done follow-up", customerId: customerId);
         done.Complete(DateTime.UtcNow);
         Db.FollowUps.Add(done);

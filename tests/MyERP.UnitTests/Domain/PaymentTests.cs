@@ -43,4 +43,32 @@ public class PaymentTests
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
     }
+
+    [Fact]
+    public void Create_AmountWithMoreThanTwoDecimals_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(() => Payment.Create(1, 10.123m, null));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(
+            "Each payment must be an amount of zero or more, with at most 2 decimal places.",
+            exception.Message);
+    }
+
+    [Fact]
+    public void Create_ReferenceLongerThanTheLimit_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(
+            () => Payment.Create(1, 10m, new string('R', Payment.ReferenceMaxLength + 1)));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Payment reference numbers can be at most 100 characters.", exception.Message);
+    }
+
+    [Fact]
+    public void EnsureRequestIsValid_AllowsZeroAndBlankReference()
+    {
+        Payment.EnsureRequestIsValid(0m, null);
+        Payment.EnsureRequestIsValid(0m, "   ");
+    }
 }

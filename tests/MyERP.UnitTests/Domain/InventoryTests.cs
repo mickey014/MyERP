@@ -1,3 +1,4 @@
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
@@ -60,5 +61,40 @@ public class InventoryTests
         var exception = Assert.Throws<DomainException>(() => inventory.SetQuantity(-1));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
+    }
+
+    [Fact]
+    public void SetQuantity_AboveTheLimit_ThrowsValidation()
+    {
+        var inventory = Inventory.CreateForProduct(1);
+
+        var exception = Assert.Throws<DomainException>(
+            () => inventory.SetQuantity(ValidationLimits.MaxQuantity + 1));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Quantity must be between 0 and 1,000,000.", exception.Message);
+    }
+
+    [Fact]
+    public void ApplyDelta_AboveTheLimit_ThrowsAndLeavesStockAlone()
+    {
+        var inventory = Inventory.CreateForProduct(1);
+        inventory.SetQuantity(ValidationLimits.MaxQuantity);
+
+        var exception = Assert.Throws<DomainException>(() => inventory.ApplyDelta(1));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(ValidationLimits.MaxQuantity, inventory.QuantityOnHand);
+    }
+
+    [Fact]
+    public void EnsureQuantityIsValid_RejectsNegativeAndTooLarge()
+    {
+        Inventory.EnsureQuantityIsValid(0);
+        Inventory.EnsureQuantityIsValid(ValidationLimits.MaxQuantity);
+
+        Assert.Throws<DomainException>(() => Inventory.EnsureQuantityIsValid(-1));
+        Assert.Throws<DomainException>(
+            () => Inventory.EnsureQuantityIsValid(ValidationLimits.MaxQuantity + 1));
     }
 }

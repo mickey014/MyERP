@@ -1,3 +1,4 @@
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
@@ -14,7 +15,7 @@ public class LeadTests
             3,
             leadSourceId: 2,
             email: "  maria@example.com  ",
-            phone: "  0917  ",
+            phone: "  0917-123-4567  ",
             estimatedValue: 25000m,
             assignedTo: "  user-1  ");
 
@@ -22,7 +23,7 @@ public class LeadTests
         Assert.Equal(3, lead.LeadStatusID);
         Assert.Equal(2, lead.LeadSourceID);
         Assert.Equal("maria@example.com", lead.Email);
-        Assert.Equal("0917", lead.Phone);
+        Assert.Equal("0917-123-4567", lead.Phone);
         Assert.Equal(25000m, lead.EstimatedValue);
         Assert.Equal("user-1", lead.AssignedTo);
         Assert.Null(lead.CustomerID);
@@ -93,6 +94,43 @@ public class LeadTests
         Assert.Equal(ErrorKind.Validation, exception.Kind);
     }
 
+    [Theory]
+    [InlineData("0917-CALL-NOW")]
+    [InlineData("1234")]
+    public void Create_InvalidPhone_ThrowsValidation(string phone)
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Lead.Create("Acme", 1, phone: phone));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(ValidationLimits.ContactPhoneMessage, exception.Message);
+    }
+
+    [Fact]
+    public void Create_EstimatedValueWithThreeDecimals_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Lead.Create("Acme", 1, estimatedValue: 12.345m));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Use at most 2 decimal places.", exception.Message);
+    }
+
+    [Fact]
+    public void Update_InvalidPhoneOrPrecision_ThrowsAndLeavesLeadAlone()
+    {
+        var lead = Lead.Create("Old Name", 1, phone: "0917-123-4567", estimatedValue: 100m);
+
+        Assert.Throws<DomainException>(() =>
+            lead.Update("New Name", 2, null, null, "not-a-phone", 200m));
+        Assert.Throws<DomainException>(() =>
+            lead.Update("New Name", 2, null, null, "0999-123-4567", 12.345m));
+
+        Assert.Equal("Old Name", lead.LeadName);
+        Assert.Equal("0917-123-4567", lead.Phone);
+        Assert.Equal(100m, lead.EstimatedValue);
+    }
+
     [Fact]
     public void Create_WithCustomer_LinksTheLeadImmediately()
     {
@@ -106,13 +144,13 @@ public class LeadTests
     {
         var lead = Lead.Create("Old Name", 1, leadSourceId: 1, estimatedValue: 100m);
 
-        lead.Update("New Name", 2, 3, "new@example.com", "0999", 500m);
+        lead.Update("New Name", 2, 3, "new@example.com", "0999-123-4567", 500m);
 
         Assert.Equal("New Name", lead.LeadName);
         Assert.Equal(2, lead.LeadStatusID);
         Assert.Equal(3, lead.LeadSourceID);
         Assert.Equal("new@example.com", lead.Email);
-        Assert.Equal("0999", lead.Phone);
+        Assert.Equal("0999-123-4567", lead.Phone);
         Assert.Equal(500m, lead.EstimatedValue);
     }
 

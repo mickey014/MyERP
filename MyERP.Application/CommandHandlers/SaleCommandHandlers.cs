@@ -1,6 +1,7 @@
-using MyERP.Application.Abstractions.Messaging;
+﻿using MyERP.Application.Abstractions.Messaging;
 using MyERP.Application.Commands.Sales;
 using MyERP.Application.Common;
+using MyERP.Application.Dtos.Sales;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Exceptions;
 using MyERP.Domain.RepositoryInterface;
@@ -30,12 +31,38 @@ namespace MyERP.Application.CommandHandlers
             CancellationToken cancellationToken)
         {
             var request = command.Request;
-            var lines = request.Items
-                .Where(item => item.Quantity > 0)
-                .ToList();
+            var rawItems = request.Items ?? new List<CheckoutLineItemDto>();
+            var rawPayments = request.Payments ?? new List<CheckoutPaymentDto>();
 
             try
             {
+                // Validate everything the client sent before touching stock or money.
+                Sale.EnsureCartShapeIsValid(rawItems.Count, rawPayments.Count);
+
+                foreach (var item in rawItems)
+                {
+                    Sale.EnsureQuantityIsValid(item.Quantity);
+                }
+
+                Sale.EnsureDiscountAndTaxAreValid(request.DiscountAmount, request.TaxAmount);
+
+                foreach (var payment in rawPayments)
+                {
+                    Payment.EnsureRequestIsValid(payment.Amount, payment.ReferenceNumber);
+                }
+
+                await saleRules.EnsureCustomerIsActiveAsync(request.CustomerID, cancellationToken);
+
+                var payable = rawPayments
+                    .Where(payment => payment.Amount > 0)
+                    .ToList();
+
+                await saleRules.EnsurePaymentMethodsAreActiveAsync(
+                    payable.Select(payment => payment.PaymentMethodID),
+                    cancellationToken);
+
+                var lines = rawItems.ToList();
+
                 var products = await saleRules.EnsureLinesAreSaleableAsync(
                     lines.Select(line => (line.ProductID, line.Quantity)),
                     cancellationToken);
@@ -44,8 +71,7 @@ namespace MyERP.Application.CommandHandlers
                     .Select(line => SaleItem.Create(products[line.ProductID], line.Quantity))
                     .ToList();
 
-                var payments = request.Payments
-                    .Where(payment => payment.Amount > 0)
+                var payments = payable
                     .Select(payment => Payment.Create(
                         payment.PaymentMethodID,
                         payment.Amount,

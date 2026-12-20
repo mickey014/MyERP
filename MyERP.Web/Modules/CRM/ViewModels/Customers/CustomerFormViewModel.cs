@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Web.Modules.CRM.ViewModels.Customers
@@ -38,6 +39,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Customers
         public string? Email { get; set; }
 
         [StringLength(Customer.PhoneMaxLength)]
+        [ContactPhone]
         public string? Phone { get; set; }
 
         [StringLength(Customer.AddressMaxLength)]

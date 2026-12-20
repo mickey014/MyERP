@@ -1,6 +1,7 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using MyERP.Application.Queries.Auditing;
 using MyERP.Application.ReadModels.Auditing;
+using MyERP.Application.Validation;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Persistence.Auditing;
 
@@ -16,7 +17,9 @@ namespace MyERP.Infrastructure.Repository
             AuditLogFilter filter,
             CancellationToken cancellationToken = default)
         {
-            var page = Math.Max(1, filter.Page);
+            var page = QueryGuard.Page(filter.Page);
+            var fromDate = QueryGuard.SaneDate(filter.FromDate);
+            var toDate = QueryGuard.SaneDate(filter.ToDate);
             var pageSize = filter.PageSize > 0 ? filter.PageSize : AuditLogFilter.DefaultPageSize;
 
             var query = db.AuditLogs.AsNoTracking().AsQueryable();
@@ -37,15 +40,15 @@ namespace MyERP.Infrastructure.Repository
             }
 
             // The filter dates are the viewer's local calendar days; rows are stored in UTC.
-            if (filter.FromDate.HasValue)
+            if (fromDate.HasValue)
             {
-                var fromUtc = DateTime.SpecifyKind(filter.FromDate.Value.Date, DateTimeKind.Local).ToUniversalTime();
+                var fromUtc = DateTime.SpecifyKind(fromDate.Value.Date, DateTimeKind.Local).ToUniversalTime();
                 query = query.Where(entry => entry.CreatedAt >= fromUtc);
             }
 
-            if (filter.ToDate.HasValue)
+            if (toDate.HasValue)
             {
-                var toUtc = DateTime.SpecifyKind(filter.ToDate.Value.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
+                var toUtc = DateTime.SpecifyKind(toDate.Value.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
                 query = query.Where(entry => entry.CreatedAt < toUtc);
             }
 
@@ -99,3 +102,4 @@ namespace MyERP.Infrastructure.Repository
         }
     }
 }
+

@@ -1,4 +1,5 @@
-﻿using MyERP.Domain.Enums;
+﻿using MyERP.Domain.Common;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
@@ -145,6 +146,18 @@ namespace MyERP.Domain.Entities
                 throw new DomainException(
                     ErrorKind.Validation,
                     "Estimated value must be between zero and 999,999,999.");
+            }
+
+            if (!ValidationLimits.HasAtMostDecimalPlaces(estimatedValue, 2))
+            {
+                throw new DomainException(ErrorKind.Validation, "Use at most 2 decimal places.");
+            }
+
+            if (expectedCloseDate.HasValue && !ValidationLimits.IsSaneDate(expectedCloseDate.Value))
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "Enter a date between the years 2000 and 2100.");
             }
 
             if (description is { Length: > DescriptionMaxLength })

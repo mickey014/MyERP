@@ -1,4 +1,5 @@
-﻿using MyERP.Domain.Enums;
+﻿using MyERP.Domain.Common;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
@@ -162,9 +163,19 @@ namespace MyERP.Domain.Entities
                 throw new DomainException(ErrorKind.Validation, "Cost price must be zero or more.");
             }
 
+            if (!ValidationLimits.HasAtMostDecimalPlaces(costPrice, 2))
+            {
+                throw new DomainException(ErrorKind.Validation, "Use at most 2 decimal places.");
+            }
+
             if (sellingPrice < 0)
             {
                 throw new DomainException(ErrorKind.Validation, "Selling price must be zero or more.");
+            }
+
+            if (!ValidationLimits.HasAtMostDecimalPlaces(sellingPrice, 2))
+            {
+                throw new DomainException(ErrorKind.Validation, "Use at most 2 decimal places.");
             }
 
             if (reorderLevel < 0 || reorderLevel > MaxReorderLevel)

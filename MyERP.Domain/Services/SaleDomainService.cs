@@ -1,4 +1,4 @@
-using MyERP.Domain.Entities;
+﻿using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 using MyERP.Domain.RepositoryInterface;
@@ -6,15 +6,18 @@ using MyERP.Domain.RepositoryInterface;
 namespace MyERP.Domain.Services
 {
     /// <summary>
-    /// Sale rules that need more than one aggregate: the products in a cart and
-    /// the stock behind each of them.
+    /// Sale rules that need more than one aggregate: the products in a cart,
+    /// their stock, the customer and the payment methods.
     /// </summary>
-    public class SaleDomainService(IProductRepository products)
+    public class SaleDomainService(
+        IProductRepository products,
+        ICustomerRepository customers,
+        IPaymentMethodRepository paymentMethods)
     {
         /// <summary>
-        /// Verifies every requested line exists, is active and has enough stock.
-        /// Returns the tracked products (with their inventory) so the caller can
-        /// build the sale lines from the stored prices.
+        /// Verifies the cart shape, every requested line exists, is active and
+        /// has enough stock. Returns the tracked products (with their inventory)
+        /// so the caller can build the sale lines from the stored prices.
         /// </summary>
         /// <exception cref="DomainException">A line is empty, unavailable or exceeds stock.</exception>
         public async Task<IReadOnlyDictionary<int, Product>> EnsureLinesAreSaleableAsync(
@@ -28,14 +31,16 @@ namespace MyERP.Domain.Services
                 throw new DomainException(ErrorKind.Validation, "The cart is empty.");
             }
 
+            if (lineList.Count > Sale.MaxLines)
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    $"A sale can have at most {Sale.MaxLines} lines.");
+            }
+
             foreach (var line in lineList)
             {
-                if (line.Quantity <= 0)
-                {
-                    throw new DomainException(
-                        ErrorKind.Validation,
-                        "Quantity must be greater than zero.");
-                }
+                Sale.EnsureQuantityIsValid(line.Quantity);
             }
 
             // Sum repeated lines for the same product, so a split cart can't
@@ -70,6 +75,46 @@ namespace MyERP.Domain.Services
             }
 
             return productMap;
+        }
+
+        /// <summary>Verifies a supplied customer exists and is still active.</summary>
+        /// <exception cref="DomainException">The customer is inactive or missing.</exception>
+        public async Task EnsureCustomerIsActiveAsync(
+            int? customerId,
+            CancellationToken cancellationToken = default)
+        {
+            if (!customerId.HasValue)
+            {
+                return;
+            }
+
+            if (!await customers.IsActiveAsync(customerId.Value, cancellationToken))
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "That customer is no longer available. Pick another, or sell to a walk-in.");
+            }
+        }
+
+        /// <summary>Verifies every payment method used is active and exists.</summary>
+        /// <exception cref="DomainException">A payment method is invalid or inactive.</exception>
+        public async Task EnsurePaymentMethodsAreActiveAsync(
+            IEnumerable<int> paymentMethodIds,
+            CancellationToken cancellationToken = default)
+        {
+            var ids = paymentMethodIds.Distinct().ToList();
+
+            if (ids.Count == 0)
+            {
+                return;
+            }
+
+            if (!await paymentMethods.AreAllActiveAsync(ids, cancellationToken))
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "Choose a valid payment method for each payment.");
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Application.Dtos.FollowUps;
@@ -12,6 +13,7 @@ public class FollowUpRequestDto
 {
     [Required(ErrorMessage = "A due date is required.")]
     [DataType(DataType.Date)]
+    [SaneDate]
     [Display(Name = "Due date")]
     public DateTime? DueDate { get; set; }
 

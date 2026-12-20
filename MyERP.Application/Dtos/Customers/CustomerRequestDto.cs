@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Application.Dtos.Customers;
@@ -26,6 +27,7 @@ public class CustomerRequestDto
     public string? Email { get; set; }
 
     [StringLength(Customer.PhoneMaxLength)]
+    [ContactPhone]
     public string? Phone { get; set; }
 
     [StringLength(Customer.AddressMaxLength)]

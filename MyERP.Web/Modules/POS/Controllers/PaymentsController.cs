@@ -1,8 +1,9 @@
-using MediatR;
+﻿using MediatR;
 using MyERP.Web.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Queries.Payments;
+using MyERP.Application.Validation;
 using MyERP.Web.Modules.POS.ViewModels.Payments;
 
 namespace MyERP.Web.Modules.POS.Controllers
@@ -19,6 +20,9 @@ namespace MyERP.Web.Modules.POS.Controllers
             DateTime? toDate,
             CancellationToken cancellationToken)
         {
+            fromDate = QueryGuard.SaneDate(fromDate);
+            toDate = QueryGuard.SaneDate(toDate);
+
             var payments = await sender.Send(
                 new GetPaymentsQuery(search, fromDate, toDate),
                 cancellationToken);

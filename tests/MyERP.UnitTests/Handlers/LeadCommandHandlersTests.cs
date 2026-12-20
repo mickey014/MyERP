@@ -60,7 +60,7 @@ public class LeadCommandHandlersTests
 
         var result = await _handlers.Handle(
             new CreateLeadCommand(
-                Request(email: "maria@example.com", phone: "0917", estimatedValue: 25000m),
+                Request(email: "maria@example.com", phone: "0917-123-4567", estimatedValue: 25000m),
                 key),
             default);
 
@@ -70,7 +70,7 @@ public class LeadCommandHandlersTests
             lead.LeadStatusID == 1 &&
             lead.LeadSourceID == 2 &&
             lead.Email == "maria@example.com" &&
-            lead.Phone == "0917" &&
+            lead.Phone == "0917-123-4567" &&
             lead.EstimatedValue == 25000m));
         await _leads.Received(1).CommitAsync();
     }
@@ -201,7 +201,7 @@ public class LeadCommandHandlersTests
     [Fact]
     public async Task Convert_UnlinkedLead_CreatesCustomerAndMarksConverted()
     {
-        var lead = Lead.Create("Maria Clara Santos", 1, phone: "0917", email: "maria@example.com")
+        var lead = Lead.Create("Maria Clara Santos", 1, phone: "0917-123-4567", email: "maria@example.com")
             .With("LeadID", 5);
         _leads.GetByIdAsync(5).Returns(lead);
 
@@ -213,7 +213,7 @@ public class LeadCommandHandlersTests
         Assert.NotNull(lead.Customer);
         Assert.Equal("Maria Clara", lead.Customer!.FirstName);
         Assert.Equal("Santos", lead.Customer.LastName);
-        Assert.Equal("0917", lead.Customer.Phone);
+        Assert.Equal("0917-123-4567", lead.Customer.Phone);
         Assert.Equal("maria@example.com", lead.Customer.Email);
 
         await _customers.Received(1).AddAsync(Arg.Is<Customer>(customer =>
