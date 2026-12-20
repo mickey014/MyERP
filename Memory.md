@@ -406,6 +406,39 @@ Phase (12) End
 
 Phase (12) End
 
+### 2026-12-20 — Phase 13 validation sweep
+
+- Scope: ported the scaffold Phase 13 validation sweep into MyERP's layered
+  design. Added shared numeric/date/phone limits in
+  `ValidationLimits`, DataAnnotations and query guards for DTOs/view models,
+  entity/domain-service rules across POS and CRM, active customer and payment
+  method checks during checkout, historical overdue follow-up support, global
+  antiforgery validation, and unit/integration coverage. Updated the Selenium
+  phone generator to produce digits-only values accepted by the new contact
+  phone rule. No schema change or migration.
+- Key files: `MyERP.Domain/Common/ValidationLimits.cs`,
+  `MyERP.Application/Validation/ValidationAttributes.cs`,
+  `MyERP.Application/Validation/QueryGuard.cs`,
+  `MyERP.Domain/Entities/Sale.cs`, `MyERP.Domain/Entities/FollowUp.cs`,
+  `MyERP.Domain/Services/SaleDomainService.cs`,
+  `MyERP.Web/DependencyInjection.cs`,
+  `tests/MyERP.IntegrationTests/Phase13/ValidationSweepTests.cs`,
+  `tests/MyERP.UnitTests/Validation/`,
+  `tests/MyERP.SeleniumTests/Infrastructure/E2EJourney.cs`.
+- Branch / commits: `agents/validation-sweep` — `c88717b`
+  (`feat(validation): port Phase 13 validation sweep`).
+- Verification: `dotnet build MyERP.slnx` 0 errors (96 pre-existing NuGet
+  advisory warnings); `dotnet test MyERP.slnx` passed 526 unit + 365 integration
+  (14 Selenium skipped by default); `dotnet ef migrations
+  has-pending-model-changes` reported no changes; `--seed` run twice added 0
+  rows both times; `Smoke-Test.ps1` passed 47/47; `Run-Selenium.ps1
+  -SkipBuild -SkipSeed` passed 14/14 with 0 skipped; `graphify update .`
+  rebuilt the graph (5134 nodes, 14283 edges, 307 communities) and
+  `graphify def ValidationSweepTests` / `graphify query "ValidationSweep"`
+  confirmed the new tests appear.
+
+Phase (13) End
+
 ## Entry template
 
 ```markdown
