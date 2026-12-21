@@ -439,6 +439,54 @@ Phase (12) End
 
 Phase (13) End
 
+### 2026-12-21 — Phase 15 CRM ownership and follow-up notifications
+
+- Scope: ported the scaffold Phase 15 ownership + navbar notification bell into
+  MyERP's layered design. Shared `AppRoles.CrmFull` drives `AppPolicies.CrmFull`
+  and assignee eligibility; `AssigneeDomainService` rejects new inactive,
+  ineligible, or unknown owners with "Choose someone from the list." while
+  allowing clearing and unchanged inactive owners. Lead, Opportunity, Activity,
+  and FollowUp create/edit forms gained an "Assigned to" dropdown (blank posts
+  Unassigned; Create GET preselects the signed-in user; deactivated current
+  owners stay as "(no longer active)"). Lists/cards show owner names, including
+  deactivated accounts; `mine=true` filters rows while Lead and Follow-up counts
+  stay global; Follow-up completion redirect preserves `status`, `mine`, and
+  `search`. Added the shared navbar bell (CRM-full users only, overdue red vs
+  amber badge, `9+` cap, five oldest due/overdue follow-ups with link context
+  and "See all my follow-ups", failures logged to an empty bell). No schema
+  change or migration (`AssignedTo` already existed).
+- Key files: `MyERP.Domain/Services/AssigneeDomainService.cs`,
+  `MyERP.Domain/RepositoryInterface/IAssigneeRepository.cs`,
+  `MyERP.Infrastructure/Repository/AssigneeRepository.cs`,
+  `MyERP.Infrastructure/Repository/FollowUpQueryRepository.cs`,
+  `MyERP.Application/QueryHandlers/AssigneeQueryHandlers.cs`,
+  `MyERP.Application/QueryHandlers/FollowUpQueryHandlers.cs`,
+  `MyERP.Web/Modules/CRM/ViewModels/Shared/AssigneeOptionMappings.cs`,
+  `MyERP.Web/Modules/CRM/Controllers/FollowUpsController.cs`,
+  `MyERP.Web/ViewComponents/NotificationsViewComponent.cs`,
+  `MyERP.Web/Views/Shared/Components/Notifications/Default.cshtml`,
+  `tests/MyERP.IntegrationTests/Phase15/OwnershipAndNotificationsTests.cs`,
+  `tests/MyERP.UnitTests/Services/AssigneeDomainServiceTests.cs`,
+  `tests/MyERP.UnitTests/Handlers/OwnershipReadSideTests.cs`,
+  `tests/MyERP.UnitTests/Modules/NotificationsViewModelTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/CrmJourneyTests.cs`,
+  `docs/TESTING.md`.
+- Branch / commits: `agents/ownership-notifications` — `ee5a601`
+  (`feat(crm): port Phase 15 ownership and follow-up notifications`), plus this
+  memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors (only pre-existing NuGet
+  advisory warnings); `dotnet test MyERP.slnx --no-build` passed 549 unit + 374
+  integration (15 Selenium skipped by default); `.\Scripts\Run-Selenium.ps1
+  -SkipBuild` passed 15/15 with 0 skipped (Pos 6, Crm 6, DarkMode 1, AdminUsers
+  1, Reports 1); `dotnet ef migrations has-pending-model-changes` reported no
+  changes; `graphify update .` rebuilt the graph (5339 nodes, 14826 edges, 330
+  communities) and `graphify def NotificationsViewComponent` /
+  `graphify def AssigneeDomainService` / `graphify def AssigneeRepository` /
+  `graphify query "OwnershipAndNotificationsTests"` confirmed the new symbols
+  and tests appear.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown
