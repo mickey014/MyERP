@@ -25,10 +25,17 @@ namespace MyERP.Infrastructure.Repository
 
         public async Task<OpportunityBoardReadModel> GetBoardAsync(
             string? search = null,
+            string? assignedTo = null,
             CancellationToken cancellationToken = default)
         {
             var query = applicationDbContext.Opportunities
                 .AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(assignedTo))
+            {
+                var ownerId = assignedTo.Trim();
+                query = query.Where(opportunity => opportunity.AssignedTo == ownerId);
+            }
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -52,7 +59,8 @@ namespace MyERP.Infrastructure.Repository
                     CustomerName = opportunity.Customer.FirstName + " " + opportunity.Customer.LastName,
                     EstimatedValue = opportunity.EstimatedValue,
                     ExpectedCloseDate = opportunity.ExpectedCloseDate,
-                    OpportunityStageID = opportunity.OpportunityStageID
+                    OpportunityStageID = opportunity.OpportunityStageID,
+                    AssignedTo = opportunity.AssignedTo
                 })
                 .ToListAsync(cancellationToken);
 
@@ -127,7 +135,8 @@ namespace MyERP.Infrastructure.Repository
                     OpportunityStageID = opportunity.OpportunityStageID,
                     EstimatedValue = opportunity.EstimatedValue,
                     ExpectedCloseDate = opportunity.ExpectedCloseDate,
-                    Description = opportunity.Description
+                    Description = opportunity.Description,
+                    AssignedTo = opportunity.AssignedTo
                 })
                 .FirstOrDefaultAsync(cancellationToken);
         }

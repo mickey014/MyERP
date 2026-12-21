@@ -50,8 +50,7 @@ public static class AppPolicies
         options.AddPolicy(CrmEnter, policy => policy.RequireRole(
             AppRoles.Administrator, AppRoles.Manager, AppRoles.Cashier, AppRoles.Sales, AppRoles.CrmUser));
 
-        options.AddPolicy(CrmFull, policy => policy.RequireRole(
-            AppRoles.Administrator, AppRoles.Manager, AppRoles.Sales, AppRoles.CrmUser));
+        options.AddPolicy(CrmFull, policy => policy.RequireRole(AppRoles.CrmFull));
 
         options.AddPolicy(ReportsAccess, policy => policy.RequireRole(
             AppRoles.Administrator, AppRoles.Manager));

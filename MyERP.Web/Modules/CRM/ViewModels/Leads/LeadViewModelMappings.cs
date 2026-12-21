@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MyERP.Application.Dtos.Leads;
+using MyERP.Application.ReadModels.Crm;
 using MyERP.Application.ReadModels.Leads;
+using MyERP.Web.Modules.CRM.ViewModels.Shared;
 
 namespace MyERP.Web.Modules.CRM.ViewModels.Leads
 {
@@ -18,6 +20,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
         {
             Search = search,
             StatusId = statusId,
+            Mine = list.Mine,
             TotalCount = list.TotalCount,
             StatusFilters = list.Statuses
                 .Select(status => new LeadStatusFilterViewModel
@@ -39,6 +42,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
                     StatusName = lead.StatusName,
                     CreatedAt = lead.CreatedAt,
                     CustomerID = lead.CustomerID,
+                    OwnerName = lead.OwnerName,
 
                     // A fresh key per row per page view: this page may convert
                     // each of these leads once, however often a row is clicked.
@@ -57,7 +61,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
             Phone = lead.Phone,
             LeadSourceId = lead.LeadSourceID,
             LeadStatusId = lead.LeadStatusID,
-            EstimatedValue = lead.EstimatedValue
+            EstimatedValue = lead.EstimatedValue,
+            AssignedTo = lead.AssignedTo
         };
 
         /// <summary>The form shown again after a failed post, keeping what the user typed.</summary>
@@ -74,7 +79,10 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
             Phone = request.Phone,
             LeadSourceId = request.LeadSourceId,
             LeadStatusId = request.LeadStatusId,
-            EstimatedValue = request.EstimatedValue
+            EstimatedValue = request.EstimatedValue,
+            AssignedTo = string.IsNullOrWhiteSpace(request.AssignedTo)
+                ? null
+                : request.AssignedTo.Trim()
         };
 
         /// <summary>Fills both dropdowns, marking the current choice.</summary>
@@ -101,6 +109,13 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
                     option.Id == form.LeadSourceId)));
 
             form.SourceOptions = sources;
+        }
+
+        public static void ApplyAssigneeOptions(
+            this LeadFormViewModel form,
+            AssigneeOptionsReadModel options)
+        {
+            form.AssigneeOptions = AssigneeOptionMappings.ToSelectList(options, form.AssignedTo);
         }
     }
 }

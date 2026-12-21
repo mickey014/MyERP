@@ -122,9 +122,9 @@ public class LeadTests
         var lead = Lead.Create("Old Name", 1, phone: "0917-123-4567", estimatedValue: 100m);
 
         Assert.Throws<DomainException>(() =>
-            lead.Update("New Name", 2, null, null, "not-a-phone", 200m));
+            lead.Update("New Name", 2, null, null, "not-a-phone", 200m, null));
         Assert.Throws<DomainException>(() =>
-            lead.Update("New Name", 2, null, null, "0999-123-4567", 12.345m));
+            lead.Update("New Name", 2, null, null, "0999-123-4567", 12.345m, null));
 
         Assert.Equal("Old Name", lead.LeadName);
         Assert.Equal("0917-123-4567", lead.Phone);
@@ -144,7 +144,7 @@ public class LeadTests
     {
         var lead = Lead.Create("Old Name", 1, leadSourceId: 1, estimatedValue: 100m);
 
-        lead.Update("New Name", 2, 3, "new@example.com", "0999-123-4567", 500m);
+        lead.Update("New Name", 2, 3, "new@example.com", "0999-123-4567", 500m, "rep-1");
 
         Assert.Equal("New Name", lead.LeadName);
         Assert.Equal(2, lead.LeadStatusID);
@@ -152,6 +152,7 @@ public class LeadTests
         Assert.Equal("new@example.com", lead.Email);
         Assert.Equal("0999-123-4567", lead.Phone);
         Assert.Equal(500m, lead.EstimatedValue);
+        Assert.Equal("rep-1", lead.AssignedTo);
     }
 
     [Fact]
@@ -160,7 +161,7 @@ public class LeadTests
         var lead = Lead.Create("Old Name", 1);
 
         var exception = Assert.Throws<DomainException>(() =>
-            lead.Update("   ", 2, null, null, null, null));
+            lead.Update("   ", 2, null, null, null, null, null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal("Old Name", lead.LeadName);

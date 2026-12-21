@@ -123,11 +123,13 @@ public class FollowUpTests
 
         followUp.Update(
             FutureDay.AddDays(17).AddHours(18),
-            "  New notes  ");
+            "  New notes  ",
+            " rep-1 ");
 
         Assert.Equal(FutureDay.AddDays(17), followUp.DueDate);
         Assert.Equal("New notes", followUp.Notes);
         Assert.Equal(5, followUp.CustomerID);
+        Assert.Equal("rep-1", followUp.AssignedTo);
     }
 
     [Fact]
@@ -138,7 +140,8 @@ public class FollowUpTests
         var exception = Assert.Throws<DomainException>(() =>
             followUp.Update(
                 FutureDay.AddDays(17),
-                new string('a', FollowUp.NotesMaxLength + 1)));
+                new string('a', FollowUp.NotesMaxLength + 1),
+                null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal(FutureDay, followUp.DueDate);
@@ -151,7 +154,7 @@ public class FollowUpTests
         var past = DateTime.Today.AddDays(-3);
         var followUp = FollowUp.CreateHistorical(past, "Old notes");
 
-        followUp.Update(past, "Updated notes");
+        followUp.Update(past, "Updated notes", null);
 
         Assert.Equal(past, followUp.DueDate);
         Assert.Equal("Updated notes", followUp.Notes);
@@ -164,7 +167,7 @@ public class FollowUpTests
         var followUp = FollowUp.CreateHistorical(past, "Old notes");
 
         var exception = Assert.Throws<DomainException>(
-            () => followUp.Update(past.AddDays(-1), "Updated notes"));
+            () => followUp.Update(past.AddDays(-1), "Updated notes", null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal("A follow-up can't be moved to a date in the past.", exception.Message);
@@ -180,7 +183,7 @@ public class FollowUpTests
         var followUp = FollowUp.Create(FutureDay, "Old notes");
 
         var exception = Assert.Throws<DomainException>(
-            () => followUp.Update(new DateTime(year, month, day), "Updated notes"));
+            () => followUp.Update(new DateTime(year, month, day), "Updated notes", null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal(FutureDay, followUp.DueDate);

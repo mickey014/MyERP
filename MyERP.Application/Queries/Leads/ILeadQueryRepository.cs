@@ -11,6 +11,7 @@ public interface ILeadQueryRepository
     Task<LeadListReadModel> GetListAsync(
         string? search = null,
         int? leadStatusId = null,
+        string? assignedTo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Returns null when the lead does not exist.</summary>

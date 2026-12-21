@@ -132,9 +132,9 @@ public class OpportunityTests
         var opportunity = Opportunity.Create(1, "Old Name", 1, 100m, new DateTime(2027, 3, 1));
 
         Assert.Throws<DomainException>(() =>
-            opportunity.Update(1, "New Name", 2, 12.345m, new DateTime(2027, 4, 1), null));
+            opportunity.Update(1, "New Name", 2, 12.345m, new DateTime(2027, 4, 1), null, null));
         Assert.Throws<DomainException>(() =>
-            opportunity.Update(1, "New Name", 2, 200m, new DateTime(2101, 1, 1), null));
+            opportunity.Update(1, "New Name", 2, 200m, new DateTime(2101, 1, 1), null, null));
 
         Assert.Equal("Old Name", opportunity.Name);
         Assert.Equal(1, opportunity.OpportunityStageID);
@@ -153,7 +153,8 @@ public class OpportunityTests
             opportunityStageId: 4,
             estimatedValue: 500m,
             expectedCloseDate: new DateTime(2027, 3, 1),
-            description: "  Bigger deal  ");
+            description: "  Bigger deal  ",
+            assignedTo: " rep-1 ");
 
         Assert.Equal(2, opportunity.CustomerID);
         Assert.Equal("New Name", opportunity.Name);
@@ -161,6 +162,7 @@ public class OpportunityTests
         Assert.Equal(500m, opportunity.EstimatedValue);
         Assert.Equal(new DateTime(2027, 3, 1), opportunity.ExpectedCloseDate);
         Assert.Equal("Bigger deal", opportunity.Description);
+        Assert.Equal("rep-1", opportunity.AssignedTo);
     }
 
     [Fact]
@@ -169,7 +171,7 @@ public class OpportunityTests
         var opportunity = Opportunity.Create(1, "Old Name", 1, 100m);
 
         var exception = Assert.Throws<DomainException>(() =>
-            opportunity.Update(1, "   ", 2, 500m, null, null));
+            opportunity.Update(1, "   ", 2, 500m, null, null, null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal("Old Name", opportunity.Name);

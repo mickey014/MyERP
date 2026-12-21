@@ -14,12 +14,14 @@ public class OpportunityCommandHandlersTests
 {
     private readonly IOpportunityRepository _opportunities = Substitute.For<IOpportunityRepository>();
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
+    private readonly IAssigneeRepository _assignees = Substitute.For<IAssigneeRepository>();
     private readonly OpportunityCommandHandlers _handlers;
 
     public OpportunityCommandHandlersTests()
     {
         var opportunityRules = new OpportunityDomainService(_opportunities, _customers);
-        _handlers = new OpportunityCommandHandlers(_opportunities, opportunityRules);
+        _handlers = new OpportunityCommandHandlers(
+            _opportunities, opportunityRules, new AssigneeDomainService(_assignees));
 
         // Every test starts from a board where the customer and stage exist.
         _customers.ExistsAsync(1).Returns(true);
@@ -32,7 +34,8 @@ public class OpportunityCommandHandlersTests
         int? stageId = 1,
         decimal? estimatedValue = 48000m,
         DateTime? expectedCloseDate = null,
-        string? description = null) =>
+        string? description = null,
+        string? assignedTo = null) =>
         new()
         {
             CustomerId = customerId,
@@ -40,7 +43,8 @@ public class OpportunityCommandHandlersTests
             OpportunityStageId = stageId,
             EstimatedValue = estimatedValue,
             ExpectedCloseDate = expectedCloseDate,
-            Description = description
+            Description = description,
+            AssignedTo = assignedTo
         };
 
     // ------------------------------------------------------------------
@@ -72,8 +76,10 @@ public class OpportunityCommandHandlersTests
     [Fact]
     public async Task Create_WithAssignedTo_StampsOpportunityOwner()
     {
+        _assignees.IsActiveCrmUserAsync("owner-1").Returns(true);
+
         var result = await _handlers.Handle(
-            new CreateOpportunityCommand(Request(), Guid.NewGuid(), "owner-1"),
+            new CreateOpportunityCommand(Request(assignedTo: "owner-1"), Guid.NewGuid()),
             default);
 
         Assert.True(result.Succeeded);

@@ -9,5 +9,7 @@ namespace MyERP.Application.Queries.FollowUps;
 /// </summary>
 public sealed record GetFollowUpListQuery(
     string? Status = null,
-    string? Search = null)
+    string? Search = null,
+    bool Mine = false,
+    string? CurrentUserId = null)
     : IQuery<FollowUpListReadModel>;

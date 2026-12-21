@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Opportunities;
 using MyERP.Application.Dtos.Opportunities;
+using MyERP.Application.Queries.Crm;
 using MyERP.Application.Queries.Opportunities;
 using MyERP.Domain.Enums;
 using MyERP.Web.Extensions;
@@ -27,10 +28,11 @@ namespace MyERP.Web.Modules.CRM.Controllers
         [HttpGet("")]
         public async Task<IActionResult> Index(
             string? search,
-            CancellationToken cancellationToken)
+            bool mine = false,
+            CancellationToken cancellationToken = default)
         {
             var board = await sender.Send(
-                new GetOpportunityBoardQuery(search),
+                new GetOpportunityBoardQuery(search, mine, User.GetUserId()),
                 cancellationToken);
 
             return View(board.ToBoardViewModel(search));
@@ -42,7 +44,13 @@ namespace MyERP.Web.Modules.CRM.Controllers
             CancellationToken cancellationToken)
         {
             // A fresh key per page view: this page may create one deal, however often it is submitted.
-            var form = new OpportunityFormViewModel { IdempotencyKey = Guid.NewGuid() };
+            var form = new OpportunityFormViewModel
+            {
+                IdempotencyKey = Guid.NewGuid(),
+
+                // New work starts with whoever creates it; change it on the form.
+                AssignedTo = User.GetUserId()
+            };
 
             var options = await sender.Send(
                 new GetOpportunityFormOptionsQuery(customerId),
@@ -53,6 +61,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
             form.CustomerId = customerId;
             form.OpportunityStageId = options.Stages.FirstOrDefault()?.Id;
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -75,6 +86,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 cancellationToken);
 
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -106,7 +120,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateOpportunityCommand(request, idempotencyKey, User.GetUserId()),
+                new CreateOpportunityCommand(request, idempotencyKey),
                 cancellationToken);
 
             if (!result.Succeeded)
@@ -189,6 +203,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 cancellationToken);
 
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
         }
     }
 }

@@ -1,0 +1,40 @@
+@model MyERP.Web.ViewModels.NotificationsViewModel
+
+<li class="nav-item dropdown">
+    <a class="btn nav-icon-btn erp-bell" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
+       title="Notifications" aria-label="@(Model.Count == 0 ? "Notifications" : "Notifications: " + Model.Count + " follow-ups due")">
+        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+        @if (Model.Count > 0)
+        {
+            <span class="erp-bell__badge@(Model.OverdueCount > 0 ? " is-overdue" : "")">@Model.BadgeText</span>
+        }
+    </a>
+    <div class="dropdown-menu dropdown-menu-end erp-bell__menu">
+        <div class="erp-bell__header">Follow-ups due</div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="erp-bell__empty">You're all caught up.</div>
+        }
+        else
+        {
+            foreach (var item in Model.Items)
+            {
+                <a class="dropdown-item erp-bell__item" asp-controller="FollowUps" asp-action="Edit" asp-route-id="@item.FollowUpID">
+                    <span class="erp-bell__title">@item.Title</span>
+                    <span class="erp-bell__context">@item.Context</span>
+                    <span class="erp-bell__due@(item.IsOverdue ? " is-overdue" : "")">@item.DueText</span>
+                </a>
+            }
+
+            if (Model.MoreCount > 0)
+            {
+                <div class="erp-bell__more">and @Model.MoreCount more</div>
+            }
+
+            <a class="dropdown-item erp-bell__footer" asp-controller="FollowUps" asp-action="Index" asp-route-status="pending" asp-route-mine="true">
+                See all my follow-ups
+            </a>
+        }
+    </div>
+</li>

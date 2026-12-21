@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Leads;
 using MyERP.Application.Dtos.Leads;
+using MyERP.Application.Queries.Crm;
 using MyERP.Application.Queries.Customers;
 using MyERP.Application.Queries.Leads;
 using MyERP.Domain.Enums;
@@ -29,10 +30,11 @@ namespace MyERP.Web.Modules.CRM.Controllers
         public async Task<IActionResult> Index(
             string? search,
             int? statusId,
-            CancellationToken cancellationToken)
+            bool mine = false,
+            CancellationToken cancellationToken = default)
         {
             var leads = await sender.Send(
-                new GetLeadsQuery(search, statusId),
+                new GetLeadsQuery(search, statusId, mine, User.GetUserId()),
                 cancellationToken);
 
             return View(leads.ToIndexViewModel(search, statusId));
@@ -44,7 +46,13 @@ namespace MyERP.Web.Modules.CRM.Controllers
             CancellationToken cancellationToken)
         {
             // A fresh key per page view: this page may create one lead, however often it is submitted.
-            var form = new LeadFormViewModel { IdempotencyKey = Guid.NewGuid() };
+            var form = new LeadFormViewModel
+            {
+                IdempotencyKey = Guid.NewGuid(),
+
+                // New work starts with whoever creates it; change it on the form.
+                AssignedTo = User.GetUserId()
+            };
 
             // Creating a lead from a customer's profile pre-fills it from them.
             if (customerId.HasValue)
@@ -67,6 +75,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
             // New leads start at the first status in the pipeline ("New").
             form.LeadStatusId = options.Statuses.FirstOrDefault()?.Id;
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -83,6 +94,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
 
             var form = lead.ToFormViewModel();
             form.ApplyOptions(await sender.Send(new GetLeadFormOptionsQuery(), cancellationToken));
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -114,7 +128,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateLeadCommand(request, idempotencyKey, User.GetUserId()),
+                new CreateLeadCommand(request, idempotencyKey),
                 cancellationToken);
 
             if (!result.Succeeded)
@@ -215,6 +229,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
         {
             var options = await sender.Send(new GetLeadFormOptionsQuery(), cancellationToken);
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
         }
     }
 }

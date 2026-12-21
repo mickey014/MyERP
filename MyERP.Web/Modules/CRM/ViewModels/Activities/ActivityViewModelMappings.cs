@@ -16,6 +16,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
         public static ActivityListViewModel ToListViewModel(
             this ActivityListReadModel list) => new()
         {
+            Mine = list.Mine,
             Search = list.Search,
             ActivityTypeId = list.ActivityTypeId,
             Status = list.Status,
@@ -33,6 +34,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
                     TypeName = activity.TypeName,
                     ActivityDate = activity.ActivityDate,
                     IsCompleted = activity.IsCompleted,
+                    OwnerName = activity.OwnerName,
                     CustomerID = activity.CustomerID,
                     CustomerName = activity.CustomerName,
                     LeadID = activity.LeadID,
@@ -58,7 +60,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
             LeadID = activity.LeadID,
             LeadName = activity.LeadName,
             OpportunityID = activity.OpportunityID,
-            OpportunityName = activity.OpportunityName
+            OpportunityName = activity.OpportunityName,
+            AssignedTo = activity.AssignedTo
         };
 
         /// <summary>The form shown again after a failed post, keeping what the user typed.</summary>
@@ -76,7 +79,10 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
             IsCompleted = request.IsCompleted,
             CustomerID = request.CustomerId is > 0 ? request.CustomerId : null,
             LeadID = request.LeadId is > 0 ? request.LeadId : null,
-            OpportunityID = request.OpportunityId is > 0 ? request.OpportunityId : null
+            OpportunityID = request.OpportunityId is > 0 ? request.OpportunityId : null,
+            AssignedTo = string.IsNullOrWhiteSpace(request.AssignedTo)
+                ? null
+                : request.AssignedTo.Trim()
         };
 
         /// <summary>Fills the type dropdown and all three link dropdowns.</summary>
@@ -120,6 +126,13 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
             form.CustomerOptions = customers;
             form.LeadOptions = leads;
             form.OpportunityOptions = opportunities;
+        }
+
+        public static void ApplyAssigneeOptions(
+            this ActivityFormViewModel form,
+            AssigneeOptionsReadModel options)
+        {
+            form.AssigneeOptions = AssigneeOptionMappings.ToSelectList(options, form.AssignedTo);
         }
     }
 }

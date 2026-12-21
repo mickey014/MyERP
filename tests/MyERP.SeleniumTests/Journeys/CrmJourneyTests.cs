@@ -91,6 +91,55 @@ public class CrmJourneyTests : E2ETestBase
     }
 
     [E2EWriteFact]
+    public void Ownership_And_Notifications_Journey_Assigns_FollowUps_And_Shows_The_Bell()
+    {
+        var lastName = E2EJourney.NextLastName();
+        var adminNotes = $"E2E admin reminder {lastName}";
+        var repNotes = $"E2E due today {lastName}";
+        var repName = E2EJourney.NextUserFullName();
+        var repEmail = E2EJourney.NextUserEmail();
+        var repPassword = E2EJourney.NextUserPassword();
+
+        // The administrator schedules a follow-up owned by the administrator.
+        Journey.CreateCustomer("E2E", lastName, E2EJourney.NextPhone());
+        Journey.CreateFollowUp(lastName, adminNotes);
+
+        // A fresh CRM user owns a follow-up due today (the form preselects its creator).
+        Journey.Open("/Admin/Users");
+        Journey.CreateAdminUser(repName, repEmail, "CRM User", repPassword);
+
+        Journey.SignOut();
+        Journey.SignIn(repEmail, repPassword);
+        Journey.WaitForPathEndsWith("/Modules");
+
+        Journey.CreateFollowUp(lastName, repNotes, DateTime.Today);
+
+        // "Assigned to me" narrows the rows to the signed-in user's own work.
+        Journey.Open("/CRM/FollowUps?mine=true");
+        var repRow = Journey.WaitForRow(repNotes);
+        Assert.Contains(repName, repRow.Text);
+        Assert.DoesNotContain(adminNotes, Driver.PageSource);
+
+        Journey.Open("/CRM/FollowUps");
+        Journey.WaitForRow(adminNotes);
+        Journey.WaitForRow(repNotes);
+
+        // The bell on every page carries the due-today follow-up and its links.
+        Journey.Open("/Modules");
+        Journey.WaitForBellBadge("1");
+        Journey.OpenNotificationsBell();
+        var bell = Driver.FindElement(By.CssSelector(".erp-bell__menu"));
+        Wait(Driver).Until(_ => bell.Text.Contains(repNotes));
+        Assert.Contains("Due today", bell.Text);
+        Assert.Contains("See all my follow-ups", bell.Text);
+
+        // Restore the seeded administrator session for the rest of the class.
+        Journey.SignOut();
+        Journey.SignIn(E2EEnvironment.Email, E2EEnvironment.Password);
+        Journey.WaitForPathEndsWith("/Modules");
+    }
+
+    [E2EWriteFact]
     public void Lead_And_Customer_Note_Journey_Creates_Records_As_The_SignedIn_User()
     {
         var lastName = E2EJourney.NextLastName();

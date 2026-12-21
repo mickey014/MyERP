@@ -33,4 +33,7 @@ public class OpportunityRequestDto
 
     [StringLength(Opportunity.DescriptionMaxLength)]
     public string? Description { get; set; }
+
+    /// <summary>ApplicationUser.Id of the owner; blank means Unassigned.</summary>
+    public string? AssignedTo { get; set; }
 }

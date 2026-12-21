@@ -9,6 +9,5 @@ namespace MyERP.Application.Commands.FollowUps;
 /// </summary>
 public sealed record CreateFollowUpCommand(
     FollowUpRequestDto Request,
-    Guid IdempotencyKey,
-    string? AssignedTo = null)
+    Guid IdempotencyKey)
     : ICommand, IIdempotentCommand;

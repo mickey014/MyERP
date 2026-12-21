@@ -9,6 +9,5 @@ namespace MyERP.Application.Commands.Leads;
 /// </summary>
 public sealed record CreateLeadCommand(
     LeadRequestDto Request,
-    Guid IdempotencyKey,
-    string? AssignedTo = null)
+    Guid IdempotencyKey)
     : ICommand, IIdempotentCommand;

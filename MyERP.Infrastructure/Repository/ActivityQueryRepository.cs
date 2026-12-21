@@ -26,6 +26,7 @@ namespace MyERP.Infrastructure.Repository
             string? search = null,
             int? activityTypeId = null,
             bool? isCompleted = null,
+            string? assignedTo = null,
             CancellationToken cancellationToken = default)
         {
             var query = applicationDbContext.Activities
@@ -39,6 +40,12 @@ namespace MyERP.Infrastructure.Repository
             if (isCompleted.HasValue)
             {
                 query = query.Where(activity => activity.IsCompleted == isCompleted.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(assignedTo))
+            {
+                var ownerId = assignedTo.Trim();
+                query = query.Where(activity => activity.AssignedTo == ownerId);
             }
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -66,7 +73,8 @@ namespace MyERP.Infrastructure.Repository
                     LeadID = activity.LeadID,
                     LeadName = activity.Lead == null ? null : activity.Lead.LeadName,
                     OpportunityID = activity.OpportunityID,
-                    OpportunityName = activity.Opportunity == null ? null : activity.Opportunity.Name
+                    OpportunityName = activity.Opportunity == null ? null : activity.Opportunity.Name,
+                    AssignedTo = activity.AssignedTo
                 })
                 .ToListAsync(cancellationToken);
 
@@ -113,7 +121,8 @@ namespace MyERP.Infrastructure.Repository
                     LeadID = activity.LeadID,
                     LeadName = activity.Lead == null ? null : activity.Lead.LeadName,
                     OpportunityID = activity.OpportunityID,
-                    OpportunityName = activity.Opportunity == null ? null : activity.Opportunity.Name
+                    OpportunityName = activity.Opportunity == null ? null : activity.Opportunity.Name,
+                    AssignedTo = activity.AssignedTo
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 

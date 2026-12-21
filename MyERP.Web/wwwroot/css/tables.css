@@ -137,6 +137,19 @@
     max-width: 240px;
 }
 
+/* ---- "Assigned to me" toggle in list toolbars (Phase 15) ------------------ */
+
+.mine-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--erp-text-muted);
+    cursor: pointer;
+}
+
 /* Administration tabs + audit change details */
 .admin-tabs {
     display: flex;

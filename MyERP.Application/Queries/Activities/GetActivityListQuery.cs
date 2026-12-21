@@ -10,5 +10,7 @@ namespace MyERP.Application.Queries.Activities;
 public sealed record GetActivityListQuery(
     string? Search = null,
     int? ActivityTypeId = null,
-    string? Status = null)
+    string? Status = null,
+    bool Mine = false,
+    string? CurrentUserId = null)
     : IQuery<ActivityListReadModel>;

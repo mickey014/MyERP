@@ -75,6 +75,9 @@
                 </ul>
 
                 <ul class="navbar-nav ms-lg-auto align-items-center flex-row gap-2">
+                    <!-- Notifications (Phase 15) -->
+                    @await Component.InvokeAsync("Notifications")
+
                     <!-- Dark mode -->
                     <li class="nav-item">
                         <button class="btn nav-icon-btn" id="themeToggle" title="Toggle dark mode">

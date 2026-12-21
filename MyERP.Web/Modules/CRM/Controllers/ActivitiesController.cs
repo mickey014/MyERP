@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Activities;
 using MyERP.Application.Dtos.Activities;
 using MyERP.Application.Queries.Activities;
+using MyERP.Application.Queries.Crm;
 using MyERP.Application.ReadModels.Activities;
 using MyERP.Domain.Enums;
 using MyERP.Web.Extensions;
@@ -30,10 +31,11 @@ namespace MyERP.Web.Modules.CRM.Controllers
             string? search,
             int? typeId,
             string? status,
-            CancellationToken cancellationToken)
+            bool mine = false,
+            CancellationToken cancellationToken = default)
         {
             var activities = await sender.Send(
-                new GetActivityListQuery(search, typeId, status),
+                new GetActivityListQuery(search, typeId, status, mine, User.GetUserId()),
                 cancellationToken);
 
             return View(activities.ToListViewModel());
@@ -47,7 +49,13 @@ namespace MyERP.Web.Modules.CRM.Controllers
             CancellationToken cancellationToken)
         {
             // A fresh key per page view: this page may log one activity, however often it is submitted.
-            var form = new ActivityFormViewModel { IdempotencyKey = Guid.NewGuid() };
+            var form = new ActivityFormViewModel
+            {
+                IdempotencyKey = Guid.NewGuid(),
+
+                // New work starts with whoever creates it; change it on the form.
+                AssignedTo = User.GetUserId()
+            };
 
             var options = await sender.Send(
                 new GetActivityFormOptionsQuery(customerId, leadId, opportunityId),
@@ -61,6 +69,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
             form.LeadID = leadId is > 0 ? leadId : null;
             form.OpportunityID = opportunityId is > 0 ? opportunityId : null;
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -84,6 +95,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
 
             // What an activity is linked to is fixed once it is logged.
             form.ApplyTypeOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -115,7 +129,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateActivityCommand(request, idempotencyKey, User.GetUserId()),
+                new CreateActivityCommand(request, idempotencyKey),
                 cancellationToken);
 
             if (!result.Succeeded)
@@ -213,6 +227,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 cancellationToken);
 
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
         }
 
         private async Task RepopulateEditOptionsAsync(
@@ -233,6 +250,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 cancellationToken);
 
             form.ApplyTypeOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
         }
     }
 }

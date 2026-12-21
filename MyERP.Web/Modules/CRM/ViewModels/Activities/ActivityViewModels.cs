@@ -16,6 +16,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
 
         public string? Search { get; set; }
 
+        public bool Mine { get; set; }
+
         public int? ActivityTypeId { get; set; }
 
         /// <summary>"open", "completed", or null for both.</summary>
@@ -34,6 +36,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
         public string TypeName { get; set; } = string.Empty;
         public DateTime ActivityDate { get; set; }
         public bool IsCompleted { get; set; }
+        public string? OwnerName { get; set; }
 
         /// <summary>The state the row's check button asks for when clicked.</summary>
         public bool DesiredCompleted => !IsCompleted;
@@ -77,9 +80,13 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Activities
         [Display(Name = "Completed")]
         public bool IsCompleted { get; set; }
 
+        [Display(Name = "Assigned to")]
+        public string? AssignedTo { get; set; }
+
         public IReadOnlyList<SelectListItem> TypeOptions { get; set; } = [];
         public IReadOnlyList<SelectListItem> CustomerOptions { get; set; } = [];
         public IReadOnlyList<SelectListItem> LeadOptions { get; set; } = [];
         public IReadOnlyList<SelectListItem> OpportunityOptions { get; set; } = [];
+        public IReadOnlyList<SelectListItem> AssigneeOptions { get; set; } = [];
     }
 }

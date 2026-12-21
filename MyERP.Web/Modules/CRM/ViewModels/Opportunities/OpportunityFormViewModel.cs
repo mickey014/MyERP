@@ -49,7 +49,11 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
         [StringLength(Opportunity.DescriptionMaxLength)]
         public string? Description { get; set; }
 
+        [Display(Name = "Assigned to")]
+        public string? AssignedTo { get; set; }
+
         public List<SelectListItem> CustomerOptions { get; set; } = [];
         public List<SelectListItem> StageOptions { get; set; } = [];
+        public IReadOnlyList<SelectListItem> AssigneeOptions { get; set; } = [];
     }
 }

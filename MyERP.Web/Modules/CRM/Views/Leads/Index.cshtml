@@ -29,6 +29,7 @@
     <a asp-controller="Leads"
        asp-action="Index"
        asp-route-search="@Model.Search"
+       asp-route-mine="@(Model.Mine ? "true" : null)"
        class="filter-pill@(Model.StatusId is null ? " is-active" : "")">
         All <span class="filter-pill__count">@Model.TotalCount</span>
     </a>
@@ -38,6 +39,7 @@
            asp-action="Index"
            asp-route-statusId="@status.LeadStatusID"
            asp-route-search="@Model.Search"
+           asp-route-mine="@(Model.Mine ? "true" : null)"
            class="filter-pill@(Model.StatusId == status.LeadStatusID ? " is-active" : "")">
             @status.Name <span class="filter-pill__count">@status.Count</span>
         </a>
@@ -56,11 +58,15 @@
            class="form-control"
            placeholder="Name, email, or phone" />
 
+    <label class="mine-toggle">
+        <input type="checkbox" name="mine" value="true" checked="@Model.Mine" onchange="this.form.submit()" /> Assigned to me
+    </label>
+
     <button type="submit" class="btn btn-soft">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
     </button>
 
-    @if (!string.IsNullOrEmpty(Model.Search))
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.Mine)
     {
         <a asp-controller="Leads"
            asp-action="Index"
@@ -75,6 +81,7 @@
             <tr>
                 <th>Lead</th>
                 <th>Source</th>
+                <th>Owner</th>
                 <th class="text-end">Est. Value</th>
                 <th>Status</th>
                 <th>Added</th>
@@ -85,7 +92,7 @@
             @if (!Model.Items.Any())
             {
                 <tr>
-                    <td colspan="6" class="text-center text-muted py-4">
+                    <td colspan="7" class="text-center text-muted py-4">
                         No leads match — try a different filter, or add one.
                     </td>
                 </tr>
@@ -108,6 +115,7 @@
                         }
                     </td>
                     <td class="text-muted">@(lead.SourceName ?? "—")</td>
+                    <td class="text-muted">@(lead.OwnerName ?? "Unassigned")</td>
                     <td class="text-end">
                         @(lead.EstimatedValue.HasValue
                             ? "₱" + lead.EstimatedValue.Value.ToString("N2")

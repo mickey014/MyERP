@@ -9,6 +9,5 @@ namespace MyERP.Application.Commands.Opportunities;
 /// </summary>
 public sealed record CreateOpportunityCommand(
     OpportunityRequestDto Request,
-    Guid IdempotencyKey,
-    string? AssignedTo = null)
+    Guid IdempotencyKey)
     : ICommand, IIdempotentCommand;

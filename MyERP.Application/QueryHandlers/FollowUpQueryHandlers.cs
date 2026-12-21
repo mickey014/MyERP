@@ -11,12 +11,14 @@ namespace MyERP.Application.QueryHandlers;
 /// </summary>
 public sealed class FollowUpQueryHandlers(
     IFollowUpQueryRepository queries,
-    ICrmLinkQueryRepository links)
+    ICrmLinkQueryRepository links,
+    IAssigneeQueryRepository assignees)
     : IQueryHandler<GetFollowUpListQuery, FollowUpListReadModel>,
       IQueryHandler<GetFollowUpByIdQuery, FollowUpReadModel?>,
-      IQueryHandler<GetFollowUpFormOptionsQuery, FollowUpFormOptionsReadModel>
+      IQueryHandler<GetFollowUpFormOptionsQuery, FollowUpFormOptionsReadModel>,
+      IQueryHandler<GetDueFollowUpsForUserQuery, DueFollowUpsReadModel>
 {
-    public Task<FollowUpListReadModel> Handle(
+    public async Task<FollowUpListReadModel> Handle(
         GetFollowUpListQuery query,
         CancellationToken cancellationToken)
     {
@@ -28,7 +30,34 @@ public sealed class FollowUpQueryHandlers(
             _ => "pending"
         };
 
-        return queries.GetListAsync(status, query.Search, cancellationToken);
+        var list = await queries.GetListAsync(
+            status,
+            query.Search,
+            query.Mine ? query.CurrentUserId : null,
+            cancellationToken);
+
+        list.Mine = query.Mine;
+
+        var names = await assignees.GetNamesAsync(
+            list.Items.Select(item => item.AssignedTo),
+            cancellationToken);
+
+        foreach (var item in list.Items)
+        {
+            item.OwnerName = item.AssignedTo is not null && names.TryGetValue(item.AssignedTo, out var name)
+                ? name
+                : null;
+        }
+
+        return list;
+    }
+
+    /// <summary>The signed-in user's due-today and overdue follow-ups for the navbar bell.</summary>
+    public Task<DueFollowUpsReadModel> Handle(
+        GetDueFollowUpsForUserQuery query,
+        CancellationToken cancellationToken)
+    {
+        return queries.GetDueForUserAsync(query.UserId, query.MaxItems, cancellationToken);
     }
 
     /// <summary>Returns null when the follow-up does not exist.</summary>

@@ -18,13 +18,15 @@ public class ActivityCommandHandlersTests
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
     private readonly ILeadRepository _leads = Substitute.For<ILeadRepository>();
     private readonly IOpportunityRepository _opportunities = Substitute.For<IOpportunityRepository>();
+    private readonly IAssigneeRepository _assignees = Substitute.For<IAssigneeRepository>();
     private readonly ActivityCommandHandlers _handlers;
 
     public ActivityCommandHandlersTests()
     {
         var activityRules = new ActivityDomainService(_activities);
         var links = new CrmLinkDomainService(_customers, _leads, _opportunities);
-        _handlers = new ActivityCommandHandlers(_activities, activityRules, links);
+        _handlers = new ActivityCommandHandlers(
+            _activities, activityRules, links, new AssigneeDomainService(_assignees));
 
         // Every test starts from a database where the type and the customer exist.
         _activities.ActivityTypeExistsAsync(1).Returns(true);
@@ -39,7 +41,8 @@ public class ActivityCommandHandlersTests
         bool isCompleted = false,
         int? customerId = 1,
         int? leadId = null,
-        int? opportunityId = null) =>
+        int? opportunityId = null,
+        string? assignedTo = null) =>
         new()
         {
             ActivityTypeId = activityTypeId,
@@ -49,7 +52,8 @@ public class ActivityCommandHandlersTests
             IsCompleted = isCompleted,
             CustomerId = customerId,
             LeadId = leadId,
-            OpportunityId = opportunityId
+            OpportunityId = opportunityId,
+            AssignedTo = assignedTo
         };
 
     // ------------------------------------------------------------------
@@ -79,8 +83,10 @@ public class ActivityCommandHandlersTests
     [Fact]
     public async Task Create_WithAssignedTo_StampsActivityAssignee()
     {
+        _assignees.IsActiveCrmUserAsync("actor-1").Returns(true);
+
         var result = await _handlers.Handle(
-            new CreateActivityCommand(Request(), Guid.NewGuid(), "actor-1"),
+            new CreateActivityCommand(Request(assignedTo: "actor-1"), Guid.NewGuid()),
             default);
 
         Assert.True(result.Succeeded);

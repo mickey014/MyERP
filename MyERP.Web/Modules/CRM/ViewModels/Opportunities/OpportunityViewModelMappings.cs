@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MyERP.Application.Dtos.Opportunities;
+using MyERP.Application.ReadModels.Crm;
 using MyERP.Application.ReadModels.Opportunities;
+using MyERP.Web.Modules.CRM.ViewModels.Shared;
 
 namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
 {
@@ -16,6 +18,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
             string? search) => new()
         {
             Search = search,
+            Mine = board.Mine,
             OpenCount = board.OpenCount,
             OpenValue = board.OpenValue,
             WonValue = board.WonValue,
@@ -36,6 +39,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
                             EstimatedValue = card.EstimatedValue,
                             ExpectedCloseDate = card.ExpectedCloseDate,
                             OpportunityStageID = card.OpportunityStageID,
+                            OwnerName = card.OwnerName,
                             IsOverdue = card.IsOverdue
                         })
                         .ToList()
@@ -53,7 +57,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
             OpportunityStageId = opportunity.OpportunityStageID,
             EstimatedValue = opportunity.EstimatedValue,
             ExpectedCloseDate = opportunity.ExpectedCloseDate,
-            Description = opportunity.Description
+            Description = opportunity.Description,
+            AssignedTo = opportunity.AssignedTo
         };
 
         /// <summary>The form shown again after a failed post, keeping what the user typed.</summary>
@@ -69,7 +74,10 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
             OpportunityStageId = request.OpportunityStageId,
             EstimatedValue = request.EstimatedValue,
             ExpectedCloseDate = request.ExpectedCloseDate,
-            Description = request.Description
+            Description = request.Description,
+            AssignedTo = string.IsNullOrWhiteSpace(request.AssignedTo)
+                ? null
+                : request.AssignedTo.Trim()
         };
 
         /// <summary>Fills both dropdowns, marking the current choices.</summary>
@@ -98,6 +106,13 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
                     option.Id == form.CustomerId)));
 
             form.CustomerOptions = customers;
+        }
+
+        public static void ApplyAssigneeOptions(
+            this OpportunityFormViewModel form,
+            AssigneeOptionsReadModel options)
+        {
+            form.AssigneeOptions = AssigneeOptionMappings.ToSelectList(options, form.AssignedTo);
         }
     }
 }

@@ -11,12 +11,13 @@ namespace MyERP.Application.QueryHandlers;
 /// </summary>
 public sealed class ActivityQueryHandlers(
     IActivityQueryRepository queries,
-    ICrmLinkQueryRepository links)
+    ICrmLinkQueryRepository links,
+    IAssigneeQueryRepository assignees)
     : IQueryHandler<GetActivityListQuery, ActivityListReadModel>,
       IQueryHandler<GetActivityByIdQuery, ActivityReadModel?>,
       IQueryHandler<GetActivityFormOptionsQuery, ActivityFormOptionsReadModel>
 {
-    public Task<ActivityListReadModel> Handle(
+    public async Task<ActivityListReadModel> Handle(
         GetActivityListQuery query,
         CancellationToken cancellationToken)
     {
@@ -27,11 +28,27 @@ public sealed class ActivityQueryHandlers(
             _ => null
         };
 
-        return queries.GetListAsync(
+        var list = await queries.GetListAsync(
             query.Search,
             query.ActivityTypeId,
             isCompleted,
+            query.Mine ? query.CurrentUserId : null,
             cancellationToken);
+
+        list.Mine = query.Mine;
+
+        var names = await assignees.GetNamesAsync(
+            list.Items.Select(item => item.AssignedTo),
+            cancellationToken);
+
+        foreach (var item in list.Items)
+        {
+            item.OwnerName = item.AssignedTo is not null && names.TryGetValue(item.AssignedTo, out var name)
+                ? name
+                : null;
+        }
+
+        return list;
     }
 
     /// <summary>Returns null when the activity does not exist.</summary>

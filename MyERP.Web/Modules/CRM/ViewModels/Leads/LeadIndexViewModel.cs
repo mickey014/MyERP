@@ -14,6 +14,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
 
         public int? StatusId { get; set; }
 
+        public bool Mine { get; set; }
+
         public int TotalCount { get; set; }
 
         public IReadOnlyList<LeadStatusFilterViewModel> StatusFilters { get; set; } = [];
@@ -41,6 +43,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
         public string StatusName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public int? CustomerID { get; set; }
+        public string? OwnerName { get; set; }
 
         /// <summary>
         /// One-time key for this row's convert action, issued when the list is

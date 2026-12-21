@@ -17,7 +17,8 @@ namespace MyERP.Application.CommandHandlers;
 /// </summary>
 public sealed class OpportunityCommandHandlers(
     IOpportunityRepository opportunities,
-    OpportunityDomainService opportunityRules)
+    OpportunityDomainService opportunityRules,
+    AssigneeDomainService assigneeRules)
     : ICommandHandler<CreateOpportunityCommand>,
       ICommandHandler<UpdateOpportunityCommand>,
       ICommandHandler<MoveOpportunityStageCommand>
@@ -41,6 +42,7 @@ public sealed class OpportunityCommandHandlers(
 
             await opportunityRules.EnsureCustomerExistsAsync(customerId, cancellationToken);
             await opportunityRules.EnsureStageExistsAsync(opportunityStageId, cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, current: null, cancellationToken);
 
             var opportunity = Opportunity.Create(
                 customerId,
@@ -49,7 +51,7 @@ public sealed class OpportunityCommandHandlers(
                 estimatedValue,
                 request.ExpectedCloseDate,
                 request.Description,
-                command.AssignedTo);
+                request.AssignedTo);
 
             await opportunities.AddAsync(opportunity);
             await opportunities.CommitAsync();
@@ -87,6 +89,7 @@ public sealed class OpportunityCommandHandlers(
 
             await opportunityRules.EnsureCustomerExistsAsync(customerId, cancellationToken);
             await opportunityRules.EnsureStageExistsAsync(opportunityStageId, cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, opportunity.AssignedTo, cancellationToken);
 
             opportunity.Update(
                 customerId,
@@ -94,7 +97,8 @@ public sealed class OpportunityCommandHandlers(
                 opportunityStageId,
                 estimatedValue,
                 request.ExpectedCloseDate,
-                request.Description);
+                request.Description,
+                request.AssignedTo);
 
             await opportunities.UpdateAsync(opportunity);
             await opportunities.CommitAsync();

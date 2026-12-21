@@ -84,7 +84,8 @@ namespace MyERP.Domain.Entities
             int opportunityStageId,
             decimal estimatedValue,
             DateTime? expectedCloseDate,
-            string? description)
+            string? description,
+            string? assignedTo)
         {
             EnsureCustomer(customerId);
             EnsureStage(opportunityStageId);
@@ -93,6 +94,7 @@ namespace MyERP.Domain.Entities
 
             CustomerID = customerId;
             OpportunityStageID = opportunityStageId;
+            AssignedTo = string.IsNullOrWhiteSpace(assignedTo) ? null : assignedTo.Trim();
         }
 
         /// <summary>Moves the deal to another stage on the board.</summary>

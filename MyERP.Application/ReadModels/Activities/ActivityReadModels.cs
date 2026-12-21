@@ -5,6 +5,7 @@ namespace MyERP.Application.ReadModels.Activities;
 /// <summary>The Activities list: filters, the type chips, and the rows.</summary>
 public class ActivityListReadModel
 {
+    public bool Mine { get; set; }
     public string? Search { get; set; }
 
     public int? ActivityTypeId { get; set; }
@@ -39,6 +40,8 @@ public class ActivityRowReadModel
     public string? LeadName { get; set; }
     public int? OpportunityID { get; set; }
     public string? OpportunityName { get; set; }
+    public string? AssignedTo { get; set; }
+    public string? OwnerName { get; set; }
 }
 
 /// <summary>The Edit page, pre-filled with the activity as it is stored.</summary>

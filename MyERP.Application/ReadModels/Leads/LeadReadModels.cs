@@ -12,6 +12,8 @@ public class LeadSummaryReadModel
     public string StatusName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public int? CustomerID { get; set; }
+    public string? AssignedTo { get; set; }
+    public string? OwnerName { get; set; }
 }
 
 /// <summary>One clickable pipeline chip: a status and how many leads sit in it.</summary>
@@ -28,6 +30,7 @@ public class LeadStatusCountReadModel
 /// </summary>
 public class LeadListReadModel
 {
+    public bool Mine { get; set; }
     public int TotalCount { get; set; }
     public IReadOnlyList<LeadStatusCountReadModel> Statuses { get; set; } = [];
     public IReadOnlyList<LeadSummaryReadModel> Items { get; set; } = [];
@@ -45,6 +48,7 @@ public class LeadReadModel
     public int LeadStatusID { get; set; }
     public decimal? EstimatedValue { get; set; }
     public string StatusName { get; set; } = string.Empty;
+    public string? AssignedTo { get; set; }
 }
 
 /// <summary>One option in the status or source dropdown.</summary>

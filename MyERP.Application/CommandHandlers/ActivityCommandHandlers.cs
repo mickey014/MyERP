@@ -17,7 +17,8 @@ namespace MyERP.Application.CommandHandlers;
 public sealed class ActivityCommandHandlers(
     IActivityRepository activities,
     ActivityDomainService activityRules,
-    CrmLinkDomainService links)
+    CrmLinkDomainService links,
+    AssigneeDomainService assigneeRules)
     : ICommandHandler<CreateActivityCommand>,
       ICommandHandler<UpdateActivityCommand>,
       ICommandHandler<SetActivityCompletedCommand>
@@ -43,6 +44,7 @@ public sealed class ActivityCommandHandlers(
                 cancellationToken);
 
             await activityRules.EnsureTypeExistsAsync(activityTypeId, cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, current: null, cancellationToken);
 
             // A lead or deal that belongs to a customer also shows on that
             // customer's profile, so the owner becomes the activity's customer.
@@ -61,7 +63,7 @@ public sealed class ActivityCommandHandlers(
                 request.LeadId,
                 request.OpportunityId,
                 request.IsCompleted,
-                command.AssignedTo);
+                request.AssignedTo);
 
             await activities.AddAsync(activity);
             await activities.CommitAsync();
@@ -95,6 +97,7 @@ public sealed class ActivityCommandHandlers(
                 ?? throw new DomainException(ErrorKind.Validation, "Date and time are required.");
 
             await activityRules.EnsureTypeExistsAsync(activityTypeId, cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, activity.AssignedTo, cancellationToken);
 
             // What an activity is linked to is fixed when it is logged.
             activity.Update(
@@ -102,7 +105,8 @@ public sealed class ActivityCommandHandlers(
                 request.Subject,
                 request.Description,
                 activityDate,
-                request.IsCompleted);
+                request.IsCompleted,
+                request.AssignedTo);
 
             await activities.UpdateAsync(activity);
             await activities.CommitAsync();

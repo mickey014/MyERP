@@ -25,6 +25,7 @@ namespace MyERP.Infrastructure.Repository
         public async Task<LeadListReadModel> GetListAsync(
             string? search = null,
             int? leadStatusId = null,
+            string? assignedTo = null,
             CancellationToken cancellationToken = default)
         {
             var query = applicationDbContext.Leads
@@ -33,6 +34,12 @@ namespace MyERP.Infrastructure.Repository
             if (leadStatusId.HasValue)
             {
                 query = query.Where(lead => lead.LeadStatusID == leadStatusId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(assignedTo))
+            {
+                var ownerId = assignedTo.Trim();
+                query = query.Where(lead => lead.AssignedTo == ownerId);
             }
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -57,7 +64,8 @@ namespace MyERP.Infrastructure.Repository
                     EstimatedValue = lead.EstimatedValue,
                     StatusName = lead.LeadStatus.Name,
                     CreatedAt = lead.CreatedAt,
-                    CustomerID = lead.CustomerID
+                    CustomerID = lead.CustomerID,
+                    AssignedTo = lead.AssignedTo
                 })
                 .ToListAsync(cancellationToken);
 
@@ -99,7 +107,8 @@ namespace MyERP.Infrastructure.Repository
                     LeadSourceID = lead.LeadSourceID,
                     LeadStatusID = lead.LeadStatusID,
                     EstimatedValue = lead.EstimatedValue,
-                    StatusName = lead.LeadStatus.Name
+                    StatusName = lead.LeadStatus.Name,
+                    AssignedTo = lead.AssignedTo
                 })
                 .FirstOrDefaultAsync(cancellationToken);
         }

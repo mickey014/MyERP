@@ -34,4 +34,7 @@ public class LeadRequestDto
     [Range(0, 999999999, ErrorMessage = "Estimated value must be between zero and 999,999,999.")]
     [MaxDecimalPlaces(2)]
     public decimal? EstimatedValue { get; set; }
+
+    /// <summary>ApplicationUser.Id of the owner; blank means Unassigned.</summary>
+    public string? AssignedTo { get; set; }
 }

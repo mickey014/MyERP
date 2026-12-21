@@ -93,7 +93,8 @@ namespace MyERP.Domain.Entities
             int? leadSourceId,
             string? email,
             string? phone,
-            decimal? estimatedValue)
+            decimal? estimatedValue,
+            string? assignedTo)
         {
             EnsureStatus(leadStatusId);
 
@@ -101,6 +102,7 @@ namespace MyERP.Domain.Entities
 
             LeadStatusID = leadStatusId;
             LeadSourceID = leadSourceId;
+            AssignedTo = string.IsNullOrWhiteSpace(assignedTo) ? null : assignedTo.Trim();
         }
 
         /// <summary>

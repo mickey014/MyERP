@@ -10,4 +10,7 @@ public static class AppRoles
     public const string CrmUser = "CRM User";
 
     public static readonly string[] All = { Administrator, Manager, Cashier, Sales, CrmUser };
+
+    /// <summary>The roles that can work the CRM pipeline, share assignments, and see due follow-ups.</summary>
+    public static readonly string[] CrmFull = { Administrator, Manager, Sales, CrmUser };
 }

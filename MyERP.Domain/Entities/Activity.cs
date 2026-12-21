@@ -87,7 +87,8 @@ namespace MyERP.Domain.Entities
             string subject,
             string? description,
             DateTime activityDate,
-            bool isCompleted)
+            bool isCompleted,
+            string? assignedTo)
         {
             EnsureType(activityTypeId);
 
@@ -95,6 +96,7 @@ namespace MyERP.Domain.Entities
 
             ActivityTypeID = activityTypeId;
             IsCompleted = isCompleted;
+            AssignedTo = string.IsNullOrWhiteSpace(assignedTo) ? null : assignedTo.Trim();
         }
 
         /// <summary>Marks a planned activity as done. Calling it twice is harmless.</summary>

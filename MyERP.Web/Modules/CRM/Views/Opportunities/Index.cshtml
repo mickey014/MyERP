@@ -56,11 +56,15 @@
            class="form-control"
            placeholder="Deal or customer name" />
 
+    <label class="mine-toggle">
+        <input type="checkbox" name="mine" value="true" checked="@Model.Mine" onchange="this.form.submit()" /> My deals
+    </label>
+
     <button type="submit" class="btn btn-soft">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
     </button>
 
-    @if (!string.IsNullOrEmpty(Model.Search))
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.Mine)
     {
         <a asp-controller="Opportunities" asp-action="Index" class="btn btn-soft">Clear</a>
     }
@@ -91,6 +95,7 @@
                            asp-route-id="@card.CustomerID"
                            class="pipeline__card-customer">@card.CustomerName</a>
                         <div class="pipeline__card-value">&#8369;@card.EstimatedValue.ToString("N2")</div>
+                        <div class="pipeline__card-owner"><i class="fa-regular fa-user" aria-hidden="true"></i> @(card.OwnerName ?? "Unassigned")</div>
 
                         @if (card.ExpectedCloseDate.HasValue)
                         {

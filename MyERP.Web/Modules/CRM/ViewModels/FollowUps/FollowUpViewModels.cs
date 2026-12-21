@@ -18,6 +18,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
 
         public string? Search { get; set; }
 
+        public bool Mine { get; set; }
+
         public int PendingCount { get; set; }
         public int OverdueCount { get; set; }
         public int CompletedCount { get; set; }
@@ -35,6 +37,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
         public bool IsCompleted { get; set; }
         public DateTime? CompletedAt { get; set; }
         public bool IsOverdue { get; set; }
+        public string? OwnerName { get; set; }
 
         /// <summary>The state the row's check button asks for when clicked.</summary>
         public bool DesiredCompleted => !IsCompleted;
@@ -67,8 +70,12 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
         [StringLength(FollowUp.NotesMaxLength)]
         public string? Notes { get; set; }
 
+        [Display(Name = "Assigned to")]
+        public string? AssignedTo { get; set; }
+
         public IReadOnlyList<SelectListItem> CustomerOptions { get; set; } = [];
         public IReadOnlyList<SelectListItem> LeadOptions { get; set; } = [];
         public IReadOnlyList<SelectListItem> OpportunityOptions { get; set; } = [];
+        public IReadOnlyList<SelectListItem> AssigneeOptions { get; set; } = [];
     }
 }

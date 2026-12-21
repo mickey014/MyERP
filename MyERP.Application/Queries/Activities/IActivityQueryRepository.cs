@@ -12,6 +12,7 @@ public interface IActivityQueryRepository
         string? search = null,
         int? activityTypeId = null,
         bool? isCompleted = null,
+        string? assignedTo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Returns null when the activity does not exist.</summary>

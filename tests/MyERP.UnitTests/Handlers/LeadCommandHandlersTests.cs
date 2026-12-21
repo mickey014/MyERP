@@ -16,12 +16,14 @@ public class LeadCommandHandlersTests
 
     private readonly ILeadRepository _leads = Substitute.For<ILeadRepository>();
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
+    private readonly IAssigneeRepository _assignees = Substitute.For<IAssigneeRepository>();
     private readonly LeadCommandHandlers _handlers;
 
     public LeadCommandHandlersTests()
     {
         var leadRules = new LeadDomainService(_leads);
-        _handlers = new LeadCommandHandlers(_leads, _customers, leadRules);
+        _handlers = new LeadCommandHandlers(
+            _leads, _customers, leadRules, new AssigneeDomainService(_assignees));
 
         // Every test starts from a pipeline where the lookup rows exist.
         _leads.StatusExistsAsync(1).Returns(true);
@@ -37,7 +39,8 @@ public class LeadCommandHandlersTests
         string? email = null,
         string? phone = null,
         decimal? estimatedValue = null,
-        int? customerId = null) =>
+        int? customerId = null,
+        string? assignedTo = null) =>
         new()
         {
             LeadName = leadName,
@@ -46,7 +49,8 @@ public class LeadCommandHandlersTests
             Email = email,
             Phone = phone,
             EstimatedValue = estimatedValue,
-            CustomerId = customerId
+            CustomerId = customerId,
+            AssignedTo = assignedTo
         };
 
     // ------------------------------------------------------------------
@@ -78,13 +82,31 @@ public class LeadCommandHandlersTests
     [Fact]
     public async Task Create_WithAssignedTo_StampsLeadAssignee()
     {
+        _assignees.IsActiveCrmUserAsync("rep-1").Returns(true);
+
         var result = await _handlers.Handle(
-            new CreateLeadCommand(Request(), Guid.NewGuid(), "rep-1"),
+            new CreateLeadCommand(Request(assignedTo: "rep-1"), Guid.NewGuid()),
             default);
 
         Assert.True(result.Succeeded);
         await _leads.Received(1).AddAsync(
             Arg.Is<Lead>(lead => lead.AssignedTo == "rep-1"));
+    }
+
+    [Fact]
+    public async Task Create_InactiveAssignee_ReturnsValidationAndDoesNotSave()
+    {
+        _assignees.IsActiveCrmUserAsync("rep-1").Returns(false);
+
+        var result = await _handlers.Handle(
+            new CreateLeadCommand(Request(assignedTo: "rep-1"), Guid.NewGuid()),
+            default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("Choose someone from the list.", result.Error);
+        await _leads.DidNotReceive().AddAsync(Arg.Any<Lead>());
+        await _leads.DidNotReceive().CommitAsync();
     }
 
     [Fact]

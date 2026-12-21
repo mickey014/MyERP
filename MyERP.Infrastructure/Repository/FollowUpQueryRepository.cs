@@ -25,6 +25,7 @@ namespace MyERP.Infrastructure.Repository
         public async Task<FollowUpListReadModel> GetListAsync(
             string status,
             string? search = null,
+            string? assignedTo = null,
             CancellationToken cancellationToken = default)
         {
             var today = DateTime.UtcNow.Date;
@@ -40,6 +41,12 @@ namespace MyERP.Infrastructure.Repository
                 "all" => query,
                 _ => query.Where(followUp => !followUp.IsCompleted)
             };
+
+            if (!string.IsNullOrWhiteSpace(assignedTo))
+            {
+                var ownerId = assignedTo.Trim();
+                query = query.Where(followUp => followUp.AssignedTo == ownerId);
+            }
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -77,7 +84,8 @@ namespace MyERP.Infrastructure.Repository
                     OpportunityID = followUp.OpportunityID,
                     OpportunityName = followUp.Opportunity == null
                         ? null
-                        : followUp.Opportunity.Name
+                        : followUp.Opportunity.Name,
+                    AssignedTo = followUp.AssignedTo
                 })
                 .ToListAsync(cancellationToken);
 
@@ -134,7 +142,8 @@ namespace MyERP.Infrastructure.Repository
                     OpportunityID = followUp.OpportunityID,
                     OpportunityName = followUp.Opportunity == null
                         ? null
-                        : followUp.Opportunity.Name
+                        : followUp.Opportunity.Name,
+                    AssignedTo = followUp.AssignedTo
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -144,6 +153,98 @@ namespace MyERP.Infrastructure.Repository
             }
 
             return followUp;
+        }
+
+        public async Task<DueFollowUpsReadModel> GetDueForUserAsync(
+            string userId,
+            int maxItems,
+            CancellationToken cancellationToken = default)
+        {
+            var today = DateTime.UtcNow.Date;
+
+            var due = applicationDbContext.FollowUps
+                .AsNoTracking()
+                .Where(followUp =>
+                    !followUp.IsCompleted &&
+                    followUp.AssignedTo == userId &&
+                    followUp.DueDate <= today);
+
+            var count = await due.CountAsync(cancellationToken);
+            var overdue = await due.CountAsync(
+                followUp => followUp.DueDate < today,
+                cancellationToken);
+
+            var items = new List<DueFollowUpReadModel>();
+
+            // Only pay for the list query when the bell actually has something to show.
+            if (count > 0 && maxItems > 0)
+            {
+                var rows = await due
+                    .OrderBy(followUp => followUp.DueDate)
+                    .ThenBy(followUp => followUp.FollowUpID)
+                    .Take(maxItems)
+                    .Select(followUp => new
+                    {
+                        followUp.FollowUpID,
+                        followUp.DueDate,
+                        followUp.Notes,
+                        CustomerName = followUp.Customer == null
+                            ? null
+                            : followUp.Customer.FirstName + " " + followUp.Customer.LastName,
+                        LeadName = followUp.Lead == null ? null : followUp.Lead.LeadName,
+                        OpportunityName = followUp.Opportunity == null
+                            ? null
+                            : followUp.Opportunity.Name
+                    })
+                    .ToListAsync(cancellationToken);
+
+                items = rows
+                    .Select(row => new DueFollowUpReadModel
+                    {
+                        FollowUpID = row.FollowUpID,
+                        DueDate = row.DueDate,
+                        Notes = row.Notes,
+                        Context = BuildContext(
+                            row.CustomerName?.Trim(),
+                            row.LeadName,
+                            row.OpportunityName)
+                    })
+                    .ToList();
+            }
+
+            return new DueFollowUpsReadModel
+            {
+                Count = count,
+                OverdueCount = overdue,
+                Items = items
+            };
+        }
+
+        private static string BuildContext(
+            string? customerName,
+            string? leadName,
+            string? opportunityName)
+        {
+            var parts = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(customerName))
+            {
+                parts.Add($"Customer: {customerName}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(leadName))
+            {
+                parts.Add($"Lead: {leadName}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(opportunityName))
+            {
+                parts.Add($"Opportunity: {opportunityName}");
+            }
+
+            return parts.Count == 0
+                ? "Not linked to anything"
+                : string.Join(" · ", parts);
         }
     }
 }

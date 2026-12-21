@@ -15,10 +15,20 @@ public interface IFollowUpQueryRepository
     Task<FollowUpListReadModel> GetListAsync(
         string status,
         string? search = null,
+        string? assignedTo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Returns null when the follow-up does not exist.</summary>
     Task<FollowUpReadModel?> GetByIdAsync(
         int followUpId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The signed-in user's open follow-ups due today or overdue: two counts
+    /// and, only when Count is above zero, the oldest <paramref name="maxItems"/>.
+    /// </summary>
+    Task<DueFollowUpsReadModel> GetDueForUserAsync(
+        string userId,
+        int maxItems,
         CancellationToken cancellationToken = default);
 }

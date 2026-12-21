@@ -5,6 +5,8 @@ namespace MyERP.Application.ReadModels.FollowUps;
 /// <summary>The Follow-ups list: the status pills, their counts, and the rows.</summary>
 public class FollowUpListReadModel
 {
+    public bool Mine { get; set; }
+
     /// <summary>"pending", "overdue", "completed", or "all".</summary>
     public string Status { get; set; } = "pending";
 
@@ -36,6 +38,8 @@ public class FollowUpRowReadModel
     public string? LeadName { get; set; }
     public int? OpportunityID { get; set; }
     public string? OpportunityName { get; set; }
+    public string? AssignedTo { get; set; }
+    public string? OwnerName { get; set; }
 }
 
 /// <summary>The Edit page, pre-filled with the follow-up as it is stored.</summary>
@@ -44,6 +48,7 @@ public class FollowUpReadModel
     public int FollowUpID { get; set; }
     public DateTime DueDate { get; set; }
     public string? Notes { get; set; }
+    public string? AssignedTo { get; set; }
 
     public int? CustomerID { get; set; }
     public string? CustomerName { get; set; }

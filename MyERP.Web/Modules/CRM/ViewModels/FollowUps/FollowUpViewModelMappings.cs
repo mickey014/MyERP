@@ -15,6 +15,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
         public static FollowUpListViewModel ToListViewModel(
             this FollowUpListReadModel list) => new()
         {
+            Mine = list.Mine,
             Status = list.Status,
             Search = list.Search,
             PendingCount = list.PendingCount,
@@ -30,6 +31,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
                     IsCompleted = followUp.IsCompleted,
                     CompletedAt = followUp.CompletedAt,
                     IsOverdue = followUp.IsOverdue,
+                    OwnerName = followUp.OwnerName,
                     CustomerID = followUp.CustomerID,
                     CustomerName = followUp.CustomerName,
                     LeadID = followUp.LeadID,
@@ -47,6 +49,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
             Id = followUp.FollowUpID,
             DueDate = followUp.DueDate,
             Notes = followUp.Notes,
+            AssignedTo = followUp.AssignedTo,
             CustomerID = followUp.CustomerID,
             CustomerName = followUp.CustomerName,
             LeadID = followUp.LeadID,
@@ -67,7 +70,10 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
             Notes = request.Notes,
             CustomerID = request.CustomerId is > 0 ? request.CustomerId : null,
             LeadID = request.LeadId is > 0 ? request.LeadId : null,
-            OpportunityID = request.OpportunityId is > 0 ? request.OpportunityId : null
+            OpportunityID = request.OpportunityId is > 0 ? request.OpportunityId : null,
+            AssignedTo = string.IsNullOrWhiteSpace(request.AssignedTo)
+                ? null
+                : request.AssignedTo.Trim()
         };
 
         public static void ApplyLinkOptions(
@@ -90,6 +96,13 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
             FollowUpFormOptionsReadModel options)
         {
             form.ApplyLinkOptions(options.Links);
+        }
+
+        public static void ApplyAssigneeOptions(
+            this FollowUpFormViewModel form,
+            AssigneeOptionsReadModel options)
+        {
+            form.AssigneeOptions = AssigneeOptionMappings.ToSelectList(options, form.AssignedTo);
         }
     }
 }

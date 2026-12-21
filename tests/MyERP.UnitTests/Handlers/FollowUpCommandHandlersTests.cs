@@ -18,12 +18,14 @@ public class FollowUpCommandHandlersTests
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
     private readonly ILeadRepository _leads = Substitute.For<ILeadRepository>();
     private readonly IOpportunityRepository _opportunities = Substitute.For<IOpportunityRepository>();
+    private readonly IAssigneeRepository _assignees = Substitute.For<IAssigneeRepository>();
     private readonly FollowUpCommandHandlers _handlers;
 
     public FollowUpCommandHandlersTests()
     {
         var links = new CrmLinkDomainService(_customers, _leads, _opportunities);
-        _handlers = new FollowUpCommandHandlers(_followUps, links);
+        _handlers = new FollowUpCommandHandlers(
+            _followUps, links, new AssigneeDomainService(_assignees));
 
         _customers.ExistsAsync(1).Returns(true);
     }
@@ -33,14 +35,16 @@ public class FollowUpCommandHandlersTests
         string? notes = "Call back about the quote",
         int? customerId = 1,
         int? leadId = null,
-        int? opportunityId = null) =>
+        int? opportunityId = null,
+        string? assignedTo = null) =>
         new()
         {
             DueDate = dueDate ?? Due,
             Notes = notes,
             CustomerId = customerId,
             LeadId = leadId,
-            OpportunityId = opportunityId
+            OpportunityId = opportunityId,
+            AssignedTo = assignedTo
         };
 
     // ------------------------------------------------------------------
@@ -66,8 +70,10 @@ public class FollowUpCommandHandlersTests
     [Fact]
     public async Task Create_WithAssignedTo_StampsFollowUpAssignee()
     {
+        _assignees.IsActiveCrmUserAsync("rep-2").Returns(true);
+
         var result = await _handlers.Handle(
-            new CreateFollowUpCommand(Request(), Guid.NewGuid(), "rep-2"),
+            new CreateFollowUpCommand(Request(assignedTo: "rep-2"), Guid.NewGuid()),
             default);
 
         Assert.True(result.Succeeded);

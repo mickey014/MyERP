@@ -12,6 +12,8 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
 
         public string? Search { get; set; }
 
+        public bool Mine { get; set; }
+
         /// <summary>Count and value of deals still in play (not Won or Lost).</summary>
         public int OpenCount { get; set; }
         public decimal OpenValue { get; set; }
@@ -52,6 +54,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
         public decimal EstimatedValue { get; set; }
         public DateTime? ExpectedCloseDate { get; set; }
         public int OpportunityStageID { get; set; }
+        public string? OwnerName { get; set; }
 
         /// <summary>Open deal whose expected close date is already past.</summary>
         public bool IsOverdue { get; set; }

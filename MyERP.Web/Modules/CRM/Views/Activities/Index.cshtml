@@ -46,11 +46,15 @@
         <option value="completed" selected="@(Model.Status == "completed")">Completed only</option>
     </select>
 
+    <label class="mine-toggle">
+        <input type="checkbox" name="mine" value="true" checked="@Model.Mine" onchange="this.form.submit()" /> Assigned to me
+    </label>
+
     <button type="submit" class="btn btn-soft">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
     </button>
 
-    @if (!string.IsNullOrEmpty(Model.Search) || Model.ActivityTypeId.HasValue || !string.IsNullOrEmpty(Model.Status))
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.ActivityTypeId.HasValue || !string.IsNullOrEmpty(Model.Status) || Model.Mine)
     {
         <a asp-controller="Activities" asp-action="Index" class="btn btn-soft">Clear</a>
     }
@@ -64,6 +68,7 @@
                 <th>Activity</th>
                 <th>When</th>
                 <th>Linked to</th>
+                <th>Owner</th>
                 <th class="text-end">Actions</th>
             </tr>
         </thead>
@@ -71,7 +76,7 @@
             @if (!Model.Items.Any())
             {
                 <tr>
-                    <td colspan="5" class="text-center text-muted py-4">
+                    <td colspan="6" class="text-center text-muted py-4">
                         No activities match &mdash; log the first one.
                     </td>
                 </tr>
@@ -99,6 +104,7 @@
                     </td>
                     <td class="text-muted">@activity.ActivityDate.ToString("MMM d, yyyy h:mm tt")</td>
                     <td><partial name="~/Modules/CRM/Views/Shared/_LinkedTo.cshtml" model="activity" /></td>
+                    <td class="text-muted">@(activity.OwnerName ?? "Unassigned")</td>
                     <td class="text-end">
                         <a asp-controller="Activities"
                            asp-action="Edit"

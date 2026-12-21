@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.FollowUps;
 using MyERP.Application.Dtos.FollowUps;
+using MyERP.Application.Queries.Crm;
 using MyERP.Application.Queries.FollowUps;
 using MyERP.Application.ReadModels.FollowUps;
 using MyERP.Domain.Enums;
@@ -29,10 +30,11 @@ namespace MyERP.Web.Modules.CRM.Controllers
         public async Task<IActionResult> Index(
             string? status,
             string? search,
-            CancellationToken cancellationToken)
+            bool mine = false,
+            CancellationToken cancellationToken = default)
         {
             var followUps = await sender.Send(
-                new GetFollowUpListQuery(status, search),
+                new GetFollowUpListQuery(status, search, mine, User.GetUserId()),
                 cancellationToken);
 
             return View(followUps.ToListViewModel());
@@ -54,7 +56,10 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 DueDate = DateTime.UtcNow.Date.AddDays(1),
                 CustomerID = customerId is > 0 ? customerId : null,
                 LeadID = leadId is > 0 ? leadId : null,
-                OpportunityID = opportunityId is > 0 ? opportunityId : null
+                OpportunityID = opportunityId is > 0 ? opportunityId : null,
+
+                // New work starts with whoever schedules it; change it on the form.
+                AssignedTo = User.GetUserId()
             };
 
             var options = await sender.Send(
@@ -62,6 +67,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 cancellationToken);
 
             form.ApplyOptions(options);
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
 
             return View(form);
         }
@@ -78,7 +86,12 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 return NotFound();
             }
 
-            return View(followUp.ToFormViewModel());
+            var form = followUp.ToFormViewModel();
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
+
+            return View(form);
         }
 
         // ---------------------------------------------------------------
@@ -108,7 +121,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             }
 
             var result = await sender.Send(
-                new CreateFollowUpCommand(request, idempotencyKey, User.GetUserId()),
+                new CreateFollowUpCommand(request, idempotencyKey),
                 cancellationToken);
 
             if (!result.Succeeded)
@@ -143,7 +156,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
 
             if (!ModelState.IsValid)
             {
-                return View(ApplyStoredLinks(request.ToFormViewModel(id), followUp));
+                var invalidForm = ApplyStoredLinks(request.ToFormViewModel(id), followUp);
+                await PopulateAssigneeOptionsAsync(invalidForm, cancellationToken);
+                return View(invalidForm);
             }
 
             var result = await sender.Send(
@@ -158,7 +173,10 @@ namespace MyERP.Web.Modules.CRM.Controllers
             if (!result.Succeeded)
             {
                 this.AddResultError(result.Kind, result.Error);
-                return View(ApplyStoredLinks(request.ToFormViewModel(id), followUp));
+
+                var failedForm = ApplyStoredLinks(request.ToFormViewModel(id), followUp);
+                await PopulateAssigneeOptionsAsync(failedForm, cancellationToken);
+                return View(failedForm);
             }
 
             TempData["Success"] = "Follow-up updated.";
@@ -172,7 +190,9 @@ namespace MyERP.Web.Modules.CRM.Controllers
             int id,
             bool completed,
             string? status,
-            CancellationToken cancellationToken)
+            bool mine = false,
+            string? search = null,
+            CancellationToken cancellationToken = default)
         {
             var result = await sender.Send(
                 new SetFollowUpCompletedCommand(id, completed),
@@ -187,7 +207,12 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 result,
                 completed ? "Follow-up completed." : "Follow-up reopened.");
 
-            return RedirectToAction(nameof(Index), new { status = NormalizeStatus(status) });
+            return RedirectToAction(nameof(Index), new
+            {
+                status = NormalizeStatus(status),
+                mine = mine ? "true" : null,
+                search = string.IsNullOrWhiteSpace(search) ? null : search
+            });
         }
 
         private static string NormalizeStatus(string? status) =>
@@ -223,6 +248,16 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 cancellationToken);
 
             form.ApplyOptions(options);
+            await PopulateAssigneeOptionsAsync(form, cancellationToken);
+        }
+
+        private async Task PopulateAssigneeOptionsAsync(
+            FollowUpFormViewModel form,
+            CancellationToken cancellationToken)
+        {
+            form.ApplyAssigneeOptions(await sender.Send(
+                new GetAssigneeOptionsQuery(form.AssignedTo),
+                cancellationToken));
         }
     }
 }

@@ -202,7 +202,8 @@ public class CurrentUserAttributionTests : Phase10TestBase
             ("Phone", "0917-555-0000"),
             ("LeadStatusId", statusId.ToString()),
             ("LeadSourceId", sourceId.ToString()),
-            ("EstimatedValue", "42000"));
+            ("EstimatedValue", "42000"),
+            ("AssignedTo", crmUserId));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
@@ -236,7 +237,8 @@ public class CurrentUserAttributionTests : Phase10TestBase
             ("OpportunityStageId", stageId.ToString()),
             ("EstimatedValue", "5000"),
             ("ExpectedCloseDate", "2027-02-15"),
-            ("Description", "Attribution check"));
+            ("Description", "Attribution check"),
+            ("AssignedTo", crmUserId));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
@@ -271,7 +273,8 @@ public class CurrentUserAttributionTests : Phase10TestBase
             ("Description", "Attribution check"),
             ("ActivityDate", "2027-03-01T10:30"),
             ("IsCompleted", "false"),
-            ("CustomerID", customerId.ToString()));
+            ("CustomerID", customerId.ToString()),
+            ("AssignedTo", crmUserId));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
@@ -297,7 +300,8 @@ public class CurrentUserAttributionTests : Phase10TestBase
             ("IdempotencyKey", Guid.NewGuid().ToString()),
             ("DueDate", "2027-04-01"),
             ("Notes", "Attribution follow-up"),
-            ("CustomerID", customerId.ToString()));
+            ("CustomerID", customerId.ToString()),
+            ("AssignedTo", crmUserId));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 

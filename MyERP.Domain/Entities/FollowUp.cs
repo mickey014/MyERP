@@ -105,7 +105,7 @@ namespace MyERP.Domain.Entities
         /// opportunity links stay fixed.
         /// </summary>
         /// <exception cref="DomainException">A value is not acceptable.</exception>
-        public void Update(DateTime dueDate, string? notes)
+        public void Update(DateTime dueDate, string? notes, string? assignedTo)
         {
             var normalizedDate = ValidateDueDate(dueDate);
             var normalizedNotes = ValidateNotes(notes);
@@ -119,6 +119,7 @@ namespace MyERP.Domain.Entities
 
             DueDate = normalizedDate;
             Notes = normalizedNotes;
+            AssignedTo = string.IsNullOrWhiteSpace(assignedTo) ? null : assignedTo.Trim();
         }
 
         /// <summary>

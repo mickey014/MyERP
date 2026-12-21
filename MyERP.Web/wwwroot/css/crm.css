@@ -160,6 +160,13 @@
     color: var(--shell-accent, var(--erp-crm));
 }
 
+/* Owner line on a pipeline card (Phase 15) */
+.pipeline__card-owner {
+    font-size: 0.78rem;
+    color: var(--erp-text-faint);
+    margin-top: 0.25rem;
+}
+
 .pipeline__card-date {
     font-size: 0.78rem;
     color: var(--erp-text-faint);

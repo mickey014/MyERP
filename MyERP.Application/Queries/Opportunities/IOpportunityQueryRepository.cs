@@ -10,6 +10,7 @@ public interface IOpportunityQueryRepository
 {
     Task<OpportunityBoardReadModel> GetBoardAsync(
         string? search = null,
+        string? assignedTo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Returns null when the opportunity does not exist.</summary>

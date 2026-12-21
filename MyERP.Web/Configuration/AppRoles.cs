@@ -10,4 +10,7 @@ public static class AppRoles
     public const string CrmUser = MyERP.Domain.Security.AppRoles.CrmUser;
 
     public static readonly string[] All = MyERP.Domain.Security.AppRoles.All;
+
+    /// <summary>The roles that can work the CRM pipeline, share assignments, and see due follow-ups.</summary>
+    public static readonly string[] CrmFull = MyERP.Domain.Security.AppRoles.CrmFull;
 }

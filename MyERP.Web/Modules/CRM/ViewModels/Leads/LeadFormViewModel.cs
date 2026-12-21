@@ -50,8 +50,13 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
         [Display(Name = "Estimated value")]
         public decimal? EstimatedValue { get; set; }
 
+        [Display(Name = "Assigned to")]
+        public string? AssignedTo { get; set; }
+
         public IReadOnlyList<SelectListItem> StatusOptions { get; set; } = [];
 
         public IReadOnlyList<SelectListItem> SourceOptions { get; set; } = [];
+
+        public IReadOnlyList<SelectListItem> AssigneeOptions { get; set; } = [];
     }
 }

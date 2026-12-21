@@ -40,4 +40,7 @@ public class ActivityRequestDto
 
     [Display(Name = "Opportunity")]
     public int? OpportunityId { get; set; }
+
+    /// <summary>ApplicationUser.Id of the owner; blank means Unassigned.</summary>
+    public string? AssignedTo { get; set; }
 }

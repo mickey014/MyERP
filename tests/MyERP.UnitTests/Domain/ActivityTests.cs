@@ -132,7 +132,7 @@ public class ActivityTests
         var activity = Activity.Create(1, "Old subject", null, When);
 
         var exception = Assert.Throws<DomainException>(() =>
-            activity.Update(2, "New subject", null, new DateTime(2101, 1, 1), true));
+            activity.Update(2, "New subject", null, new DateTime(2101, 1, 1), true, null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal("Enter a date between the years 2000 and 2100.", exception.Message);
@@ -148,7 +148,7 @@ public class ActivityTests
         var activity = Activity.Create(1, "Old subject", "Old details", When, customerId: 5);
         var newDate = new DateTime(2027, 2, 1, 9, 0, 0, DateTimeKind.Utc);
 
-        activity.Update(3, "  New subject  ", "  New details  ", newDate, isCompleted: true);
+        activity.Update(3, "  New subject  ", "  New details  ", newDate, isCompleted: true, assignedTo: " rep-1 ");
 
         Assert.Equal(3, activity.ActivityTypeID);
         Assert.Equal("New subject", activity.Subject);
@@ -156,6 +156,7 @@ public class ActivityTests
         Assert.Equal(newDate, activity.ActivityDate);
         Assert.True(activity.IsCompleted);
         Assert.Equal(5, activity.CustomerID);
+        Assert.Equal("rep-1", activity.AssignedTo);
     }
 
     [Fact]
@@ -164,7 +165,7 @@ public class ActivityTests
         var activity = Activity.Create(1, "Old subject", null, When);
 
         var exception = Assert.Throws<DomainException>(() =>
-            activity.Update(2, "   ", null, new DateTime(2027, 2, 1), isCompleted: true));
+            activity.Update(2, "   ", null, new DateTime(2027, 2, 1), isCompleted: true, assignedTo: null));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal(1, activity.ActivityTypeID);

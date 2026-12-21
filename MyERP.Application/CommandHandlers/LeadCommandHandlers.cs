@@ -18,7 +18,8 @@ namespace MyERP.Application.CommandHandlers;
 public sealed class LeadCommandHandlers(
     ILeadRepository leads,
     ICustomerRepository customers,
-    LeadDomainService leadRules)
+    LeadDomainService leadRules,
+    AssigneeDomainService assigneeRules)
     : ICommandHandler<CreateLeadCommand>,
       ICommandHandler<UpdateLeadCommand>,
       ICommandHandler<ConvertLeadCommand>
@@ -36,6 +37,7 @@ public sealed class LeadCommandHandlers(
 
             await leadRules.EnsureStatusExistsAsync(leadStatusId, cancellationToken);
             await leadRules.EnsureSourceExistsAsync(request.LeadSourceId, cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, current: null, cancellationToken);
 
             var lead = Lead.Create(
                 request.LeadName,
@@ -45,7 +47,7 @@ public sealed class LeadCommandHandlers(
                 request.Phone,
                 request.EstimatedValue,
                 request.CustomerId,
-                command.AssignedTo);
+                request.AssignedTo);
 
             await leads.AddAsync(lead);
             await leads.CommitAsync();
@@ -77,6 +79,7 @@ public sealed class LeadCommandHandlers(
 
             await leadRules.EnsureStatusExistsAsync(leadStatusId, cancellationToken);
             await leadRules.EnsureSourceExistsAsync(request.LeadSourceId, cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, lead.AssignedTo, cancellationToken);
 
             lead.Update(
                 request.LeadName,
@@ -84,7 +87,8 @@ public sealed class LeadCommandHandlers(
                 request.LeadSourceId,
                 request.Email,
                 request.Phone,
-                request.EstimatedValue);
+                request.EstimatedValue,
+                request.AssignedTo);
 
             await leads.UpdateAsync(lead);
             await leads.CommitAsync();

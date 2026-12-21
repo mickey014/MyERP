@@ -381,12 +381,18 @@ public sealed class E2EJourney
     }
 
     /// <summary>
-    /// Schedules a follow-up (due tomorrow, the form's default) for the
-    /// customer whose dropdown text contains <paramref name="customerFragment"/>.
+    /// Schedules a follow-up for the customer whose dropdown text contains
+    /// <paramref name="customerFragment"/>. Defaults to due tomorrow (the form
+    /// default); pass <paramref name="dueDate"/> to choose a day such as today.
     /// </summary>
-    public void CreateFollowUp(string customerFragment, string notes)
+    public void CreateFollowUp(string customerFragment, string notes, DateTime? dueDate = null)
     {
         Open("/CRM/FollowUps/Create");
+        if (dueDate.HasValue)
+        {
+            FillDate("DueDate", dueDate.Value);
+        }
+
         Fill("Notes", notes);
         SelectContaining("CustomerID", customerFragment);
         Submit();
@@ -394,6 +400,31 @@ public sealed class E2EJourney
         WaitForPathEndsWith("/CRM/FollowUps");
         WaitForText("Follow-up scheduled.");
         WaitForRow(notes);
+    }
+
+    /// <summary>Sets a native date input (yyyy-MM-dd) and fires its change events.</summary>
+    public void FillDate(string id, DateTime date)
+    {
+        var input = Wait().Until(d => d.FindElement(By.Id(id)));
+        var iso = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        ((IJavaScriptExecutor)driver).ExecuteScript(
+            "arguments[0].value = arguments[1];"
+            + "arguments[0].dispatchEvent(new Event('input', { bubbles: true }));"
+            + "arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+            input,
+            iso);
+    }
+
+    /// <summary>Waits until the navbar bell shows a badge with the given text.</summary>
+    public void WaitForBellBadge(string expectedText) =>
+        Wait().Until(d => d.FindElements(By.CssSelector(".erp-bell__badge"))
+            .Any(badge => badge.Displayed && badge.Text.Trim() == expectedText));
+
+    /// <summary>Opens the navbar notification dropdown and waits for its menu.</summary>
+    public void OpenNotificationsBell()
+    {
+        Click(driver.FindElement(By.CssSelector(".erp-bell")));
+        Wait().Until(d => d.FindElement(By.CssSelector(".erp-bell__menu")).Displayed);
     }
 
     /// <summary>Marks a pending follow-up done from its list row.</summary>

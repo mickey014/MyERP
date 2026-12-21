@@ -16,7 +16,8 @@ namespace MyERP.Application.CommandHandlers;
 /// </summary>
 public sealed class FollowUpCommandHandlers(
     IFollowUpRepository followUps,
-    CrmLinkDomainService links)
+    CrmLinkDomainService links,
+    AssigneeDomainService assigneeRules)
     : ICommandHandler<CreateFollowUpCommand>,
       ICommandHandler<UpdateFollowUpCommand>,
       ICommandHandler<SetFollowUpCompletedCommand>
@@ -37,6 +38,7 @@ public sealed class FollowUpCommandHandlers(
                 request.LeadId,
                 request.OpportunityId,
                 cancellationToken);
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, current: null, cancellationToken);
 
             var customerId = await links.ResolveCustomerIdAsync(
                 request.CustomerId,
@@ -50,7 +52,7 @@ public sealed class FollowUpCommandHandlers(
                 customerId,
                 request.LeadId,
                 request.OpportunityId,
-                command.AssignedTo);
+                request.AssignedTo);
 
             await followUps.AddAsync(followUp);
             await followUps.CommitAsync();
@@ -80,8 +82,10 @@ public sealed class FollowUpCommandHandlers(
             var dueDate = request.DueDate
                 ?? throw new DomainException(ErrorKind.Validation, "A due date is required.");
 
+            await assigneeRules.EnsureValidAsync(request.AssignedTo, followUp.AssignedTo, cancellationToken);
+
             // What a follow-up is linked to is fixed when it is scheduled.
-            followUp.Update(dueDate, request.Notes);
+            followUp.Update(dueDate, request.Notes, request.AssignedTo);
 
             await followUps.UpdateAsync(followUp);
             await followUps.CommitAsync();
