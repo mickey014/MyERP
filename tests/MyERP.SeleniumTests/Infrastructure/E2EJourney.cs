@@ -32,7 +32,8 @@ public sealed class E2EJourney
 
     public static string NextLastName() => $"E2E{NewToken(10)}";
 
-    public static string NextPhone() => $"0917{NewToken(7)}";
+    public static string NextPhone() =>
+        $"0917{Random.Shared.Next(0, 10_000_000).ToString("D7", CultureInfo.InvariantCulture)}";
 
     public static string NextUserEmail() => $"e2e.user.{NewToken(10)}@businesserp.local";
 

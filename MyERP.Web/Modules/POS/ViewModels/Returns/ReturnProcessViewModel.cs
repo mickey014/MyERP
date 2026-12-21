@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 
 namespace MyERP.Web.Modules.POS.ViewModels.Returns
 {
@@ -33,6 +34,8 @@ namespace MyERP.Web.Modules.POS.ViewModels.Returns
         public decimal QuantityAlreadyReturned { get; set; }
         public decimal MaxReturnable => QuantitySold - QuantityAlreadyReturned;
         public decimal UnitPrice { get; set; }
+
+        [MaxDecimalPlaces(0, ErrorMessage = "Return quantities must be whole numbers.")]
         public decimal QuantityToReturn { get; set; }
     }
 }

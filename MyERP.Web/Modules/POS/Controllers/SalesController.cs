@@ -1,9 +1,10 @@
-using MediatR;
+﻿using MediatR;
 using MyERP.Web.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyERP.Application.Commands.Sales;
 using MyERP.Application.Queries.Sales;
+using MyERP.Application.Validation;
 using MyERP.Domain.Enums;
 using MyERP.Web.Extensions;
 using MyERP.Web.Modules.POS.ViewModels.Sales;
@@ -22,6 +23,9 @@ namespace MyERP.Web.Modules.POS.Controllers
             DateTime? toDate,
             CancellationToken cancellationToken)
         {
+            fromDate = QueryGuard.SaneDate(fromDate);
+            toDate = QueryGuard.SaneDate(toDate);
+
             var sales = await sender.Send(
                 new GetSalesQuery(search, fromDate, toDate),
                 cancellationToken);

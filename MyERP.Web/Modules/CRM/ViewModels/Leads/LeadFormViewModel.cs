@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Web.Modules.CRM.ViewModels.Leads
@@ -34,6 +35,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
         public string? Email { get; set; }
 
         [StringLength(Lead.PhoneMaxLength)]
+        [ContactPhone]
         public string? Phone { get; set; }
 
         [Display(Name = "Source")]
@@ -44,6 +46,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Leads
         public int? LeadStatusId { get; set; }
 
         [Range(0, 999999999, ErrorMessage = "Estimated value must be between zero and 999,999,999.")]
+        [MaxDecimalPlaces(2)]
         [Display(Name = "Estimated value")]
         public decimal? EstimatedValue { get; set; }
 

@@ -1,3 +1,4 @@
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
@@ -10,11 +11,11 @@ public class CustomerTests
     [Fact]
     public void Create_TrimsNamesAndGeneratesCode()
     {
-        var customer = Customer.Create("  Jane  ", "  Doe  ", "  0917  ");
+        var customer = Customer.Create("  Jane  ", "  Doe  ", "  0917-123-4567  ");
 
         Assert.Equal("Jane", customer.FirstName);
         Assert.Equal("Doe", customer.LastName);
-        Assert.Equal("0917", customer.Phone);
+        Assert.Equal("0917-123-4567", customer.Phone);
         Assert.StartsWith("CUST-", customer.CustomerCode);
         Assert.True(customer.IsActive);
     }
@@ -37,7 +38,7 @@ public class CustomerTests
         var customer = Customer.Create(
             "Jane",
             "Doe",
-            " 0917 ",
+            " 0917-123-4567 ",
             companyName: "  Acme Co  ",
             email: "  jane@example.com  ",
             address: "  1 Main St  ",
@@ -121,7 +122,7 @@ public class CustomerTests
             "  Smith  ",
             "Acme",
             "jean@example.com",
-            "0999",
+            "0999-123-4567",
             "2 Side St",
             "Davao",
             isActive: false);
@@ -130,7 +131,7 @@ public class CustomerTests
         Assert.Equal("Smith", customer.LastName);
         Assert.Equal("Acme", customer.CompanyName);
         Assert.Equal("jean@example.com", customer.Email);
-        Assert.Equal("0999", customer.Phone);
+        Assert.Equal("0999-123-4567", customer.Phone);
         Assert.Equal("2 Side St", customer.Address);
         Assert.Equal("Davao", customer.City);
         Assert.False(customer.IsActive);
@@ -194,5 +195,41 @@ public class CustomerTests
 
         customer.Activate();
         Assert.True(customer.IsActive);
+    }
+
+    [Theory]
+    [InlineData("0917-CALL-NOW")]
+    [InlineData("1234")]
+    [InlineData("1234567890123456")]
+    public void Create_InvalidPhone_ThrowsValidation(string phone)
+    {
+        var exception = Assert.Throws<DomainException>(() => Customer.Create("Jane", "Doe", phone));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(ValidationLimits.ContactPhoneMessage, exception.Message);
+    }
+
+    [Theory]
+    [InlineData("+63 917 123 4567")]
+    [InlineData("(02) 8123 4567")]
+    [InlineData("0917.123.4567")]
+    public void Create_AcceptsCommonPhoneStyles(string phone)
+    {
+        var customer = Customer.Create("Jane", "Doe", phone);
+
+        Assert.Equal(phone, customer.Phone);
+    }
+
+    [Fact]
+    public void Update_InvalidPhone_ThrowsValidationAndLeavesCustomerAlone()
+    {
+        var customer = Customer.Create("Jane", "Doe", "0917-123-4567");
+
+        var exception = Assert.Throws<DomainException>(() =>
+            customer.Update("Jane", "Doe", null, null, "not-a-phone", null, null, true));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(ValidationLimits.ContactPhoneMessage, exception.Message);
+        Assert.Equal("0917-123-4567", customer.Phone);
     }
 }

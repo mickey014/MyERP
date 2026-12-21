@@ -1,4 +1,5 @@
-﻿using MyERP.Domain.Enums;
+﻿using MyERP.Domain.Common;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
@@ -148,6 +149,13 @@ namespace MyERP.Domain.Entities
             if (activityDate == default)
             {
                 throw new DomainException(ErrorKind.Validation, "Date and time are required.");
+            }
+
+            if (!ValidationLimits.IsSaneDate(activityDate))
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "Enter a date between the years 2000 and 2100.");
             }
 
             Subject = subject;

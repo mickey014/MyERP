@@ -1,4 +1,5 @@
 ﻿using System.Net.Mail;
+using MyERP.Domain.Common;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
@@ -189,11 +190,21 @@ namespace MyERP.Domain.Entities
                     $"Phone cannot be longer than {PhoneMaxLength} characters.");
             }
 
+            if (!ValidationLimits.IsValidContactPhone(phone))
+            {
+                throw new DomainException(ErrorKind.Validation, ValidationLimits.ContactPhoneMessage);
+            }
+
             if (estimatedValue is < 0m or > MaxEstimatedValue)
             {
                 throw new DomainException(
                     ErrorKind.Validation,
                     "Estimated value must be between zero and 999,999,999.");
+            }
+
+            if (estimatedValue is not null && !ValidationLimits.HasAtMostDecimalPlaces(estimatedValue.Value, 2))
+            {
+                throw new DomainException(ErrorKind.Validation, "Use at most 2 decimal places.");
             }
 
             LeadName = leadName;

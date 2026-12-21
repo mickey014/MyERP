@@ -25,7 +25,7 @@ namespace MyERP.Domain.Entities
         /// Builds one returned line. The refund uses the price the item was
         /// actually sold at, not the product's current price.
         /// </summary>
-        /// <exception cref="DomainException">The quantity is not positive.</exception>
+        /// <exception cref="DomainException">The quantity is not acceptable.</exception>
         public static SaleReturnItem Create(SaleItem saleItem, decimal quantity)
         {
             if (saleItem is null)
@@ -36,6 +36,11 @@ namespace MyERP.Domain.Entities
             if (quantity <= 0)
             {
                 throw new DomainException(ErrorKind.Validation, "Return quantity must be greater than zero.");
+            }
+
+            if (quantity != decimal.Truncate(quantity))
+            {
+                throw new DomainException(ErrorKind.Validation, "Return quantities must be whole numbers.");
             }
 
             return new SaleReturnItem

@@ -1,3 +1,5 @@
+using MyERP.Domain.Common;
+
 namespace MyERP.Domain.ValueObjects;
 
 /// <summary>
@@ -24,6 +26,9 @@ public sealed record ReportPeriod
 
     public static ReportPeriod Normalize(DateTime? fromDate, DateTime? toDate, DateTime today)
     {
+        fromDate = IsPlausibleQueryDate(fromDate) ? fromDate : null;
+        toDate = IsPlausibleQueryDate(toDate) ? toDate : null;
+
         var end = (toDate ?? today).Date;
         var start = (fromDate ?? end.AddDays(-(DefaultDays - 1))).Date;
 
@@ -38,6 +43,17 @@ public sealed record ReportPeriod
         }
 
         return new ReportPeriod(start, end);
+    }
+
+    private static bool IsPlausibleQueryDate(DateTime? value)
+    {
+        if (!value.HasValue)
+        {
+            return false;
+        }
+
+        var d = value.Value;
+        return d >= ValidationLimits.EarliestDate && d <= ValidationLimits.LatestDate;
     }
 
     /// <summary>The first local day as UTC, for half-open UTC queries.</summary>

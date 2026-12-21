@@ -15,5 +15,10 @@ namespace MyERP.Domain.RepositoryInterface
         Task<bool> ExistsAsync(
             int customerId,
             CancellationToken cancellationToken = default);
+
+        /// <summary>True only when the customer exists and is active (usable for checkout).</summary>
+        Task<bool> IsActiveAsync(
+            int customerId,
+            CancellationToken cancellationToken = default);
     }
 }

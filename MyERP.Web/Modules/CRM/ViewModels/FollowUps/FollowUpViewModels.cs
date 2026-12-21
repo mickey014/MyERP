@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 using MyERP.Web.Modules.CRM.ViewModels.Shared;
 
@@ -59,6 +60,7 @@ namespace MyERP.Web.Modules.CRM.ViewModels.FollowUps
 
         [Required(ErrorMessage = "A due date is required.")]
         [DataType(DataType.Date)]
+        [SaneDate]
         [Display(Name = "Due date")]
         public DateTime? DueDate { get; set; }
 

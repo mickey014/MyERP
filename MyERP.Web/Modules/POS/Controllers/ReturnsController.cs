@@ -74,7 +74,14 @@ namespace MyERP.Web.Modules.POS.Controllers
         {
             if (!ModelState.IsValid)
             {
-                TempData["Error"] = "That reason is too long — keep it under 500 characters.";
+                var quantityError = ModelState
+                    .Where(entry => entry.Key.EndsWith(".QuantityToReturn", StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(entry => entry.Value?.Errors ?? [])
+                    .Select(error => error.ErrorMessage)
+                    .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+
+                TempData["Error"] = quantityError
+                    ?? "That reason is too long — keep it under 500 characters.";
                 return RedirectToAction(nameof(Process), new { saleId });
             }
 

@@ -1,4 +1,5 @@
-﻿using MyERP.Domain.Enums;
+﻿using MyERP.Domain.Common;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
@@ -34,7 +35,7 @@ namespace MyERP.Domain.Entities
         /// Builds a sale line from the stored product. The unit price always
         /// comes from the product, never from the client.
         /// </summary>
-        /// <exception cref="DomainException">The quantity is not positive.</exception>
+        /// <exception cref="DomainException">The quantity is not acceptable.</exception>
         public static SaleItem Create(Product product, decimal quantity)
         {
             if (product is null)
@@ -42,10 +43,7 @@ namespace MyERP.Domain.Entities
                 throw new DomainException(ErrorKind.Validation, "A product is required.");
             }
 
-            if (quantity <= 0)
-            {
-                throw new DomainException(ErrorKind.Validation, "Quantity must be greater than zero.");
-            }
+            Sale.EnsureQuantityIsValid(quantity);
 
             return new SaleItem
             {

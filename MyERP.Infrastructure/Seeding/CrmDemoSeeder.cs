@@ -362,12 +362,23 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
                 continue;
             }
 
-            var followUp = FollowUp.Create(
-                today.AddDays(row.DaysFromToday),
-                row.Notes,
-                link.CustomerId,
-                link.LeadId,
-                link.OpportunityId);
+            var dueDate = today.AddDays(row.DaysFromToday);
+
+            // Seeded demo data includes already-overdue reminders, which the
+            // normal create path rejects.
+            var followUp = row.DaysFromToday < 0
+                ? FollowUp.CreateHistorical(
+                    dueDate,
+                    row.Notes,
+                    link.CustomerId,
+                    link.LeadId,
+                    link.OpportunityId)
+                : FollowUp.Create(
+                    dueDate,
+                    row.Notes,
+                    link.CustomerId,
+                    link.LeadId,
+                    link.OpportunityId);
 
             if (row.IsCompleted)
             {

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Domain.Common;
 using MyERP.Domain.Enums;
 
 namespace MyERP.Web.Modules.POS.ViewModels.Inventory
@@ -20,7 +21,7 @@ namespace MyERP.Web.Modules.POS.ViewModels.Inventory
         [EnumDataType(typeof(StockAdjustmentMode))]
         public StockAdjustmentMode Mode { get; set; } = StockAdjustmentMode.Add;
 
-        [Range(0, int.MaxValue, ErrorMessage = "Quantity must be zero or more.")]
+        [Range(0, ValidationLimits.MaxQuantity, ErrorMessage = "Quantity must be between 0 and 1,000,000.")]
         public int Quantity { get; set; }
 
         [StringLength(300)]

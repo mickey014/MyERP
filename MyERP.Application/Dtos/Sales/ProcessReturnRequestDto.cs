@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
+
 namespace MyERP.Application.Dtos.Sales
 {
     /// <summary>What the Return form posts.</summary>
@@ -17,6 +20,7 @@ namespace MyERP.Application.Dtos.Sales
     {
         public long SaleItemID { get; set; }
 
+        [MaxDecimalPlaces(0, ErrorMessage = "Return quantities must be whole numbers.")]
         public decimal Quantity { get; set; }
     }
 }

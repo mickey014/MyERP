@@ -1,4 +1,5 @@
-﻿using MyERP.Domain.Enums;
+﻿using MyERP.Domain.Common;
+using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
 namespace MyERP.Domain.Entities
@@ -50,6 +51,39 @@ namespace MyERP.Domain.Entities
             int? opportunityId = null,
             string? assignedTo = null)
         {
+            var followUp = Build(dueDate, notes, customerId, leadId, opportunityId, assignedTo);
+
+            if (followUp.DueDate < DateTime.Today)
+            {
+                throw new DomainException(ErrorKind.Validation, "A follow-up can't be due in the past.");
+            }
+
+            return followUp;
+        }
+
+        /// <summary>
+        /// Schedules a reminder whose due date is already in the past. Used only
+        /// for seeded/historical overdue data; all other rules still apply.
+        /// </summary>
+        public static FollowUp CreateHistorical(
+            DateTime dueDate,
+            string? notes = null,
+            int? customerId = null,
+            int? leadId = null,
+            int? opportunityId = null,
+            string? assignedTo = null)
+        {
+            return Build(dueDate, notes, customerId, leadId, opportunityId, assignedTo);
+        }
+
+        private static FollowUp Build(
+            DateTime dueDate,
+            string? notes,
+            int? customerId,
+            int? leadId,
+            int? opportunityId,
+            string? assignedTo)
+        {
             var followUp = new FollowUp
             {
                 CustomerID = NormalizeId(customerId),
@@ -65,13 +99,26 @@ namespace MyERP.Domain.Entities
         }
 
         /// <summary>
-        /// Changes the editable fields, enforcing the same rules as Create.
-        /// The customer/lead/opportunity links stay fixed.
+        /// Changes the editable fields, enforcing the same rules as Create. A
+        /// date may stay in the past when it is unchanged, so editing the notes
+        /// of an already-overdue follow-up still works. The customer/lead/
+        /// opportunity links stay fixed.
         /// </summary>
         /// <exception cref="DomainException">A value is not acceptable.</exception>
         public void Update(DateTime dueDate, string? notes)
         {
-            SetDetails(dueDate, notes);
+            var normalizedDate = ValidateDueDate(dueDate);
+            var normalizedNotes = ValidateNotes(notes);
+
+            if (normalizedDate != DueDate.Date && normalizedDate < DateTime.Today)
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "A follow-up can't be moved to a date in the past.");
+            }
+
+            DueDate = normalizedDate;
+            Notes = normalizedNotes;
         }
 
         /// <summary>
@@ -104,12 +151,34 @@ namespace MyERP.Domain.Entities
 
         private void SetDetails(DateTime dueDate, string? notes)
         {
-            notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+            var normalizedDate = ValidateDueDate(dueDate);
+            var normalizedNotes = ValidateNotes(notes);
 
+            DueDate = normalizedDate;
+            Notes = normalizedNotes;
+        }
+
+        private static DateTime ValidateDueDate(DateTime dueDate)
+        {
             if (dueDate == default)
             {
                 throw new DomainException(ErrorKind.Validation, "A due date is required.");
             }
+
+            if (!ValidationLimits.IsSaneDate(dueDate))
+            {
+                throw new DomainException(
+                    ErrorKind.Validation,
+                    "Enter a date between the years 2000 and 2100.");
+            }
+
+            // A follow-up is due on a day, not at a time.
+            return dueDate.Date;
+        }
+
+        private static string? ValidateNotes(string? notes)
+        {
+            notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
             if (notes is { Length: > NotesMaxLength })
             {
@@ -118,9 +187,7 @@ namespace MyERP.Domain.Entities
                     $"Notes cannot be longer than {NotesMaxLength} characters.");
             }
 
-            // A follow-up is due on a day, not at a time.
-            DueDate = dueDate.Date;
-            Notes = notes;
+            return notes;
         }
     }
 }

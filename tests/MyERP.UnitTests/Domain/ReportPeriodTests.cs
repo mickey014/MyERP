@@ -120,4 +120,41 @@ public class ReportPeriodTests
 
         Assert.Equal(local.Date, ReportPeriod.ToLocalDate(utc));
     }
+
+    [Fact]
+    public void Normalize_OutOfRangeFromDate_IsTreatedAsMissing()
+    {
+        var today = new DateTime(2026, 12, 18);
+
+        var period = ReportPeriod.Normalize(new DateTime(1999, 12, 31), null, today);
+
+        Assert.Equal(new DateTime(2026, 11, 19), period.From);
+        Assert.Equal(today, period.To);
+    }
+
+    [Fact]
+    public void Normalize_OutOfRangeToDate_IsTreatedAsMissing()
+    {
+        var today = new DateTime(2026, 12, 18);
+
+        var period = ReportPeriod.Normalize(null, new DateTime(2101, 1, 1), today);
+
+        Assert.Equal(new DateTime(2026, 11, 19), period.From);
+        Assert.Equal(today, period.To);
+    }
+
+    [Fact]
+    public void Normalize_BothOutOfRange_DefaultsToLastThirtyDays()
+    {
+        var today = new DateTime(2026, 12, 18);
+
+        var period = ReportPeriod.Normalize(
+            new DateTime(1999, 12, 31),
+            new DateTime(2101, 1, 1),
+            today);
+
+        Assert.Equal(new DateTime(2026, 11, 19), period.From);
+        Assert.Equal(today, period.To);
+        Assert.Equal(30, period.Days().Count());
+    }
 }

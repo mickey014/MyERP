@@ -105,6 +105,44 @@ public class OpportunityTests
     }
 
     [Fact]
+    public void Create_EstimatedValueWithThreeDecimals_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Opportunity.Create(1, "Acme", 1, 12.345m));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Use at most 2 decimal places.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(1999, 12, 31)]
+    [InlineData(2101, 1, 1)]
+    public void Create_InsaneExpectedCloseDate_ThrowsValidation(int year, int month, int day)
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Opportunity.Create(1, "Acme", 1, 1000m, new DateTime(year, month, day)));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Enter a date between the years 2000 and 2100.", exception.Message);
+    }
+
+    [Fact]
+    public void Update_InvalidPrecisionOrInsaneDate_ThrowsAndLeavesOpportunityAlone()
+    {
+        var opportunity = Opportunity.Create(1, "Old Name", 1, 100m, new DateTime(2027, 3, 1));
+
+        Assert.Throws<DomainException>(() =>
+            opportunity.Update(1, "New Name", 2, 12.345m, new DateTime(2027, 4, 1), null));
+        Assert.Throws<DomainException>(() =>
+            opportunity.Update(1, "New Name", 2, 200m, new DateTime(2101, 1, 1), null));
+
+        Assert.Equal("Old Name", opportunity.Name);
+        Assert.Equal(1, opportunity.OpportunityStageID);
+        Assert.Equal(100m, opportunity.EstimatedValue);
+        Assert.Equal(new DateTime(2027, 3, 1), opportunity.ExpectedCloseDate);
+    }
+
+    [Fact]
     public void Update_ChangesEditableFields()
     {
         var opportunity = Opportunity.Create(1, "Old Name", 1, 100m);

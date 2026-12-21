@@ -1,6 +1,7 @@
 using NSubstitute;
 using MyERP.Application.CommandHandlers;
 using MyERP.Application.Commands.Inventory;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.RepositoryInterface;
@@ -130,5 +131,45 @@ public class InventoryCommandHandlersTests
         Assert.True(result.Succeeded);
         await _inventories.Received(1).AddAsync(
             Arg.Is<Inventory>(i => i.ProductID == 1 && i.QuantityOnHand == 3));
+    }
+
+    [Theory]
+    [InlineData(StockAdjustmentMode.Add)]
+    [InlineData(StockAdjustmentMode.Remove)]
+    [InlineData(StockAdjustmentMode.Set)]
+    public async Task QuantityAboveMaximum_ReturnsValidationAndDoesNotCommit(StockAdjustmentMode mode)
+    {
+        _products.GetByIdAsync(1).Returns(ExistingProduct());
+        var inventory = Inventory.CreateForProduct(1);
+        inventory.ApplyDelta(5);
+        _inventories.GetByProductIdAsync(1, Arg.Any<CancellationToken>()).Returns(inventory);
+
+        var result = await _handlers.Handle(
+            Command(mode, ValidationLimits.MaxQuantity + 1),
+            default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal("Quantity must be between 0 and 1,000,000.", result.Error);
+        Assert.Equal(5, inventory.QuantityOnHand);
+        await _inventories.DidNotReceive().CommitAsync();
+        await _transactions.DidNotReceive().AddAsync(Arg.Any<InventoryTransaction>());
+    }
+
+    [Fact]
+    public async Task Add_ResultingStockAboveMaximum_ReturnsValidationAndLeavesStockAlone()
+    {
+        _products.GetByIdAsync(1).Returns(ExistingProduct());
+        var inventory = Inventory.CreateForProduct(1);
+        inventory.ApplyDelta(ValidationLimits.MaxQuantity);
+        _inventories.GetByProductIdAsync(1, Arg.Any<CancellationToken>()).Returns(inventory);
+
+        var result = await _handlers.Handle(Command(StockAdjustmentMode.Add, 1), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Equal(ValidationLimits.MaxQuantity, inventory.QuantityOnHand);
+        await _inventories.DidNotReceive().CommitAsync();
+        await _transactions.DidNotReceive().AddAsync(Arg.Any<InventoryTransaction>());
     }
 }

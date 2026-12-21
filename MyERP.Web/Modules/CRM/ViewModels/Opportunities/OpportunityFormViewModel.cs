@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
@@ -36,10 +37,12 @@ namespace MyERP.Web.Modules.CRM.ViewModels.Opportunities
 
         [Required(ErrorMessage = "Estimated value is required.")]
         [Range(0, 999999999, ErrorMessage = "Estimated value must be between zero and 999,999,999.")]
+        [MaxDecimalPlaces(2)]
         [Display(Name = "Estimated value")]
         public decimal? EstimatedValue { get; set; }
 
         [DataType(DataType.Date)]
+        [SaneDate]
         [Display(Name = "Expected close date")]
         public DateTime? ExpectedCloseDate { get; set; }
 

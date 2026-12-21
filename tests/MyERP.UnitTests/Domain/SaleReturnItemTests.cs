@@ -45,4 +45,14 @@ public class SaleReturnItemTests
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
     }
+
+    [Fact]
+    public void Create_FractionalQuantity_ThrowsValidation()
+    {
+        var exception = Assert.Throws<DomainException>(
+            () => SaleReturnItem.Create(SaleItem(), 1.5m));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Return quantities must be whole numbers.", exception.Message);
+    }
 }

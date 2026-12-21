@@ -1,4 +1,4 @@
-using MyERP.Domain.Entities;
+﻿using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 using MyERP.Domain.RepositoryInterface;
@@ -59,6 +59,13 @@ namespace MyERP.Domain.Services
                     throw new DomainException(
                         ErrorKind.Validation,
                         "An item in the return does not belong to this sale.");
+                }
+
+                if (line.Quantity != decimal.Truncate(line.Quantity))
+                {
+                    throw new DomainException(
+                        ErrorKind.Validation,
+                        "Return quantities must be whole numbers.");
                 }
 
                 var maxReturnable = saleItem.Quantity

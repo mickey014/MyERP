@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Application.Dtos.Opportunities;
@@ -23,9 +24,11 @@ public class OpportunityRequestDto
 
     [Required(ErrorMessage = "Estimated value is required.")]
     [Range(0, 999999999, ErrorMessage = "Estimated value must be between zero and 999,999,999.")]
+    [MaxDecimalPlaces(2)]
     public decimal? EstimatedValue { get; set; }
 
     [DataType(DataType.Date)]
+    [SaneDate]
     public DateTime? ExpectedCloseDate { get; set; }
 
     [StringLength(Opportunity.DescriptionMaxLength)]

@@ -1,4 +1,4 @@
-using MyERP.Application.Abstractions.Messaging;
+﻿using MyERP.Application.Abstractions.Messaging;
 using MyERP.Application.Commands.Inventory;
 using MyERP.Application.Common;
 using MyERP.Domain.Entities;
@@ -42,14 +42,27 @@ namespace MyERP.Application.CommandHandlers
                     await inventories.AddAsync(inventory);
                 }
 
-                var delta = command.Mode switch
-                {
-                    StockAdjustmentMode.Remove => -command.Quantity,
-                    StockAdjustmentMode.Set => command.Quantity - inventory.QuantityOnHand,
-                    _ => command.Quantity
-                };
+                int appliedDelta;
 
-                inventory.ApplyDelta(delta);
+                if (command.Mode == StockAdjustmentMode.Set)
+                {
+                    var before = inventory.QuantityOnHand;
+                    inventory.SetQuantity(command.Quantity);
+                    appliedDelta = inventory.QuantityOnHand - before;
+                }
+                else
+                {
+                    Inventory.EnsureQuantityIsValid(command.Quantity);
+
+                    appliedDelta = command.Mode switch
+                    {
+                        StockAdjustmentMode.Remove => -command.Quantity,
+                        _ => command.Quantity
+                    };
+
+                    inventory.ApplyDelta(appliedDelta);
+                }
+
                 await inventories.UpdateAsync(inventory);
 
                 var remarks = string.IsNullOrWhiteSpace(command.Remarks)
@@ -59,7 +72,7 @@ namespace MyERP.Application.CommandHandlers
                 await transactions.AddAsync(
                     InventoryTransaction.CreateAdjustment(
                         product.ProductID,
-                        delta,
+                        appliedDelta,
                         remarks,
                         command.CreatedBy));
 

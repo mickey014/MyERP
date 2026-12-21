@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MyERP.Application.Validation;
 using MyERP.Domain.Entities;
 
 namespace MyERP.Application.Dtos.Activities;
@@ -23,6 +24,7 @@ public class ActivityRequestDto
 
     [Required(ErrorMessage = "Date and time are required.")]
     [DataType(DataType.DateTime)]
+    [SaneDate]
     [Display(Name = "Date & time")]
     public DateTime? ActivityDate { get; set; }
 

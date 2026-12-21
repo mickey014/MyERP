@@ -35,13 +35,14 @@ public class SaleTests
     }
 
     [Fact]
-    public void Create_TotalNeverGoesBelowZero()
+    public void Create_DiscountGreaterThanSubtotal_ThrowsValidation()
     {
         var items = new[] { SaleItem.Create(Product(10m), 1) };
 
-        var sale = Sale.Create(null, null, 100m, 0m, items, [Payment(1m)]);
+        var exception = Assert.Throws<DomainException>(
+            () => Sale.Create(null, null, 100m, 0m, items, [Payment(1m)]));
 
-        Assert.Equal(0m, sale.TotalAmount);
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
     }
 
     [Fact]
@@ -116,5 +117,74 @@ public class SaleTests
 
         var exception = Assert.Throws<DomainException>(() => sale.Void());
         Assert.Equal(ErrorKind.Conflict, exception.Kind);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(1.5)]
+    [InlineData(1_000_001)]
+    public void EnsureQuantityIsValid_RejectsOutOfRangeOrFractional(decimal quantity)
+    {
+        var exception = Assert.Throws<DomainException>(() => Sale.EnsureQuantityIsValid(quantity));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Every quantity must be a whole number from 1 to 1,000,000.", exception.Message);
+    }
+
+    [Fact]
+    public void Create_TooManyLines_ThrowsValidation()
+    {
+        var items = Enumerable.Range(0, Sale.MaxLines + 1)
+            .Select(_ => SaleItem.Create(Product(), 1))
+            .ToArray();
+
+        var exception = Assert.Throws<DomainException>(
+            () => Sale.Create(null, null, 0m, 0m, items, [Payment(1000m)]));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("A sale can have at most 200 lines.", exception.Message);
+    }
+
+    [Fact]
+    public void Create_TooManyPayments_ThrowsValidation()
+    {
+        var items = new[] { SaleItem.Create(Product(), 1) };
+        var payments = Enumerable.Range(0, Sale.MaxPayments + 1)
+            .Select(_ => Payment(10m))
+            .ToArray();
+
+        var exception = Assert.Throws<DomainException>(
+            () => Sale.Create(null, null, 0m, 0m, items, payments));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("A sale can have at most 20 payments.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(0.001, 0)]
+    [InlineData(0, 0.001)]
+    public void Create_MoreThanTwoDecimalDiscountOrTax_ThrowsValidation(decimal discount, decimal tax)
+    {
+        var items = new[] { SaleItem.Create(Product(100m), 1) };
+
+        var exception = Assert.Throws<DomainException>(
+            () => Sale.Create(null, null, discount, tax, items, [Payment(100m)]));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+    }
+
+    [Fact]
+    public void Create_SubtotalAboveTheLimit_ThrowsValidation()
+    {
+        var items = new[] { SaleItem.Create(Product(999_999_999m), 1_000_000m) };
+
+        var exception = Assert.Throws<DomainException>(
+            () => Sale.Create(null, null, 0m, 0m, items, [Payment(100m)]));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal(
+            "That sale is larger than the system supports. Split it into smaller sales.",
+            exception.Message);
     }
 }

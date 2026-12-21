@@ -114,6 +114,34 @@ public class ActivityTests
         Assert.Equal(ErrorKind.Validation, exception.Kind);
     }
 
+    [Theory]
+    [InlineData(1999, 12, 31)]
+    [InlineData(2101, 1, 1)]
+    public void Create_InsaneActivityDate_ThrowsValidation(int year, int month, int day)
+    {
+        var exception = Assert.Throws<DomainException>(() =>
+            Activity.Create(1, "Call", null, new DateTime(year, month, day)));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Enter a date between the years 2000 and 2100.", exception.Message);
+    }
+
+    [Fact]
+    public void Update_InsaneActivityDate_ThrowsAndLeavesActivityAlone()
+    {
+        var activity = Activity.Create(1, "Old subject", null, When);
+
+        var exception = Assert.Throws<DomainException>(() =>
+            activity.Update(2, "New subject", null, new DateTime(2101, 1, 1), true));
+
+        Assert.Equal(ErrorKind.Validation, exception.Kind);
+        Assert.Equal("Enter a date between the years 2000 and 2100.", exception.Message);
+        Assert.Equal(1, activity.ActivityTypeID);
+        Assert.Equal("Old subject", activity.Subject);
+        Assert.Equal(When, activity.ActivityDate);
+        Assert.False(activity.IsCompleted);
+    }
+
     [Fact]
     public void Update_ChangesEditableFields_AndLeavesLinksAlone()
     {

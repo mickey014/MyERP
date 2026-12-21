@@ -1,4 +1,5 @@
 ﻿using System.Net.Mail;
+using MyERP.Domain.Common;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
 
@@ -203,6 +204,11 @@ namespace MyERP.Domain.Entities
                 throw new DomainException(
                     ErrorKind.Validation,
                     $"Phone cannot be longer than {PhoneMaxLength} characters.");
+            }
+
+            if (!ValidationLimits.IsValidContactPhone(phone))
+            {
+                throw new DomainException(ErrorKind.Validation, ValidationLimits.ContactPhoneMessage);
             }
 
             if (address is { Length: > AddressMaxLength })
