@@ -158,9 +158,10 @@ browser under `~/.cache/selenium/`.
 | `CrmJourneyTests` | 6 | customer create → edit; terminal quick-add customer; opportunity create → edit → move stage → customer tab; activity log + complete and follow-up schedule + complete, visible on the profile tabs; lead + customer note created as the signed-in user; ownership + notifications: a CRM user owns a due-today follow-up, sees it under "Assigned to me", and gets the navbar bell badge and dropdown item |
 | `AdminUsersJourneyTests` | 1 | create user with role → edit name/role and reset password → deactivate → reactivate → verify the user actions on `/Admin/AuditLog` → sign in as the user with the reset password |
 | `ReportsJourneyTests` | 1 | read-only: open Reports from the launcher → visit overview and Sales/Inventory/Pipeline/Customers → verify default and selected date ranges plus CSV/print controls |
-| `DarkModeJourneyTests` | 1 | toggles dark mode, verifies the persisted preference and readable surfaces, then restores light mode |
+| `DarkModeJourneyTests` | 1 | toggles dark mode, verifies the persisted preference and readable surfaces (including navbar/theme-toggle hover, the Users role pill, and the Audit log details summary) |
+| `MainNavProfileJourneyTests` | 1 | opens the Modules dropdown → expands POS System's feature submenu → opens Terminal → profile dropdown → User Profile page → grouped module shortcuts → Reports |
 
-A green full run is **15 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
+A green full run is **16 passed, 0 skipped**. `Run-Selenium.ps1` treats a skip as
 a failure, because under the runner a skip means the gate is misconfigured.
 
 ### Proving the variables took effect
@@ -168,9 +169,9 @@ a failure, because under the runner a skip means the gate is misconfigured.
 The suite never prints its configuration, so a typo shows up only as a skip.
 Check each one:
 
-- `MYERP_E2E=1` — `Skipped: 0`. Without it all 15 report *NotExecuted* with
+- `MYERP_E2E=1` — `Skipped: 0`. Without it all 16 report *NotExecuted* with
   "Set MYERP_E2E=1…".
-- `MYERP_E2E_WRITES=1` — without it all 15 are skipped with
+- `MYERP_E2E_WRITES=1` — without it all 16 are skipped with
   "Set MYERP_E2E_WRITES=1…"; with it the write journeys create rows on
   `/POS/Categories`, `/POS/Products`, `/POS/Inventory`, `/POS/Sales`,
   `/POS/Payments`, `/CRM/Customers`, `/CRM/Opportunities`, `/CRM/Activities`,

@@ -11,6 +11,7 @@ public class UserListItemViewModel
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public bool IsCurrentUser { get; set; }
+    public bool IsSuperAdmin { get; set; }
 }
 
 public class UserFormViewModel

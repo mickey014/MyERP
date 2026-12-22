@@ -20,13 +20,18 @@ public class UserAdminServiceTests
         _service = new UserAdminService(_users, _audit);
     }
 
-    private static AdminUser User(string id, string role = AppRoles.Cashier, bool isActive = true) => new()
+    private static AdminUser User(
+        string id,
+        string role = AppRoles.Cashier,
+        bool isActive = true,
+        bool isSuperAdmin = false) => new()
     {
         Id = id,
         FullName = "Test User",
         Email = $"{id}@example.com",
         Role = role,
-        IsActive = isActive
+        IsActive = isActive,
+        IsSuperAdmin = isSuperAdmin
     };
 
     [Fact]
@@ -222,6 +227,38 @@ public class UserAdminServiceTests
         await _users.DidNotReceive().HasOtherActiveAdministratorAsync(
             Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _users.Received(1).SetActiveAsync("admin", true, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_SuperAdmin_Deactivation_IsRejected()
+    {
+        _users.GetAsync("super", Arg.Any<CancellationToken>())
+            .Returns(User("super", AppRoles.Administrator, isSuperAdmin: true));
+
+        var result = await _service.SetActiveAsync(
+            "super", active: false, actorId: "other-admin", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Contains("super admin account", result.Error);
+        await _users.DidNotReceive().SetActiveAsync(
+            Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetActive_SuperAdmin_Activation_IsRejected()
+    {
+        _users.GetAsync("super", Arg.Any<CancellationToken>())
+            .Returns(User("super", AppRoles.Administrator, isActive: false, isSuperAdmin: true));
+
+        var result = await _service.SetActiveAsync(
+            "super", active: true, actorId: "other-admin", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Contains("super admin account", result.Error);
+        await _users.DidNotReceive().SetActiveAsync(
+            Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

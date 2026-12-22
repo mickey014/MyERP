@@ -62,6 +62,42 @@ public class DarkModeStylesTests : Phase10TestBase
         Assert.Contains("var(--erp-text)", label);
     }
 
+    [Fact]
+    public async Task Dark_Overrides_Brighten_Nav_Hover_Status_Pill_And_Audit_Summary()
+    {
+        var navbar = await GetCssAsync("/css/navbar.css");
+
+        var navHover = ExtractRule(navbar, "[data-bs-theme=\"dark\"] .main-nav-links .nav-link:hover");
+        Assert.Contains("--erp-muted-bg-hover", navHover);
+        Assert.Contains("--erp-ink", navHover);
+
+        var iconHover = ExtractRule(navbar, "[data-bs-theme=\"dark\"] .nav-icon-btn:hover");
+        Assert.Contains("--erp-muted-bg-hover", iconHover);
+        Assert.Contains("--erp-ink", iconHover);
+
+        var tables = await GetCssAsync("/css/tables.css");
+
+        var pill = ExtractRule(tables, "[data-bs-theme=\"dark\"] .status-pill--info");
+        Assert.True(Luminance(ExtractDeclaration(pill, "color")!) > 140);
+
+        var summary = ExtractRule(tables, "[data-bs-theme=\"dark\"] .audit-details summary");
+        Assert.True(Luminance(ExtractDeclaration(summary, "color")!) > 140);
+    }
+
+    [Fact]
+    public async Task Bell_Item_Hover_And_Active_Share_The_Light_Fill()
+    {
+        var css = await GetCssAsync("/css/navbar.css");
+        var match = Regex.Match(
+            css,
+            @"\.erp-bell__item:hover[\s\S]*?\.erp-bell__footer:active\s*\{(?<body>[^}]*)\}");
+
+        Assert.True(match.Success, "No bell hover/active rule found.");
+        var body = match.Groups["body"].Value;
+        Assert.Contains("background: var(--erp-muted-bg-hover)", body);
+        Assert.Contains("color: var(--erp-text)", body);
+    }
+
     private async Task<string> GetCssAsync(string path)
     {
         var response = await AnonymousClient.GetAsync(path);

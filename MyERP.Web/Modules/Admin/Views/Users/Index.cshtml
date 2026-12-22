@@ -50,7 +50,13 @@
                                 }
                             </td>
                             <td class="text-muted">@u.Email</td>
-                            <td><span class="status-pill status-pill--info">@(string.IsNullOrEmpty(u.Role) ? "No role" : u.Role)</span></td>
+                            <td>
+                                <span class="status-pill status-pill--info">@(string.IsNullOrEmpty(u.Role) ? "No role" : u.Role)</span>
+                                @if (u.IsSuperAdmin)
+                                {
+                                    <span class="status-pill status-pill--active ms-1">Super Admin</span>
+                                }
+                            </td>
                             <td>
                                 @if (u.IsActive)
                                 {
@@ -65,7 +71,7 @@
                                 <a asp-controller="Users" asp-action="Edit" asp-route-id="@u.Id" class="icon-btn" title="Edit">
                                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                 </a>
-                                @if (u.IsActive && !u.IsCurrentUser)
+                                @if (u.IsActive && !u.IsCurrentUser && !u.IsSuperAdmin)
                                 {
                                     <form method="post" asp-controller="Users" asp-action="Deactivate" asp-route-id="@u.Id"
                                           class="d-inline"
@@ -76,7 +82,7 @@
                                         </button>
                                     </form>
                                 }
-                                @if (!u.IsActive)
+                                @if (!u.IsActive && !u.IsSuperAdmin)
                                 {
                                     <form method="post" asp-controller="Users" asp-action="Activate" asp-route-id="@u.Id"
                                           class="d-inline"

@@ -17,17 +17,20 @@ public class AccountController : Controller
 
     private readonly SignInManager<ApplicationUser> signInManager;
     private readonly UserManager<ApplicationUser> userManager;
+    private readonly IAuthorizationService authorization;
     private readonly AuthSettings auth;
     private readonly IAuditTrail audit;
 
     public AccountController(
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
+        IAuthorizationService authorization,
         IOptions<AuthSettings> authOptions,
         IAuditTrail audit)
     {
         this.signInManager = signInManager;
         this.userManager = userManager;
+        this.authorization = authorization;
         auth = authOptions.Value;
         this.audit = audit;
     }
@@ -184,6 +187,91 @@ public class AccountController : Controller
             Title = "You don't have access to that",
             Message = "Your role doesn't include this page. If you think it should, ask an administrator.",
             Icon = "fa-solid fa-lock"
+        });
+    }
+
+    [HttpGet("/Account/Profile")]
+    public async Task<IActionResult> Profile()
+    {
+        var user = await userManager.GetUserAsync(User);
+        var displayName = User.GetDisplayName();
+        IList<string> roles = user is null ? [] : await userManager.GetRolesAsync(user);
+
+        var canAdmin = (await authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.AdminOnly)).Succeeded;
+        var canReports = (await authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.ReportsAccess)).Succeeded;
+
+        var sections = new List<UserProfileSectionViewModel>();
+
+        var accessItems = new List<UserProfileLinkViewModel>();
+        if (canAdmin)
+        {
+            accessItems.Add(new UserProfileLinkViewModel
+            {
+                Label = "Users",
+                Description = "Who can sign in, and what each person can do.",
+                Icon = "fa-solid fa-user-shield",
+                Url = "/Admin/Users"
+            });
+        }
+        accessItems.Add(new UserProfileLinkViewModel
+        {
+            Label = "Change password",
+            Description = "Update the password for your own account.",
+            Icon = "fa-solid fa-key",
+            Url = "/Account/ChangePassword"
+        });
+        sections.Add(new UserProfileSectionViewModel
+        {
+            Title = "User & Access Management",
+            Icon = "fa-solid fa-users-gear",
+            Items = accessItems
+        });
+
+        if (canAdmin)
+        {
+            sections.Add(new UserProfileSectionViewModel
+            {
+                Title = "Security & Monitoring",
+                Icon = "fa-solid fa-shield-halved",
+                Items =
+                [
+                    new UserProfileLinkViewModel
+                    {
+                        Label = "Audit log",
+                        Description = "Review who changed what and when.",
+                        Icon = "fa-solid fa-clipboard-list",
+                        Url = "/Admin/AuditLog"
+                    }
+                ]
+            });
+        }
+
+        if (canReports)
+        {
+            sections.Add(new UserProfileSectionViewModel
+            {
+                Title = "Data Management",
+                Icon = "fa-solid fa-database",
+                Items =
+                [
+                    new UserProfileLinkViewModel
+                    {
+                        Label = "Reports",
+                        Description = "Sales, inventory, pipeline, and customer reports.",
+                        Icon = "fa-solid fa-chart-line",
+                        Url = "/Reports"
+                    }
+                ]
+            });
+        }
+
+        return View(new UserProfileViewModel
+        {
+            DisplayName = displayName,
+            Email = user?.Email ?? User.Identity?.Name ?? string.Empty,
+            Initial = string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant(),
+            Role = roles.Count == 0 ? "No role" : string.Join(", ", roles),
+            Sections = sections
         });
     }
 

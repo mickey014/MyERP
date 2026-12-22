@@ -1,3 +1,4 @@
+using OpenQA.Selenium;
 using MyERP.SeleniumTests.Infrastructure;
 
 namespace MyERP.SeleniumTests.Journeys;
@@ -24,6 +25,15 @@ public class AdminUsersJourneyTests : E2ETestBase
         var updatedPassword = E2EJourney.NextUserPassword();
 
         Journey.Open("/Admin/Users");
+
+        // The seeded super admin is protected: no activate/deactivate controls.
+        var superAdminRow = Wait(Driver).Until(d =>
+            d.FindElements(By.CssSelector("table.data-table tbody tr"))
+                .FirstOrDefault(row => row.Displayed && row.Text.Contains("Super Admin", StringComparison.Ordinal)));
+        Assert.NotNull(superAdminRow);
+        Assert.Empty(superAdminRow!.FindElements(By.CssSelector(
+            "form[action*='/Admin/Users/Deactivate/'], form[action*='/Admin/Users/Activate/']")));
+
         Journey.CreateAdminUser(fullName, email, "Cashier", password);
 
         Journey.EditAdminUser(email, updatedName, "Manager", updatedPassword);

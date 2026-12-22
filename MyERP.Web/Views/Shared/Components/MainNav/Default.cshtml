@@ -1,0 +1,46 @@
+@model MyERP.Web.ViewModels.MainNavViewModel
+@{
+    var currentPath = ViewContext.HttpContext.Request.Path.Value ?? string.Empty;
+}
+
+<li class="nav-item dropdown main-nav-modules">
+    <a class="nav-link dropdown-toggle @(currentPath.StartsWith("/Modules", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+       href="/Modules" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <i class="fa-solid fa-cubes"></i> Modules
+    </a>
+    <ul class="dropdown-menu main-nav__menu">
+        @foreach (var module in Model.Modules)
+        {
+            <li class="dropdown-submenu">
+                <button type="button" class="dropdown-item main-nav__submenu-toggle" aria-haspopup="true" aria-expanded="false">
+                    <i class="@module.Icon" aria-hidden="true"></i>
+                    <span>@module.Label</span>
+                    <i class="fa-solid fa-chevron-right main-nav__caret" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu main-nav__submenu">
+                    @foreach (var feature in module.Features)
+                    {
+                        var isRoot = feature.Url is "/POS" or "/CRM" or "/Reports";
+                        var isActive = isRoot
+                            ? currentPath.Equals(feature.Url, StringComparison.OrdinalIgnoreCase)
+                            : currentPath.StartsWith(feature.Url, StringComparison.OrdinalIgnoreCase);
+
+                        <li>
+                            <a class="dropdown-item @(isActive ? "is-active" : "")" href="@feature.Url">
+                                <i class="@feature.Icon" aria-hidden="true"></i>
+                                <span>@feature.Label</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </li>
+        }
+        <li><hr class="dropdown-divider" /></li>
+        <li>
+            <a class="dropdown-item" asp-controller="Modules" asp-action="Index">
+                <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                <span>All modules</span>
+            </a>
+        </li>
+    </ul>
+</li>

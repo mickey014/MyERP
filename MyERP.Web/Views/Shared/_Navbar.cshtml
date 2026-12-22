@@ -7,8 +7,6 @@
 
     var canEnterPos = (await Authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.PosEnter)).Succeeded;
     var canEnterCrm = (await Authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.CrmEnter)).Succeeded;
-    var canEnterReports = (await Authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.ReportsAccess)).Succeeded;
-    var canAdmin = (await Authorization.AuthorizeAsync(User, resource: null, policyName: AppPolicies.AdminOnly)).Succeeded;
 }
 <nav class="navbar navbar-expand-lg top-navbar sticky-top">
     <div class="container px-3">
@@ -25,13 +23,7 @@
             @if (isSignedIn)
             {
                 <ul class="navbar-nav main-nav-links me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Modules" ? "active" : "")"
-                           asp-controller="Modules"
-                           asp-action="Index">
-                            <i class="fa-solid fa-cubes"></i> Modules
-                        </a>
-                    </li>
+                    @await Component.InvokeAsync("MainNav")
 
                     @if (canEnterPos)
                     {
@@ -53,25 +45,6 @@
                         </li>
                     }
 
-                    @if (canEnterReports)
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link @(Context.Request.Path.StartsWithSegments("/Reports") ? "active" : "")"
-                               href="/Reports">
-                                <i class="fa-solid fa-chart-line"></i> Reports
-                            </a>
-                        </li>
-                    }
-
-                    @if (canAdmin)
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link @(Context.Request.Path.StartsWithSegments("/Admin") ? "active" : "")"
-                               href="/Admin/Users">
-                                <i class="fa-solid fa-user-shield"></i> Users
-                            </a>
-                        </li>
-                    }
                 </ul>
 
                 <ul class="navbar-nav ms-lg-auto align-items-center flex-row gap-2">
@@ -94,6 +67,11 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><h6 class="dropdown-header">@displayName</h6></li>
+                            <li>
+                                <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                    <i class="fa-solid fa-id-badge me-2"></i>Profile
+                                </a>
+                            </li>
                             <li>
                                 <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
                                     <i class="fa-solid fa-key me-2"></i>Change password
