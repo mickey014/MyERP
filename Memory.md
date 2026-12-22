@@ -568,6 +568,32 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-22 — Main navbar: POS and CRM only in the Modules dropdown
+
+- Scope: removed the separate top-level POS and CRM links from the main
+  navbar, so the Modules dropdown is the single entry point for both modules
+  and their feature submenus. The now-unused navbar authorization injection
+  was removed, and the integration test asserts the main nav has no top-level
+  `/POS` or `/CRM` links (feature links inside the dropdown are unaffected).
+  Updated the AU-04 smoke checklist row.
+- Key files: `MyERP.Web/Views/Shared/_Navbar.cshtml`,
+  `tests/MyERP.IntegrationTests/Phase10/ProfileAndMainNavTests.cs`,
+  `docs/SMOKE-TESTS.md`.
+- Branch / commits: `agents/ui-enhancements` — `024eebd`
+  (`feat(ui): keep POS and CRM only in the Modules dropdown`), plus this
+  memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx
+  --no-build` passed 551 unit + 389 integration (16 Selenium skipped by
+  default); `.\Scripts\Run-Selenium.ps1 -BaseUrl http://localhost:5165` passed
+  16/16 with 0 skipped (Pos 6, Crm 6, AdminUsers 1, DarkMode 1, Reports 1,
+  MainNavProfile 1). Port 5165 was used because another checkout already had
+  an app listening on the default 5164. `graphify update .` rebuilt the graph
+  (5420 nodes, 14961 edges, 328 communities) and `graphify def
+  MainNavViewComponent` / `graphify def ProfileAndMainNavTests` confirmed the
+  navbar and test symbols still appear.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown
