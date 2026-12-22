@@ -33,6 +33,7 @@ public sealed class UserAdminCommandHandlers(IUserAdminService userAdmin)
             request.FullName,
             request.Role,
             request.NewPassword,
+            command.ActorId,
             cancellationToken);
     }
 

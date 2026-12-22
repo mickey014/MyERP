@@ -189,7 +189,7 @@ public class ReportsPagesAndAccessTests : Phase12TestBase
     [InlineData(AppRoles.Cashier, false)]
     [InlineData(AppRoles.Sales, false)]
     [InlineData(AppRoles.CrmUser, false)]
-    public async Task Launcher_And_Navbar_Show_Reports_Only_With_Policy(
+    public async Task Launcher_Hides_Reports_And_Profile_Shows_It_Only_With_Policy(
         string role,
         bool hasReports)
     {
@@ -198,8 +198,13 @@ public class ReportsPagesAndAccessTests : Phase12TestBase
         var (status, html) = await GetHtmlAsync(client, "/Modules");
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal(hasReports, html.Contains("Open Reports"));
-        Assert.Equal(hasReports, html.Contains("href=\"/Reports\""));
+        Assert.DoesNotContain("Open Reports", html);
+        Assert.DoesNotContain("href=\"/Reports\"", html);
+
+        var (profileStatus, profileHtml) = await GetHtmlAsync(client, "/Account/Profile");
+
+        Assert.Equal(HttpStatusCode.OK, profileStatus);
+        Assert.Equal(hasReports, profileHtml.Contains("href=\"/Reports\""));
     }
 
     [Fact]

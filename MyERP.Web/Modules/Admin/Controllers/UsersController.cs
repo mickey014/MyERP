@@ -87,7 +87,7 @@ public class UsersController(ISender sender) : Controller
         if (ModelState.IsValid)
         {
             var result = await sender.Send(
-                new UpdateUserCommand(id, form.ToUpdateRequest()),
+                new UpdateUserCommand(id, form.ToUpdateRequest(), User.GetUserId()),
                 cancellationToken);
 
             if (result.Kind == ErrorKind.NotFound)

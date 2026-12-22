@@ -9,7 +9,8 @@ public sealed record CreateUserCommand(
 
 public sealed record UpdateUserCommand(
     string UserId,
-    UpdateUserRequestDto Request) : ICommand;
+    UpdateUserRequestDto Request,
+    string? ActorId) : ICommand;
 
 public sealed record SetUserActiveCommand(
     string UserId,

@@ -355,6 +355,64 @@ public class AdminUsersTests : Phase10TestBase
     }
 
     [Fact]
+    public async Task Super_Admin_Can_Only_Be_Edited_By_Itself()
+    {
+        var email = $"edit-admin-{Guid.NewGuid():N}@example.com";
+        await CreateUserThroughUiAsync("Edit Admin", email, AppRoles.Administrator, UserPassword);
+
+        Db.ChangeTracker.Clear();
+        var superAdmin = await Db.Users.SingleAsync(user => user.Email == MyERPWebFactory.AdminEmail);
+        var originalName = superAdmin.FullName;
+
+        using var otherAdmin = CreateClient();
+        await SignInAsync(otherAdmin, email, UserPassword);
+
+        var (status, html) = await GetHtmlAsync(otherAdmin, "/Admin/Users");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.DoesNotContain($"/Admin/Users/Edit/{superAdmin.Id}", html);
+
+        var token = ExtractAntiforgeryToken(html);
+        var response = await PostFormAsync(
+            otherAdmin,
+            $"/Admin/Users/Edit/{superAdmin.Id}",
+            token,
+            ("FullName", "Hijacked Name"),
+            ("Email", superAdmin.Email!),
+            ("Role", AppRoles.Administrator),
+            ("NewPassword", string.Empty));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Admin/Users", GetRedirectPath(response));
+
+        var (_, afterRejected) = await GetHtmlAsync(otherAdmin, "/Admin/Users");
+        Assert.Contains("The super admin account can only be edited by itself.", afterRejected);
+
+        Db.ChangeTracker.Clear();
+        var unchanged = await Db.Users.SingleAsync(user => user.Id == superAdmin.Id);
+        Assert.Equal(originalName, unchanged.FullName);
+
+        // The super admin can still edit itself.
+        var (_, selfHtml) = await GetHtmlAsync("/Admin/Users");
+        Assert.Contains($"/Admin/Users/Edit/{superAdmin.Id}", selfHtml);
+
+        var selfToken = ExtractAntiforgeryToken(selfHtml);
+        var selfResponse = await PostFormAsync(
+            $"/Admin/Users/Edit/{superAdmin.Id}",
+            selfToken,
+            ("FullName", originalName),
+            ("Email", superAdmin.Email!),
+            ("Role", AppRoles.Administrator),
+            ("NewPassword", string.Empty));
+
+        Assert.Equal(HttpStatusCode.Redirect, selfResponse.StatusCode);
+        Assert.Equal("/Admin/Users", GetRedirectPath(selfResponse));
+
+        Db.ChangeTracker.Clear();
+        var stillThere = await Db.Users.SingleAsync(user => user.Id == superAdmin.Id);
+        Assert.Equal(originalName, stillThere.FullName);
+    }
+
+    [Fact]
     public async Task The_Only_Active_Administrator_Cannot_Be_Moved_Off_The_Role()
     {
         Db.ChangeTracker.Clear();

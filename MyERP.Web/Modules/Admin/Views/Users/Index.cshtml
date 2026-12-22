@@ -68,9 +68,12 @@
                                 }
                             </td>
                             <td class="text-end">
-                                <a asp-controller="Users" asp-action="Edit" asp-route-id="@u.Id" class="icon-btn" title="Edit">
-                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                </a>
+                                @if (!u.IsSuperAdmin || u.IsCurrentUser)
+                                {
+                                    <a asp-controller="Users" asp-action="Edit" asp-route-id="@u.Id" class="icon-btn" title="Edit">
+                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                    </a>
+                                }
                                 @if (u.IsActive && !u.IsCurrentUser && !u.IsSuperAdmin)
                                 {
                                     <form method="post" asp-controller="Users" asp-action="Deactivate" asp-route-id="@u.Id"
