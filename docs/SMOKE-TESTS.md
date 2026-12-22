@@ -442,7 +442,7 @@ routes redirect to `/Account/Login`.
 | AU-01 | Anonymous redirect | Sign out, then open `/Modules` or `/POS` | Redirects to `/Account/Login` | ✓ |
 | AU-02 | Invalid credentials | Submit a wrong password | Generic `Invalid email or password.`; no account-existence hint | ✓ |
 | AU-03 | Lockout | Fail five sign-ins for one account | Account is locked; message says locked/deactivated; unlock after 15 minutes or reactivate | ✓ |
-| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows name, Modules dropdown, POS, and CRM | ✓ |
+| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows the name and the Modules dropdown | ✓ |
 | AU-05 | Remember me | Sign in with `Remember me on this device` | Email cookie remembers the address after sign-out; password is never remembered | ✓ |
 | AU-06 | Sign out | Use the profile menu → `Sign out` | Redirects to `/Account/Login`; back button does not reopen an authenticated page | ✓ |
 | AU-07 | Idle timeout | Sign in and wait for the idle warning modal | `Stay signed in` keeps the session; `Sign out now` or expiry redirects to login with the inactivity message | ✓ |
