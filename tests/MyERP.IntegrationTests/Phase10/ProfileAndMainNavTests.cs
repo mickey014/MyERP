@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using MyERP.Domain.Security;
 using MyERP.IntegrationTests.Infrastructure;
 
@@ -85,6 +86,14 @@ public class ProfileAndMainNavTests : Phase10TestBase
         // Reports and Users moved to the profile page, not the main nav.
         Assert.DoesNotContain("href=\"/Reports\"", nav);
         Assert.DoesNotContain("/Admin/Users", nav);
+
+        // POS and CRM are only reachable through the Modules dropdown, not as
+        // separate top-level nav links.
+        var topLevelLinks = Regex.Matches(nav, "<a class=\"nav-link[^\"]*\" href=\"(?<url>[^\"]+)\"")
+            .Select(match => match.Groups["url"].Value)
+            .ToList();
+        Assert.DoesNotContain("/POS", topLevelLinks);
+        Assert.DoesNotContain("/CRM", topLevelLinks);
     }
 
     [Fact]

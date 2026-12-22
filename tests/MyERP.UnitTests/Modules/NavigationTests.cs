@@ -6,7 +6,7 @@ namespace MyERP.UnitTests.Modules;
 public class ModuleRegistryTests
 {
     [Fact]
-    public void GetModules_ReturnsPosCrmReportsAndAdministrationEnabled()
+    public void GetModules_ReturnsPosAndCrmEnabled()
     {
         var modules = ModuleRegistry.GetModules();
 
@@ -22,18 +22,10 @@ public class ModuleRegistryTests
         Assert.Equal(PolicyNames.CrmEnter, crm.RequiredPolicy);
         Assert.Contains("Customers", crm.Features);
 
-        var reports = Assert.Single(modules, m => m.Title == "Reports");
-        Assert.True(reports.IsEnabled);
-        Assert.Equal("/Reports", reports.Url);
-        Assert.Equal("Open Reports", reports.ButtonText);
-        Assert.Equal(PolicyNames.ReportsAccess, reports.RequiredPolicy);
-        Assert.Contains("CSV export", reports.Features);
-
-        var admin = Assert.Single(modules, m => m.Title == "Administration");
-        Assert.True(admin.IsEnabled);
-        Assert.Equal("/Admin/Users", admin.Url);
-        Assert.Equal(PolicyNames.AdminOnly, admin.RequiredPolicy);
-        Assert.Contains("Users", admin.Features);
+        // Reports and Administration moved to the Profile page, so they are no
+        // longer launcher cards.
+        Assert.DoesNotContain(modules, m => m.Title == "Reports");
+        Assert.DoesNotContain(modules, m => m.Title == "Administration");
     }
 
     [Fact]
@@ -43,9 +35,7 @@ public class ModuleRegistryTests
 
         var comingSoon = modules
             .Where(m => m.Title != "POS System"
-                && m.Title != "CRM System"
-                && m.Title != "Reports"
-                && m.Title != "Administration")
+                && m.Title != "CRM System")
             .ToList();
         Assert.NotEmpty(comingSoon);
         Assert.All(comingSoon, m =>

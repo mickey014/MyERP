@@ -51,46 +51,6 @@ public static class ModuleRegistry
 
             new()
             {
-                Title = "Reports",
-                Description = "Sales, inventory, pipeline, and customer reports with CSV export and print.",
-                Icon = "fa-solid fa-chart-line",
-                Url = "/Reports",
-                ButtonText = "Open Reports",
-                IsEnabled = true,
-                ColorTheme = "primary",
-                RequiredPolicy = PolicyNames.ReportsAccess,
-                Features =
-                [
-                    "Sales",
-                    "Inventory",
-                    "Pipeline",
-                    "Customers",
-                    "CSV export"
-                ]
-            },
-
-            new()
-            {
-                Title = "Administration",
-                Description = "Manage who can sign in to MyERP, and what each person can do.",
-                Icon = "fa-solid fa-user-shield",
-                Url = "/Admin/Users",
-                ButtonText = "Open Administration",
-                IsEnabled = true,
-                ColorTheme = "primary",
-                RequiredPolicy = PolicyNames.AdminOnly,
-                Features =
-                [
-                    "Users",
-                    "Roles",
-                    "Activate / deactivate",
-                    "Password reset",
-                    "Audit log"
-                ]
-            },
-
-            new()
-            {
                 Title = "Inventory",
                 Description = "Manage stock levels, warehouses, transfers, and inventory adjustments across branches.",
                 Icon = "fa-solid fa-boxes-stacked",

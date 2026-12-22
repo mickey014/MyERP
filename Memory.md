@@ -568,6 +568,75 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-22 — Main navbar: POS and CRM only in the Modules dropdown
+
+- Scope: removed the separate top-level POS and CRM links from the main
+  navbar, so the Modules dropdown is the single entry point for both modules
+  and their feature submenus. The now-unused navbar authorization injection
+  was removed, and the integration test asserts the main nav has no top-level
+  `/POS` or `/CRM` links (feature links inside the dropdown are unaffected).
+  Updated the AU-04 smoke checklist row.
+- Key files: `MyERP.Web/Views/Shared/_Navbar.cshtml`,
+  `tests/MyERP.IntegrationTests/Phase10/ProfileAndMainNavTests.cs`,
+  `docs/SMOKE-TESTS.md`.
+- Branch / commits: `agents/ui-enhancements` — `024eebd`
+  (`feat(ui): keep POS and CRM only in the Modules dropdown`), plus this
+  memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx
+  --no-build` passed 551 unit + 389 integration (16 Selenium skipped by
+  default); `.\Scripts\Run-Selenium.ps1 -BaseUrl http://localhost:5165` passed
+  16/16 with 0 skipped (Pos 6, Crm 6, AdminUsers 1, DarkMode 1, Reports 1,
+  MainNavProfile 1). Port 5165 was used because another checkout already had
+  an app listening on the default 5164. `graphify update .` rebuilt the graph
+  (5420 nodes, 14961 edges, 328 communities) and `graphify def
+  MainNavViewComponent` / `graphify def ProfileAndMainNavTests` confirmed the
+  navbar and test symbols still appear.
+
+Phase (15) End
+
+### 2026-12-22 — Remove Reports/Administration from Modules; super admin edit guard
+
+- Scope: removed the Reports and Administration cards from
+  `ModuleRegistry`, so the `/Modules` launcher only shows POS, CRM, and the
+  coming-soon placeholders. Reports stays reachable from the Profile page
+  shortcut (`/Account/Profile`) and Administration stays on `/Admin/Users`.
+  The super admin (`admin@businesserp.local`) can now only be edited by
+  itself: `UserAdminService.UpdateAsync` rejects updates when the target is
+  the super admin and the actor id is different, returning `The super admin
+  account can only be edited by itself.` The actor id flows from
+  `UsersController.Edit` through `UpdateUserCommand.ActorId` and
+  `UserAdminCommandHandlers` into `IUserAdminService.UpdateAsync`. The Users
+  list hides the Edit action for the super admin row unless the current user
+  is that super admin. Tests, the Selenium Reports journey (now opens
+  `/Reports` directly), and `docs/SMOKE-TESTS.md` were updated (AD-11, RP-02).
+- Key files:
+  `MyERP.Infrastructure/Configurations/ModuleRegistry.cs`,
+  `MyERP.Application/Commands/Security/UserAdminCommands.cs`,
+  `MyERP.Application/CommandHandlers/UserAdminCommandHandlers.cs`,
+  `MyERP.Application/Abstractions/Security/IUserAdminService.cs`,
+  `MyERP.Application/Services/Security/UserAdminService.cs`,
+  `MyERP.Web/Modules/Admin/Controllers/UsersController.cs`,
+  `MyERP.Web/Modules/Admin/Views/Users/Index.cshtml`,
+  `tests/MyERP.UnitTests/Security/UserAdminServiceTests.cs`,
+  `tests/MyERP.UnitTests/Modules/NavigationTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/AuthorizationTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/AdminUsersTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase12/ReportsPagesAndAccessTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/ReportsJourneyTests.cs`,
+  `docs/SMOKE-TESTS.md`.
+- Branch / commits: `agents/ui-enhancements` — this feature commit and a
+  memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; tests were intentionally
+  not run for this request (per user instruction); `graphify update .`
+  rebuilt the graph (5428 nodes, 14982 edges, 302 communities) and
+  `graphify def UpdateUserCommand` / `graphify def UpdateAsync` /
+  `graphify def Super_Admin_Can_Only_Be_Edited_By_Itself` /
+  `graphify def Update_SuperAdmin_ByAnotherUser_IsRejected` /
+  `graphify def Module_Launcher_Shows_Only_Pos_And_Crm_Cards` confirmed the
+  updated symbols and tests appear.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown

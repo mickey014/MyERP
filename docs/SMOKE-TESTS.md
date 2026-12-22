@@ -442,7 +442,7 @@ routes redirect to `/Account/Login`.
 | AU-01 | Anonymous redirect | Sign out, then open `/Modules` or `/POS` | Redirects to `/Account/Login` | ✓ |
 | AU-02 | Invalid credentials | Submit a wrong password | Generic `Invalid email or password.`; no account-existence hint | ✓ |
 | AU-03 | Lockout | Fail five sign-ins for one account | Account is locked; message says locked/deactivated; unlock after 15 minutes or reactivate | ✓ |
-| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows name, Modules dropdown, POS, and CRM | ✓ |
+| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows the name and the Modules dropdown | ✓ |
 | AU-05 | Remember me | Sign in with `Remember me on this device` | Email cookie remembers the address after sign-out; password is never remembered | ✓ |
 | AU-06 | Sign out | Use the profile menu → `Sign out` | Redirects to `/Account/Login`; back button does not reopen an authenticated page | ✓ |
 | AU-07 | Idle timeout | Sign in and wait for the idle warning modal | `Stay signed in` keeps the session; `Sign out now` or expiry redirects to login with the inactivity message | ✓ |
@@ -475,6 +475,7 @@ routes redirect to `/Account/Login`.
 | AD-08 | Self-deactivation | Try to deactivate your own account | Refused; you remain active and signed in | ✓ |
 | AD-09 | Last administrator | As the only active Administrator, try changing your role | Refused; one active Administrator always remains | ✓ |
 | AD-10 | Super admin protected | Sign in as another Administrator; open `/Admin/Users` | Seeded admin shows `Super Admin`; no Deactivate/Activate action; direct POSTs are refused | ✓ |
+| AD-11 | Super admin edit restriction | As another Administrator, try editing the super admin row or POST its Edit route | No Edit action on the row; direct POST refused with `The super admin account can only be edited by itself.`; the super admin can still edit itself | ✓ |
 
 ---
 
@@ -522,15 +523,16 @@ page is Administrator-only at `/Admin/AuditLog`.
 ## 16. Phase 12 — Reports
 
 Reports are read-only and reachable only by Administrator and Manager. The
-launcher card, the Profile page shortcut, and sidebar links are hidden from
-other roles, and their routes redirect to `/Account/AccessDenied`.
+Profile page shortcut and sidebar links are hidden from other roles, and
+their routes redirect to `/Account/AccessDenied`. Reports is not a card on the
+`/Modules` launcher.
 
 ### 16.1 Overview, navigation, and date range
 
 | ID | Test | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
 | RP-01 | Overview | Sign in as Administrator; open `/Reports` | Cards for Sales, Inventory, Pipeline, Customers; sidebar shows Overview, Sales, Inventory, Pipeline, Customers; the Reports shortcut is on the User Profile page (profile menu → Profile) | ✓ |
-| RP-02 | Launcher and profile visibility | Sign in as Manager, then Cashier, Sales, and CRM User | Manager sees `Open Reports` and the Reports shortcut on the Profile page; the other roles do not | ✓ |
+| RP-02 | Profile visibility | Sign in as Manager, then Cashier, Sales, and CRM User | `/Modules` shows no Reports card; Manager sees the Reports shortcut on the Profile page; the other roles do not | ✓ |
 | RP-03 | Role restriction | As Cashier/Sales/CRM User open `/Reports` and `/Reports/Sales/Export` | Redirected to `/Account/AccessDenied`; Administrator and Manager get 200 | ✓ |
 | RP-04 | Default range | Open `/Reports/Sales` | From = today − 29 days, To = today; heading matches the period; `Last 30 days` preset is selected | ✓ |
 | RP-05 | Reversed dates | Open `/Reports/Sales?fromDate=2025-06-07&toDate=2025-06-01` | Inputs normalize to `2025-06-01`–`2025-06-07` | ✓ |

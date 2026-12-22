@@ -5,7 +5,8 @@ using MyERP.SeleniumTests.Infrastructure;
 namespace MyERP.SeleniumTests.Journeys;
 
 /// <summary>
-/// Reports read-only journey: opens the Reports module from the launcher,
+/// Reports read-only journey: opens the Reports module directly from the
+/// Profile page shortcut,
 /// visits every report page, checks the selected date range and export/print
 /// controls, and never writes data. It shares the <c>E2E</c> collection and the
 /// write gate with the real-data journeys.
@@ -20,15 +21,8 @@ public class ReportsJourneyTests : E2ETestBase
     [E2EWriteFact]
     public void Reports_Journey_Shows_Every_Report_With_Range_And_Export_Controls()
     {
-        Journey.Open("/Modules");
-        Journey.WaitForText("Select a module to continue.");
-
-        // The launcher card opens the Reports overview.
-        var reportsCard = Wait(Driver).Until(d =>
-            d.FindElements(By.CssSelector("a.module-card__btn[href='/Reports']"))
-                .FirstOrDefault(link => link.Displayed));
-        Assert.NotNull(reportsCard);
-        Journey.Click(reportsCard!);
+        // Reports lives on the Profile page now, so open the module directly.
+        Journey.Open("/Reports");
         Journey.WaitForPathEndsWith("/Reports");
         Journey.WaitForText("How the business is doing.");
         Journey.WaitForText("Sales");

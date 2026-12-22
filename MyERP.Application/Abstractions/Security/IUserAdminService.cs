@@ -21,6 +21,7 @@ public interface IUserAdminService
         string fullName,
         string role,
         string? newPassword,
+        string? actorId,
         CancellationToken cancellationToken);
 
     Task<Result> SetActiveAsync(

@@ -54,6 +54,7 @@ public sealed class UserAdminService(
         string fullName,
         string role,
         string? newPassword,
+        string? actorId,
         CancellationToken cancellationToken)
     {
         if (!AppRoles.All.Contains(role))
@@ -65,6 +66,11 @@ public sealed class UserAdminService(
         if (target is null)
         {
             return Result.NotFound("That user no longer exists.");
+        }
+
+        if (target.IsSuperAdmin && !string.Equals(target.Id, actorId, StringComparison.Ordinal))
+        {
+            return Result.Failure("The super admin account can only be edited by itself.");
         }
 
         var roleChanged = !(string.Equals(target.Role, role, StringComparison.Ordinal));

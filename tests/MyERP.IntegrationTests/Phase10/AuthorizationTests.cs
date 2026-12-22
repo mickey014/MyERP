@@ -254,17 +254,15 @@ public class AuthorizationTests : Phase10TestBase
     }
 
     [Theory]
-    [InlineData(AppRoles.Administrator, true, true, true, true)]
-    [InlineData(AppRoles.Manager, true, true, false, true)]
-    [InlineData(AppRoles.Cashier, true, true, false, false)]
-    [InlineData(AppRoles.Sales, true, true, false, false)]
-    [InlineData(AppRoles.CrmUser, false, true, false, false)]
-    public async Task Module_Launcher_And_Navbar_Show_Only_Allowed_Sections(
+    [InlineData(AppRoles.Administrator, true, true)]
+    [InlineData(AppRoles.Manager, true, true)]
+    [InlineData(AppRoles.Cashier, true, true)]
+    [InlineData(AppRoles.Sales, true, true)]
+    [InlineData(AppRoles.CrmUser, false, true)]
+    public async Task Module_Launcher_Shows_Only_Pos_And_Crm_Cards(
         string role,
         bool hasPos,
-        bool hasCrm,
-        bool hasAdmin,
-        bool hasReports)
+        bool hasCrm)
     {
         using var client = await SignInAsAsync(role);
 
@@ -273,12 +271,14 @@ public class AuthorizationTests : Phase10TestBase
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(hasPos, html.Contains("Open POS"));
         Assert.Equal(hasCrm, html.Contains("Open CRM"));
-        Assert.Equal(hasAdmin, html.Contains("Open Administration"));
-        Assert.Equal(hasReports, html.Contains("Open Reports"));
         Assert.Equal(hasPos, html.Contains("href=\"/POS\""));
         Assert.Equal(hasCrm, html.Contains("href=\"/CRM\""));
-        Assert.Equal(hasAdmin, html.Contains("href=\"/Admin/Users\""));
-        Assert.Equal(hasReports, html.Contains("href=\"/Reports\""));
+
+        // Reports and Administration live on the Profile page, not the launcher.
+        Assert.DoesNotContain("Open Reports", html);
+        Assert.DoesNotContain("Open Administration", html);
+        Assert.DoesNotContain("href=\"/Reports\"", html);
+        Assert.DoesNotContain("href=\"/Admin/Users\"", html);
     }
 
     [Fact]

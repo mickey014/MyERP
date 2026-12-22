@@ -77,7 +77,7 @@ public class UserAdminServiceTests
     public async Task Update_InvalidRole_ReturnsValidationWithoutReadingOrWriting()
     {
         var result = await _service.UpdateAsync(
-            "u1", "Ana", "Superuser", null, CancellationToken.None);
+            "u1", "Ana", "Superuser", null, null, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Equal(ErrorKind.Validation, result.Kind);
@@ -92,7 +92,7 @@ public class UserAdminServiceTests
         _users.GetAsync("u1", Arg.Any<CancellationToken>()).Returns((AdminUser?)null);
 
         var result = await _service.UpdateAsync(
-            "u1", "Ana", AppRoles.Cashier, null, CancellationToken.None);
+            "u1", "Ana", AppRoles.Cashier, null, null, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Equal(ErrorKind.NotFound, result.Kind);
@@ -107,7 +107,7 @@ public class UserAdminServiceTests
             .Returns(false);
 
         var result = await _service.UpdateAsync(
-            "admin", "Admin", AppRoles.Manager, null, CancellationToken.None);
+            "admin", "Admin", AppRoles.Manager, null, null, CancellationToken.None);
 
         Assert.False(result.Succeeded);
         Assert.Equal(ErrorKind.Validation, result.Kind);
@@ -127,7 +127,7 @@ public class UserAdminServiceTests
             .Returns(Result.Success());
 
         var result = await _service.UpdateAsync(
-            "admin", "Admin", AppRoles.Manager, null, CancellationToken.None);
+            "admin", "Admin", AppRoles.Manager, null, null, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         await _users.Received(1).UpdateAsync(
@@ -143,13 +143,45 @@ public class UserAdminServiceTests
             .Returns(Result.Success());
 
         var result = await _service.UpdateAsync(
-            "u1", "Ana", AppRoles.Cashier, "NewPassw0rd", CancellationToken.None);
+            "u1", "Ana", AppRoles.Cashier, "NewPassw0rd", null, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         await _users.DidNotReceive().HasOtherActiveAdministratorAsync(
             Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _users.Received(1).UpdateAsync(
             "u1", "Ana", null, "NewPassw0rd", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_SuperAdmin_ByAnotherUser_IsRejected()
+    {
+        _users.GetAsync("super", Arg.Any<CancellationToken>())
+            .Returns(User("super", AppRoles.Administrator, isSuperAdmin: true));
+
+        var result = await _service.UpdateAsync(
+            "super", "Renamed", AppRoles.Administrator, null, "other-admin", CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.Contains("super admin account can only be edited by itself", result.Error);
+        await _users.DidNotReceive().UpdateAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_SuperAdmin_ByItself_IsAllowed()
+    {
+        _users.GetAsync("super", Arg.Any<CancellationToken>())
+            .Returns(User("super", AppRoles.Administrator, isSuperAdmin: true));
+        _users.UpdateAsync("super", "Renamed", null, null, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        var result = await _service.UpdateAsync(
+            "super", "Renamed", AppRoles.Administrator, null, "super", CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        await _users.Received(1).UpdateAsync(
+            "super", "Renamed", null, null, Arg.Any<CancellationToken>());
     }
 
     [Fact]
