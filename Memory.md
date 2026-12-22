@@ -532,6 +532,42 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-22 — Super admin protection for admin@businesserp.local
+
+- Scope: the built-in account `admin@businesserp.local` is now recognised as
+  the super admin through `SystemAccounts.IsSuperAdmin(email)` (case-insensitive).
+  `AdminUser` / the Users list view model carry `IsSuperAdmin`, the Users list
+  shows a `Super Admin` badge, and the Deactivate/Activate actions are hidden
+  for that row. `UserAdminService.SetActiveAsync` rejects both deactivation and
+  reactivation of the super admin server-side before touching Identity. The
+  seeder uses the shared `SystemAccounts.SuperAdminEmail` constant and logs
+  when the seeded admin is the protected super admin.
+- Key files: `MyERP.Domain/Security/SystemAccounts.cs`,
+  `MyERP.Infrastructure/Seeding/IdentitySeeder.cs`,
+  `MyERP.Infrastructure/Repository/UserAdminRepository.cs`,
+  `MyERP.Application/ReadModels/Security/AdminUser.cs`,
+  `MyERP.Application/Services/Security/UserAdminService.cs`,
+  `MyERP.Web/Modules/Admin/ViewModels/UserViewModels.cs`,
+  `MyERP.Web/Modules/Admin/ViewModels/UserViewModelMappings.cs`,
+  `MyERP.Web/Modules/Admin/Views/Users/Index.cshtml`,
+  `tests/MyERP.UnitTests/Security/UserAdminServiceTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/AdminUsersTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/AdminUsersJourneyTests.cs`,
+  `docs/SMOKE-TESTS.md`.
+- Branch / commits: `agents/ui-enhancements` — `d5a5143`
+  (`feat(admin): protect super admin account from activate/deactivate`), plus
+  this memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx
+  --no-build` passed 551 unit + 389 integration (16 Selenium skipped by
+  default); `.\Scripts\Run-Selenium.ps1` passed 16/16 with 0 skipped (Pos 6,
+  Crm 6, AdminUsers 1, DarkMode 1, Reports 1, MainNavProfile 1); `graphify
+  update .` rebuilt the graph (5420 nodes, 14961 edges, 332 communities) and
+  `graphify def SystemAccounts` / `graphify def IsSuperAdmin` /
+  `graphify def SetActiveAsync` / `graphify query "super admin deactivate
+  reactivate"` confirmed the new symbols and tests appear.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown
