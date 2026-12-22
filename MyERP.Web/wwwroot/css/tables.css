@@ -58,6 +58,8 @@
 .status-pill--warning { background: #FFF4E5; color: #B5590A; }
 .status-pill--info { background: var(--erp-pos-tint); color: var(--erp-pos-dark); }
 
+[data-bs-theme="dark"] .status-pill--info { color: #A8C0F5; }
+
 /* Row of clickable filter chips above a list (e.g. the lead pipeline). */
 .filter-pills {
     display: flex;
@@ -186,6 +188,10 @@
     color: var(--erp-pos);
     font-size: 0.86rem;
     font-weight: 600;
+}
+
+[data-bs-theme="dark"] .audit-details summary {
+    color: #9DB7F5;
 }
 
 .audit-changes {

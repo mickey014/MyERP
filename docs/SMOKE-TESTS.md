@@ -442,7 +442,7 @@ routes redirect to `/Account/Login`.
 | AU-01 | Anonymous redirect | Sign out, then open `/Modules` or `/POS` | Redirects to `/Account/Login` | ✓ |
 | AU-02 | Invalid credentials | Submit a wrong password | Generic `Invalid email or password.`; no account-existence hint | ✓ |
 | AU-03 | Lockout | Fail five sign-ins for one account | Account is locked; message says locked/deactivated; unlock after 15 minutes or reactivate | ✓ |
-| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows name, Modules/POS/CRM/Users | ✓ |
+| AU-04 | Sign in | Sign in with the seeded administrator | Lands on `/Modules`; navbar shows name, Modules dropdown, POS, and CRM | ✓ |
 | AU-05 | Remember me | Sign in with `Remember me on this device` | Email cookie remembers the address after sign-out; password is never remembered | ✓ |
 | AU-06 | Sign out | Use the profile menu → `Sign out` | Redirects to `/Account/Login`; back button does not reopen an authenticated page | ✓ |
 | AU-07 | Idle timeout | Sign in and wait for the idle warning modal | `Stay signed in` keeps the session; `Sign out now` or expiry redirects to login with the inactivity message | ✓ |
@@ -453,7 +453,7 @@ routes redirect to `/Account/Login`.
 
 | ID | Test | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
-| AC-01 | Module launcher filtering | Sign in as Cashier, then Sales, Manager, and CRM User | Launcher cards and navbar links only show modules the role can enter | ✓ |
+| AC-01 | Module launcher filtering | Sign in as Cashier, then Sales, Manager, and CRM User | Launcher cards and the Modules dropdown's module/feature submenus only show what the role can enter | ✓ |
 | AC-02 | POS manage routes | Sign in as Cashier; open `/POS/Products`, `/POS/Categories`, `/POS/Inventory`, `/POS/Payments`, `/POS/Returns` | Redirects to `/Account/AccessDenied`; Cashier can still use `/POS`, `/POS/Terminal`, `/POS/Sales` | ✓ |
 | AC-03 | Sale actions | Open a sale as Cashier, then as Manager | Void and Process Return are hidden for Cashier and allowed for Manager | ✓ |
 | AC-04 | CRM pipeline routes | Sign in as Cashier; open `/CRM/Leads`, `/CRM/Opportunities`, `/CRM/Activities`, `/CRM/FollowUps` | Access denied; Cashier can still view `/CRM` and `/CRM/Customers` | ✓ |
@@ -521,15 +521,15 @@ page is Administrator-only at `/Admin/AuditLog`.
 ## 16. Phase 12 — Reports
 
 Reports are read-only and reachable only by Administrator and Manager. The
-launcher card, navbar link, and sidebar links are hidden from other roles, and
-their routes redirect to `/Account/AccessDenied`.
+launcher card, the Profile page shortcut, and sidebar links are hidden from
+other roles, and their routes redirect to `/Account/AccessDenied`.
 
 ### 16.1 Overview, navigation, and date range
 
 | ID | Test | Steps | Expected | Result |
 | --- | --- | --- | --- | --- |
-| RP-01 | Overview | Sign in as Administrator; open `/Reports` | Cards for Sales, Inventory, Pipeline, Customers; sidebar shows Overview, Sales, Inventory, Pipeline, Customers; Reports navbar link is active | ✓ |
-| RP-02 | Launcher and navbar visibility | Sign in as Manager, then Cashier, Sales, and CRM User | Manager sees `Open Reports` and the Reports navbar link; the other roles do not | ✓ |
+| RP-01 | Overview | Sign in as Administrator; open `/Reports` | Cards for Sales, Inventory, Pipeline, Customers; sidebar shows Overview, Sales, Inventory, Pipeline, Customers; the Reports shortcut is on the User Profile page (profile menu → Profile) | ✓ |
+| RP-02 | Launcher and profile visibility | Sign in as Manager, then Cashier, Sales, and CRM User | Manager sees `Open Reports` and the Reports shortcut on the Profile page; the other roles do not | ✓ |
 | RP-03 | Role restriction | As Cashier/Sales/CRM User open `/Reports` and `/Reports/Sales/Export` | Redirected to `/Account/AccessDenied`; Administrator and Manager get 200 | ✓ |
 | RP-04 | Default range | Open `/Reports/Sales` | From = today − 29 days, To = today; heading matches the period; `Last 30 days` preset is selected | ✓ |
 | RP-05 | Reversed dates | Open `/Reports/Sales?fromDate=2025-06-07&toDate=2025-06-01` | Inputs normalize to `2025-06-01`–`2025-06-07` | ✓ |

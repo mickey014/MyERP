@@ -47,6 +47,13 @@
         color: var(--brand-primary);
     }
 
+/* Dark mode: hover brightens the link instead of falling back to the
+   darker --surface-alt and the low-contrast brand blue. */
+[data-bs-theme="dark"] .main-nav-links .nav-link:hover {
+    background: var(--erp-muted-bg-hover);
+    color: var(--erp-ink);
+}
+
 .nav-search {
     position: relative;
     width: 260px;
@@ -85,6 +92,11 @@
         background: var(--surface-alt);
         color: var(--brand-primary);
     }
+
+[data-bs-theme="dark"] .nav-icon-btn:hover {
+    background: var(--erp-muted-bg-hover);
+    color: var(--erp-ink);
+}
 
 .badge-dot {
     position: absolute;
@@ -198,6 +210,18 @@
     border-bottom: 1px solid var(--erp-border);
 }
 
+/* Holding a bell item (or tabbing to it) uses the same light fill as hover
+   instead of Bootstrap's blue :active background. */
+.erp-bell__item:hover,
+.erp-bell__item:focus-visible,
+.erp-bell__item:active,
+.erp-bell__footer:hover,
+.erp-bell__footer:focus-visible,
+.erp-bell__footer:active {
+    background: var(--erp-muted-bg-hover);
+    color: var(--erp-text);
+}
+
 .erp-bell__title {
     font-weight: 600;
     font-size: 0.9rem;
@@ -224,4 +248,101 @@
     font-size: 0.86rem;
     font-weight: 600;
     text-align: center;
+}
+
+/* ---- Main nav module dropdown (modules > feature submenus) ---------------- */
+
+.main-nav__menu {
+    min-width: 250px;
+    padding: 0.35rem 0;
+}
+
+    .main-nav__menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        color: var(--erp-text);
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .main-nav__menu .dropdown-item:hover,
+    .main-nav__menu .dropdown-item:focus,
+    .main-nav__menu .dropdown-item:active {
+        background: var(--erp-muted-bg-hover);
+        color: var(--erp-text);
+    }
+
+    .main-nav__menu .dropdown-item.is-active {
+        background: var(--erp-muted-bg);
+        color: var(--erp-pos);
+        font-weight: 600;
+    }
+
+[data-bs-theme="dark"] .main-nav__menu .dropdown-item.is-active {
+    color: #A8C0F5;
+}
+
+.main-nav__menu .main-nav__submenu-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+}
+
+.main-nav__caret {
+    margin-left: auto;
+    font-size: 0.7rem;
+    opacity: 0.65;
+    transition: transform 0.15s ease;
+}
+
+.dropdown-submenu:hover > .main-nav__submenu-toggle .main-nav__caret,
+.dropdown-submenu.show > .main-nav__submenu-toggle .main-nav__caret {
+    transform: rotate(90deg);
+}
+
+.main-nav__submenu {
+    min-width: 220px;
+    padding: 0.35rem 0;
+    border: 1px solid var(--erp-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+@media (min-width: 992px) {
+    .main-nav__menu .dropdown-submenu {
+        position: relative;
+    }
+
+    .main-nav__submenu {
+        position: absolute;
+        top: -0.35rem;
+        left: 100%;
+        margin-left: 0.2rem;
+        display: none;
+    }
+
+    .dropdown-submenu:hover > .main-nav__submenu,
+    .dropdown-submenu.show > .main-nav__submenu {
+        display: block;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .main-nav__submenu {
+        position: static;
+        display: none;
+        min-width: 0;
+        padding: 0 0 0 1rem;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    .main-nav__submenu.show {
+        display: block;
+    }
 }

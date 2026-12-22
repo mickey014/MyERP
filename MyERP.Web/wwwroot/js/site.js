@@ -67,6 +67,62 @@
         });
     })();
 
+    // ---- Main nav: nested module submenus ----
+    // Bootstrap 5 has no nested dropdown, so a click on a module row toggles
+    // its feature submenu. Desktop also opens the submenu on hover via CSS;
+    // this keeps touch/mobile and keyboard (Enter) working.
+    (function initMainNavSubmenus() {
+        function closeSubmenu(submenu) {
+            submenu.classList.remove("show");
+            var parent = submenu.closest(".dropdown-submenu");
+            parent?.classList.remove("show");
+            parent?.querySelector(".main-nav__submenu-toggle")?.setAttribute("aria-expanded", "false");
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            document.querySelectorAll(".main-nav__submenu-toggle").forEach(function (toggle) {
+                toggle.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    var parent = toggle.closest(".dropdown-submenu");
+                    var submenu = parent?.querySelector(".main-nav__submenu");
+                    if (!parent || !submenu) {
+                        return;
+                    }
+
+                    var willOpen = !submenu.classList.contains("show");
+
+                    parent.parentElement?.querySelectorAll(".dropdown-submenu.show").forEach(function (sibling) {
+                        if (sibling !== parent) {
+                            var siblingMenu = sibling.querySelector(".main-nav__submenu");
+                            if (siblingMenu) {
+                                closeSubmenu(siblingMenu);
+                            }
+                        }
+                    });
+
+                    parent.classList.toggle("show", willOpen);
+                    submenu.classList.toggle("show", willOpen);
+                    toggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+                });
+            });
+
+            document.addEventListener("hidden.bs.dropdown", function (e) {
+                var wrapper = e.target.closest?.(".main-nav-modules");
+                wrapper?.querySelectorAll(".main-nav__submenu.show").forEach(closeSubmenu);
+            });
+
+            document.addEventListener("keydown", function (e) {
+                if (e.key !== "Escape") {
+                    return;
+                }
+
+                document.querySelectorAll(".main-nav__submenu.show").forEach(closeSubmenu);
+            });
+        });
+    })();
+
     // ---- Keyboard Shortcut: Ctrl+K focuses search ----
     document.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {

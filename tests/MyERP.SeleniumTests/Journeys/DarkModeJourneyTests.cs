@@ -55,6 +55,31 @@ public class DarkModeJourneyTests : E2ETestBase
         Hover(edit);
         Wait(Driver).Until(_ => Luminance(Computed(edit, "color")) > 200);
         Assert.NotEqual("rgba(0, 0, 0, 0)", Computed(edit, "backgroundColor"));
+
+        // Main-nav links and the theme toggle brighten on hover instead of
+        // falling back to the darker --surface-alt and brand blue.
+        var modulesLink = Driver.FindElement(By.CssSelector("#mainNav .main-nav-modules > a.nav-link"));
+        Hover(modulesLink);
+        Wait(Driver).Until(_ => Luminance(Computed(modulesLink, "color")) > 200);
+
+        var themeToggle = Driver.FindElement(By.Id("themeToggle"));
+        Hover(themeToggle);
+        Wait(Driver).Until(_ => Luminance(Computed(themeToggle, "color")) > 200);
+
+        // Users > role pill and the Audit log details summary must stay readable.
+        Journey.Open("/Admin/Users");
+        var rolePill = Driver.FindElement(By.CssSelector(".status-pill--info"));
+        Assert.True(
+            Luminance(Computed(rolePill, "color")) > 140,
+            "The Users role pill text is too dark in dark mode.");
+
+        Journey.Open("/Admin/AuditLog");
+        var auditSummary = Wait(Driver).Until(d =>
+            d.FindElements(By.CssSelector(".audit-details summary")).FirstOrDefault(e => e.Displayed));
+        Assert.NotNull(auditSummary);
+        Assert.True(
+            Luminance(Computed(auditSummary!, "color")) > 140,
+            "The Audit log details summary is too dark in dark mode.");
     }
 
     private void Hover(IWebElement element) =>
