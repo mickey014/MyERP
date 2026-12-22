@@ -45,7 +45,7 @@ public sealed class IdentitySeeder(
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = "admin@businesserp.local";
+            email = SystemAccounts.SuperAdminEmail;
         }
 
         if (string.IsNullOrWhiteSpace(password))
@@ -82,5 +82,9 @@ public sealed class IdentitySeeder(
 
         await userManager.AddToRoleAsync(admin, AppRoles.Administrator);
         logger.LogInformation("Created the first administrator: {Email}", email);
+        if (SystemAccounts.IsSuperAdmin(email))
+        {
+            logger.LogInformation("{Email} is the protected super admin account.", email);
+        }
     }
 }

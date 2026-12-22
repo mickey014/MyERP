@@ -474,6 +474,7 @@ routes redirect to `/Account/Login`.
 | AD-07 | Deactivate / reactivate | Deactivate a user, try signing in, then reactivate | Deactivated user cannot sign in; reactivated user can | ✓ |
 | AD-08 | Self-deactivation | Try to deactivate your own account | Refused; you remain active and signed in | ✓ |
 | AD-09 | Last administrator | As the only active Administrator, try changing your role | Refused; one active Administrator always remains | ✓ |
+| AD-10 | Super admin protected | Sign in as another Administrator; open `/Admin/Users` | Seeded admin shows `Super Admin`; no Deactivate/Activate action; direct POSTs are refused | ✓ |
 
 ---
 

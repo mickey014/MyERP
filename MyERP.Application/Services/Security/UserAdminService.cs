@@ -130,6 +130,11 @@ public sealed class UserAdminService(
             return Result.NotFound("That user no longer exists.");
         }
 
+        if (target.IsSuperAdmin)
+        {
+            return Result.Failure("The super admin account can't be deactivated or reactivated.");
+        }
+
         if (!active
             && target.Role == AppRoles.Administrator
             && !await users.HasOtherActiveAdministratorAsync(id, cancellationToken))

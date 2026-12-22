@@ -170,7 +170,8 @@ public sealed class UserAdminRepository(
             FullName = user.FullName,
             Email = user.Email ?? string.Empty,
             Role = roles.FirstOrDefault() ?? string.Empty,
-            IsActive = !IsLocked(user)
+            IsActive = !IsLocked(user),
+            IsSuperAdmin = Domain.Security.SystemAccounts.IsSuperAdmin(user.Email)
         };
     }
 

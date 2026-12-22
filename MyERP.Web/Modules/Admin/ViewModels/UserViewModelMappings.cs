@@ -13,7 +13,8 @@ public static class UserViewModelMappings
         Email = user.Email,
         Role = user.Role,
         IsActive = user.IsActive,
-        IsCurrentUser = user.Id == currentUserId
+        IsCurrentUser = user.Id == currentUserId,
+        IsSuperAdmin = user.IsSuperAdmin
     };
 
     public static UserFormViewModel ToEditFormViewModel(this AdminUser user) => new()

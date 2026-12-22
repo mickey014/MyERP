@@ -29,6 +29,7 @@ public class AdminUsersTests : Phase10TestBase
         Assert.Contains("System Administrator", html);
         Assert.Contains(MyERPWebFactory.AdminEmail, html);
         Assert.Contains("Administrator", html);
+        Assert.Contains("Super Admin", html);
         Assert.Contains("(you)", html);
         Assert.Contains("Add User", html);
     }
@@ -306,6 +307,51 @@ public class AdminUsersTests : Phase10TestBase
         Db.ChangeTracker.Clear();
         var stillActive = await Db.Users.SingleAsync(user => user.Id == admin.Id);
         Assert.True(stillActive.LockoutEnd is null || stillActive.LockoutEnd <= DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    public async Task Super_Admin_Cannot_Be_Deactivated_Or_Reactivated_By_Another_Administrator()
+    {
+        var email = $"other-admin-{Guid.NewGuid():N}@example.com";
+        await CreateUserThroughUiAsync("Other Admin", email, AppRoles.Administrator, UserPassword);
+
+        Db.ChangeTracker.Clear();
+        var superAdmin = await Db.Users.SingleAsync(user => user.Email == MyERPWebFactory.AdminEmail);
+
+        using var otherAdmin = CreateClient();
+        await SignInAsync(otherAdmin, email, UserPassword);
+
+        var (status, html) = await GetHtmlAsync(otherAdmin, "/Admin/Users");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains("Super Admin", html);
+        Assert.DoesNotContain($"/Admin/Users/Deactivate/{superAdmin.Id}", html);
+        Assert.DoesNotContain($"/Admin/Users/Activate/{superAdmin.Id}", html);
+
+        var token = ExtractAntiforgeryToken(html);
+        var deactivate = await PostFormAsync(
+            otherAdmin, $"/Admin/Users/Deactivate/{superAdmin.Id}", token);
+        Assert.Equal(HttpStatusCode.Redirect, deactivate.StatusCode);
+        Assert.Equal("/Admin/Users", GetRedirectPath(deactivate));
+
+        var (_, afterDeactivate) = await GetHtmlAsync(otherAdmin, "/Admin/Users");
+        Assert.Contains("The super admin account", afterDeactivate);
+
+        Db.ChangeTracker.Clear();
+        var stillActive = await Db.Users.SingleAsync(user => user.Id == superAdmin.Id);
+        Assert.True(stillActive.LockoutEnd is null || stillActive.LockoutEnd <= DateTimeOffset.UtcNow);
+
+        var activateToken = ExtractAntiforgeryToken(afterDeactivate);
+        var activate = await PostFormAsync(
+            otherAdmin, $"/Admin/Users/Activate/{superAdmin.Id}", activateToken);
+        Assert.Equal(HttpStatusCode.Redirect, activate.StatusCode);
+        Assert.Equal("/Admin/Users", GetRedirectPath(activate));
+
+        var (_, afterActivate) = await GetHtmlAsync(otherAdmin, "/Admin/Users");
+        Assert.Contains("The super admin account", afterActivate);
+
+        Db.ChangeTracker.Clear();
+        var unchanged = await Db.Users.SingleAsync(user => user.Id == superAdmin.Id);
+        Assert.True(unchanged.LockoutEnd is null || unchanged.LockoutEnd <= DateTimeOffset.UtcNow);
     }
 
     [Fact]

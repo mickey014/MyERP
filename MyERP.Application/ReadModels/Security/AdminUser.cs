@@ -8,4 +8,5 @@ public sealed class AdminUser
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public bool IsSuperAdmin { get; set; }
 }
