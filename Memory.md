@@ -487,6 +487,51 @@ Phase (13) End
 
 Phase (15) End
 
+### 2026-12-22 — UI enhancements: main-nav dropdowns, User Profile page, dark mode contrast
+
+- Scope: the top navbar's "Modules" item is now a dropdown whose POS/CRM
+  module rows open nested feature submenus sourced from `POSNavigation` /
+  `CRMNavigation` and policy-filtered per role (feature links highlight the
+  current page; mobile renders the submenu indented and click-to-expand; the
+  top-level dropdown keeps open while a submenu is toggled). Reports and Users
+  moved out of the main nav into a new `/Account/Profile` page (linked from the
+  avatar dropdown) with grouped sections: User & Access Management, Security &
+  Monitoring, Data Management (empty sections hidden). Notification bell items
+  and footer now use the same light fill on hover/focus/active instead of
+  Bootstrap blue; dark mode brightens `mainNav` links and `themeToggle` on
+  hover, and lightens the Users `status-pill--info` text and Audit log
+  `audit-details summary`.
+- Key files: `MyERP.Web/ViewComponents/MainNavViewComponent.cs`,
+  `MyERP.Web/ViewModels/MainNavViewModel.cs`,
+  `MyERP.Web/Views/Shared/Components/MainNav/Default.cshtml`,
+  `MyERP.Web/ViewModels/UserProfileViewModel.cs`,
+  `MyERP.Web/Controllers/AccountController.cs`,
+  `MyERP.Web/Views/Account/Profile.cshtml`,
+  `MyERP.Web/Views/Shared/_Navbar.cshtml`,
+  `MyERP.Web/Views/Shared/_Layout.cshtml`,
+  `MyERP.Web/wwwroot/css/navbar.css`, `MyERP.Web/wwwroot/css/tables.css`,
+  `MyERP.Web/wwwroot/css/profile.css`, `MyERP.Web/wwwroot/js/site.js`,
+  `tests/MyERP.IntegrationTests/Phase10/ProfileAndMainNavTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/DarkModeStylesTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/MainNavProfileJourneyTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/DarkModeJourneyTests.cs`,
+  `docs/TESTING.md`, `docs/SMOKE-TESTS.md`.
+- Branch / commits: `agents/ui-enhancements` (branched from
+  `origin/agents/ownership-notifications` so Phase 15's bell markup is present)
+  — `0c5a9ea` (`feat(ui): add main-nav module dropdowns, profile page, and dark
+  mode contrast fixes`), plus this memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx
+  --no-build` passed 549 unit + 388 integration (16 Selenium skipped by
+  default); `.\Scripts\Run-Selenium.ps1` passed 16/16 with 0 skipped (Pos 6,
+  Crm 6, AdminUsers 1, DarkMode 1, Reports 1, MainNavProfile 1);
+  `graphify update .` rebuilt the graph (5406 nodes, 14946 edges, 313
+  communities) and `graphify def MainNavViewComponent` /
+  `graphify def MainNavViewModel` / `graphify def UserProfileViewModel` /
+  `graphify def ProfileAndMainNavTests` confirmed the new symbols and tests
+  appear.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown
