@@ -381,11 +381,10 @@ public class AdminUsersTests : Phase10TestBase
             ("Role", AppRoles.Administrator),
             ("NewPassword", string.Empty));
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Admin/Users", GetRedirectPath(response));
-
-        var (_, afterRejected) = await GetHtmlAsync(otherAdmin, "/Admin/Users");
-        Assert.Contains("The super admin account can only be edited by itself.", afterRejected);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(
+            "The super admin account can only be edited by itself.",
+            await response.Content.ReadAsStringAsync());
 
         Db.ChangeTracker.Clear();
         var unchanged = await Db.Users.SingleAsync(user => user.Id == superAdmin.Id);

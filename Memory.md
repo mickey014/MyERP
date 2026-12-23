@@ -637,6 +637,23 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-22 — Fix AdminUsers super admin edit test expectation
+
+- Scope: `Super_Admin_Can_Only_Be_Edited_By_Itself` expected a 302 redirect
+  to `/Admin/Users`, but `UsersController.Edit` re-renders the edit form
+  (200 OK) with the error in the validation summary, matching the other
+  edit-rejection tests. Updated the test to assert 200 OK and the error
+  text in the response body.
+- Key files: `tests/MyERP.IntegrationTests/Phase10/AdminUsersTests.cs`,
+  `MyERP.Web/Modules/Admin/Controllers/UsersController.cs`.
+- Branch / commits: `agents/ui-enhancements` — `9d756b0`.
+- Verification: `dotnet test MyERP.slnx` passed (553 unit, 390 integration,
+  0 failed; Selenium skipped without E2E env); `graphify update .` rebuilt
+  the graph (5428 nodes, 14982 edges, 302 communities) and
+  `graphify def Super_Admin_Can_Only_Be_Edited_By_Itself` found the test.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown
