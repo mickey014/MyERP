@@ -19,6 +19,8 @@ public class AccountController : Controller
     private readonly UserManager<ApplicationUser> userManager;
     private readonly IAuthorizationService authorization;
     private readonly AuthSettings auth;
+    private readonly EntraIdSettings entraId;
+    private readonly EntraIdAccountLinker entraIdLinker;
     private readonly IAuditTrail audit;
 
     public AccountController(
@@ -26,18 +28,22 @@ public class AccountController : Controller
         UserManager<ApplicationUser> userManager,
         IAuthorizationService authorization,
         IOptions<AuthSettings> authOptions,
+        IOptions<EntraIdSettings> entraIdOptions,
+        EntraIdAccountLinker entraIdLinker,
         IAuditTrail audit)
     {
         this.signInManager = signInManager;
         this.userManager = userManager;
         this.authorization = authorization;
         auth = authOptions.Value;
+        entraId = entraIdOptions.Value;
+        this.entraIdLinker = entraIdLinker;
         this.audit = audit;
     }
 
     [AllowAnonymous]
     [HttpGet("/Account/Login")]
-    public IActionResult Login(string? returnUrl = null, bool timedOut = false)
+    public IActionResult Login(string? returnUrl = null, bool timedOut = false, bool externalError = false)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
@@ -48,6 +54,8 @@ public class AccountController : Controller
 
         ViewData["TimedOut"] = timedOut;
         ViewData["IdleMinutes"] = auth.IdleTimeoutMinutesClamped;
+        ViewData["EntraIdEnabled"] = entraId.Enabled;
+        ViewData["ExternalError"] = externalError;
 
         return View(new LoginViewModel
         {
@@ -63,6 +71,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         ViewData["IdleMinutes"] = auth.IdleTimeoutMinutesClamped;
+        ViewData["EntraIdEnabled"] = entraId.Enabled;
 
         if (!ModelState.IsValid)
         {
@@ -137,6 +146,83 @@ public class AccountController : Controller
 
         model.Password = string.Empty;
         return View(model);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("/Account/EntraLogin")]
+    [ValidateAntiForgeryToken]
+    public IActionResult EntraLogin(string? returnUrl = null)
+    {
+        if (!entraId.Enabled)
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        var redirectUri = Url.Action(nameof(EntraCallback), new { returnUrl });
+        var properties = new AuthenticationProperties { RedirectUri = redirectUri };
+
+        return Challenge(properties, EntraIdAuthentication.Scheme);
+    }
+
+    [AllowAnonymous]
+    [HttpGet("/Account/EntraCallback")]
+    public async Task<IActionResult> EntraCallback(string? returnUrl = null)
+    {
+        if (!entraId.Enabled)
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+        {
+            await audit.LogAsync(
+                "Sign-in failed (Microsoft Entra ID)",
+                "User",
+                null,
+                newValues: new { Reason = "No external login information" });
+
+            return RedirectToAction(nameof(Login), new { externalError = true });
+        }
+
+        var result = await entraIdLinker.SignInAsync(info);
+
+        // The short-lived external cookie has served its purpose either way.
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+
+        if (!result.Succeeded)
+        {
+            await audit.LogAsync(
+                "Sign-in failed (Microsoft Entra ID)",
+                "User",
+                result.User?.Id,
+                newValues: new
+                {
+                    Email = result.Email,
+                    Reason = result.Outcome.ToString()
+                },
+                userId: result.User?.Id,
+                userName: result.Email);
+
+            return RedirectToAction(nameof(Login), new { externalError = true });
+        }
+
+        var user = result.User!;
+
+        await audit.LogAsync(
+            "Signed in (Microsoft Entra ID)",
+            "User",
+            user.Id,
+            newValues: new { user.Email },
+            userId: user.Id,
+            userName: user.Email);
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+
+        return RedirectToAction("Index", "Modules");
     }
 
     [HttpPost("/Account/Logout")]

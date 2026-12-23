@@ -132,6 +132,27 @@ $env:ConnectionStrings__DefaultConnection = "Server=...;Database=MyERP_Staging;.
 Never commit real credentials to `appsettings*.json`, and keep
 `appsettings.json` free of sensitive values.
 
+### 4.1 Optional Microsoft Entra ID sign-in
+
+Entra ID sign-in is off by default (`EntraId:Enabled` is `false` in
+`appsettings.json`), so local password login works unchanged. To try it in
+Development, configure a single-tenant app registration and set user secrets:
+
+```powershell
+dotnet user-secrets set "EntraId:Enabled" "true" --project MyERP.Web
+dotnet user-secrets set "EntraId:TenantId" "<tenant-guid>" --project MyERP.Web
+dotnet user-secrets set "EntraId:ClientId" "<client-guid>" --project MyERP.Web
+dotnet user-secrets set "EntraId:ClientSecret" "<secret>" --project MyERP.Web
+```
+
+The app registration's Web redirect URI must match
+`https://localhost:7025/signin-oidc` for local use. The signing-in directory
+user must already exist as a local MyERP user with the same email/UPN; Entra
+never creates accounts or supplies local roles. If Entra is enabled but a
+required value is missing, startup fails with an `EntraId:*` message by design.
+For Azure configuration, Key Vault references and deployment steps, see
+`docs/AZURE-DEPLOYMENT.md`.
+
 ---
 
 ## 5. Seeding

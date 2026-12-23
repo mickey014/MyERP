@@ -21,6 +21,22 @@ public class AuthFlowTests : Phase10TestBase
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("Sign in", html);
         Assert.Contains("Use your MyERP account.", html);
+        Assert.DoesNotContain("Sign in with Microsoft", html);
+    }
+
+    [Fact]
+    public async Task Entra_Routes_Are_Harmless_When_Entra_Is_Disabled()
+    {
+        var token = await GetAntiforgeryTokenAsync(AnonymousClient, "/Account/Login");
+        var login = await PostFormAsync(AnonymousClient, "/Account/EntraLogin", token);
+
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.Equal("/Account/Login", login.Headers.Location?.OriginalString);
+
+        var callback = await AnonymousClient.GetAsync("/Account/EntraCallback");
+
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        Assert.Equal("/Account/Login", callback.Headers.Location?.OriginalString);
     }
 
     [Theory]
