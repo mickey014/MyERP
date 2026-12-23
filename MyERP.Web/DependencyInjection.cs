@@ -93,6 +93,12 @@ namespace MyERP.Web
 
             services.AddAuthorization(AppPolicies.Register);
 
+            // Optional Microsoft Entra ID sign-in. Disabled unless the
+            // EntraId section is switched on and fully configured.
+            services.Configure<EntraIdSettings>(configuration.GetSection(EntraIdSettings.SectionName));
+            services.AddEntraIdAuthentication(configuration);
+            services.AddScoped<EntraIdAccountLinker>();
+
             var dataProtection = services.AddDataProtection().SetApplicationName("MyERP");
             var keyPath = configuration["DataProtection:KeyPath"];
             if (!string.IsNullOrWhiteSpace(keyPath))

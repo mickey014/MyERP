@@ -15,6 +15,26 @@
     </div>
 }
 
+@if (ViewData["ExternalError"] is true)
+{
+    <div class="alert alert-warning py-2 small" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        Microsoft sign-in could not be completed for this account. Try again, or use your MyERP password.
+    </div>
+}
+
+@if (ViewData["EntraIdEnabled"] is true)
+{
+    <form asp-controller="Account" asp-action="EntraLogin" method="post">
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn btn-outline-primary w-100">
+            <i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i>
+            Sign in with Microsoft
+        </button>
+    </form>
+    <div class="auth-sub text-center my-3">or use your MyERP password</div>
+}
+
 <form asp-controller="Account" asp-action="Login" method="post" data-submit-once>
     <input type="hidden" asp-for="ReturnUrl" />
 

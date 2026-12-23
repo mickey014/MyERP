@@ -654,6 +654,55 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-23 — Azure integration: optional Microsoft Entra ID sign-in and deployment guide
+
+- Scope: Added optional Microsoft Entra ID sign-in as an additive OpenID
+  Connect external login on top of existing ASP.NET Core Identity. Disabled by
+  default (`EntraId:Enabled=false`); existing local password login, local roles,
+  idle timeout, lockout/deactivation, audit and authorization policies are
+  unchanged. OIDC is registered only when enabled and fails fast when required
+  `EntraId:*` settings are missing. Entra identities are matched to a
+  pre-existing local `ApplicationUser` by unique email/UPN then persisted in
+  `AspNetUserLogins`; users are never auto-provisioned and Entra role claims are
+  ignored. Login page shows a conditional "Sign in with Microsoft" button;
+  `AccountController.EntraLogin`/`EntraCallback` handle challenge, linking,
+  sign-in, external-cookie cleanup and audit entries. Added
+  `docs/AZURE-DEPLOYMENT.md` covering Azure App Service, Managed Identity,
+  Entra ID app registration, Key Vault references, Azure SQL connectivity and
+  migrations, security, publish/deploy, verification and troubleshooting.
+  Entra External ID and Azure Service Bus are deliberately excluded (no
+  external-facing role model / no asynchronous workflow); rationale documented.
+  Key Vault uses App Service Key Vault references with Managed Identity, so no
+  SDK package was added. Updated `docs/RUNNING.md` with local Entra user-secrets
+  setup. No database schema change.
+- Key files:
+  `MyERP.Web/Configuration/EntraIdSettings.cs`,
+  `MyERP.Web/Configuration/EntraIdAuthentication.cs`,
+  `MyERP.Web/Configuration/EntraIdAccountLinker.cs`,
+  `MyERP.Web/Controllers/AccountController.cs`,
+  `MyERP.Web/DependencyInjection.cs`,
+  `MyERP.Web/Views/Account/Login.cshtml`,
+  `MyERP.Web/appsettings.json`,
+  `docs/AZURE-DEPLOYMENT.md`,
+  `docs/RUNNING.md`,
+  `tests/MyERP.UnitTests/Security/EntraIdAccountLinkerTests.cs`,
+  `tests/MyERP.UnitTests/Security/EntraIdSettingsTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/EntraIdLoginPageTests.cs`,
+  `tests/MyERP.IntegrationTests/Infrastructure/EntraEnabledWebFactory.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/AuthFlowTests.cs`.
+- Branch / commits: `agents/azure-integration` — `c8b1a00` (feature) and the
+  following memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors;
+  `dotnet test MyERP.slnx` passed 572 unit, 392 integration, 0 failed
+  (Selenium skipped without E2E env); `.\Scripts\Run-Selenium.ps1 -BaseUrl
+  http://localhost:5168` against a fresh app process passed 16/16 browser
+  journeys, 0 skipped; `graphify update .` rebuilt the graph (5525 nodes,
+  15221 edges, 315 communities) and `graphify def EntraIdAccountLinker`,
+  `graphify def EntraIdAuthentication`, and the new integration test symbol
+  were found.
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown
