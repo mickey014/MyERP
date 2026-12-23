@@ -28,6 +28,7 @@ public class EntraIdLoginPageTests : IClassFixture<EntraEnabledWebFactory>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Sign in with Microsoft", html);
+        Assert.Contains("microsoft-logo", html);
         Assert.Contains("/Account/EntraLogin", html);
     }
 }

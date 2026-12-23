@@ -33,6 +33,7 @@
     <File Path="AGENTS.md" />
     <File Path="CODE_STRUCTURE.md" />
     <File Path="docs/AGENTS-detail.md" />
+    <File Path="docs/AZURE-DEPLOYMENT.md" />
     <File Path="docs/CQRS.md" />
     <File Path="docs/RUNNING.md" />
     <File Path="docs/SMOKE-TESTS.md" />

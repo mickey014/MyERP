@@ -703,6 +703,26 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-23 — Microsoft logo on Entra sign-in button; solution lists Azure guide
+
+- Scope: Replaced the generic sign-in icon on the conditional “Sign in with
+  Microsoft” button with the four-square Microsoft logo (inline SVG, brand
+  colors) and added alignment CSS. Added `docs/AZURE-DEPLOYMENT.md` to the
+  `/markdown/` folder in `MyERP.slnx`. Updated the enabled login-page
+  integration test to assert the logo is rendered.
+- Key files: `MyERP.Web/Views/Account/Login.cshtml`,
+  `MyERP.Web/wwwroot/css/auth.css`, `MyERP.slnx`,
+  `tests/MyERP.IntegrationTests/Phase10/EntraIdLoginPageTests.cs`.
+- Branch / commits: `agents/azure-integration` — `3ef20d0` (feature) and the
+  following memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  passed 572 unit and 392 integration, 0 failed (Selenium skipped without E2E
+  env); `.\Scripts\Run-Selenium.ps1 -BaseUrl http://localhost:5168` against a
+  fresh app passed 16/16, 0 skipped; `graphify update .` rebuilt the graph
+  (5526 nodes, 15221 edges, 334 communities).
+
+Phase (15) End
+
 ## Entry template
 
 ```markdown

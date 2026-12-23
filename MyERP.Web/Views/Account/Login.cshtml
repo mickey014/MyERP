@@ -28,7 +28,13 @@
     <form asp-controller="Account" asp-action="EntraLogin" method="post">
         <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
         <button type="submit" class="btn btn-outline-primary w-100">
-            <i class="fa-solid fa-right-to-bracket me-1" aria-hidden="true"></i>
+            <svg class="microsoft-logo me-2" xmlns="http://www.w3.org/2000/svg"
+                 width="18" height="18" viewBox="0 0 21 21" aria-hidden="true" focusable="false">
+                <rect x="0" y="0" width="10" height="10" fill="#f25022" />
+                <rect x="11" y="0" width="10" height="10" fill="#7fba00" />
+                <rect x="0" y="11" width="10" height="10" fill="#00a4ef" />
+                <rect x="11" y="11" width="10" height="10" fill="#ffb900" />
+            </svg>
             Sign in with Microsoft
         </button>
     </form>
