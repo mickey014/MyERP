@@ -14,6 +14,7 @@ public interface IUserAdminService
         string email,
         string password,
         string role,
+        DateTime? accessExpiresAtUtc,
         CancellationToken cancellationToken);
 
     Task<Result> UpdateAsync(
@@ -21,6 +22,7 @@ public interface IUserAdminService
         string fullName,
         string role,
         string? newPassword,
+        DateTime? accessExpiresAtUtc,
         string? actorId,
         CancellationToken cancellationToken);
 

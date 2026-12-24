@@ -10,6 +10,7 @@ namespace MyERP.Web.Controllers;
 /// /Error/500. Anonymous on purpose — a 404 can happen before sign-in.
 /// </summary>
 [AllowAnonymous]
+[IgnoreAntiforgeryToken]
 public class ErrorController : Controller
 {
     [Route("/Error/{code:int}")]

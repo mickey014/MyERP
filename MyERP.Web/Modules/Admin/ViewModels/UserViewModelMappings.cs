@@ -14,7 +14,8 @@ public static class UserViewModelMappings
         Role = user.Role,
         IsActive = user.IsActive,
         IsCurrentUser = user.Id == currentUserId,
-        IsSuperAdmin = user.IsSuperAdmin
+        IsSuperAdmin = user.IsSuperAdmin,
+        AccessExpiresAt = ToLocal(user.AccessExpiresAtUtc)
     };
 
     public static UserFormViewModel ToEditFormViewModel(this AdminUser user) => new()
@@ -23,6 +24,7 @@ public static class UserViewModelMappings
         FullName = user.FullName,
         Email = user.Email,
         Role = user.Role,
+        AccessExpiresAtLocal = ToLocal(user.AccessExpiresAtUtc),
         RoleOptions = BuildRoleOptions(user.Role)
     };
 
@@ -31,14 +33,16 @@ public static class UserViewModelMappings
         FullName = form.FullName,
         Email = form.Email,
         Role = form.Role,
-        Password = form.Password ?? string.Empty
+        Password = form.Password ?? string.Empty,
+        AccessExpiresAtUtc = ToUtc(form.AccessExpiresAtLocal)
     };
 
     public static UpdateUserRequestDto ToUpdateRequest(this UserFormViewModel form) => new()
     {
         FullName = form.FullName,
         Role = form.Role,
-        NewPassword = string.IsNullOrWhiteSpace(form.NewPassword) ? null : form.NewPassword
+        NewPassword = string.IsNullOrWhiteSpace(form.NewPassword) ? null : form.NewPassword,
+        AccessExpiresAtUtc = ToUtc(form.AccessExpiresAtLocal)
     };
 
     public static void PopulateRoles(this UserFormViewModel form)
@@ -47,6 +51,16 @@ public static class UserViewModelMappings
         // whichever role happens to sort first (Administrator).
         form.RoleOptions = BuildRoleOptions(form.Role);
     }
+
+    private static DateTime? ToUtc(DateTime? local)
+        => local.HasValue
+            ? DateTime.SpecifyKind(local.Value, DateTimeKind.Local).ToUniversalTime()
+            : null;
+
+    private static DateTime? ToLocal(DateTime? utc)
+        => utc.HasValue
+            ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime()
+            : null;
 
     private static List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> BuildRoleOptions(string? selectedRole)
     {

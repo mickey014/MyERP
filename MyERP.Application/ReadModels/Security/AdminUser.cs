@@ -9,4 +9,5 @@ public sealed class AdminUser
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public bool IsSuperAdmin { get; set; }
+    public DateTime? AccessExpiresAtUtc { get; set; }
 }

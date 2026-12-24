@@ -8,12 +8,14 @@ namespace MyERP.Application.Services.Security;
 
 /// <summary>
 /// Account administration rules: valid roles, protecting the last active
-/// administrator, self-deactivation, and delegating Identity mechanics to the
-/// repository. Lives in Application so handlers and controllers stay thin.
+/// administrator, self-deactivation, access expiry, and delegating Identity
+/// mechanics to the repository. Lives in Application so handlers and
+/// controllers stay thin.
 /// </summary>
 public sealed class UserAdminService(
     IUserAdminRepository users,
-    IAuditTrail audit) : IUserAdminService
+    IAuditTrail audit,
+    ISessionNotifier sessions) : IUserAdminService
 {
     public Task<IReadOnlyList<AdminUser>> ListAsync(CancellationToken cancellationToken)
         => users.ListAsync(cancellationToken);
@@ -26,6 +28,7 @@ public sealed class UserAdminService(
         string email,
         string password,
         string role,
+        DateTime? accessExpiresAtUtc,
         CancellationToken cancellationToken)
     {
         if (!AppRoles.All.Contains(role))
@@ -33,7 +36,14 @@ public sealed class UserAdminService(
             return Result.Failure("Choose a valid role.");
         }
 
-        var created = await users.CreateAsync(fullName, email, password, role, cancellationToken);
+        var expiryError = ValidateExpiry(accessExpiresAtUtc);
+        if (expiryError is not null)
+        {
+            return Result.Failure(expiryError);
+        }
+
+        var created = await users.CreateAsync(
+            fullName, email, password, role, accessExpiresAtUtc, cancellationToken);
         if (!created.Succeeded)
         {
             return new Result(false, created.Error, created.Kind);
@@ -43,7 +53,13 @@ public sealed class UserAdminService(
             "Created user",
             "User",
             created.Value,
-            newValues: new { Email = email.Trim(), FullName = fullName.Trim(), Role = role },
+            newValues: new
+            {
+                Email = email.Trim(),
+                FullName = fullName.Trim(),
+                Role = role,
+                AccessExpiresAtUtc = accessExpiresAtUtc
+            },
             cancellationToken: cancellationToken);
 
         return Result.Success();
@@ -54,12 +70,19 @@ public sealed class UserAdminService(
         string fullName,
         string role,
         string? newPassword,
+        DateTime? accessExpiresAtUtc,
         string? actorId,
         CancellationToken cancellationToken)
     {
         if (!AppRoles.All.Contains(role))
         {
             return Result.Failure("Choose a valid role.");
+        }
+
+        var expiryError = ValidateExpiry(accessExpiresAtUtc);
+        if (expiryError is not null)
+        {
+            return Result.Failure(expiryError);
         }
 
         var target = await users.GetAsync(id, cancellationToken);
@@ -73,7 +96,13 @@ public sealed class UserAdminService(
             return Result.Failure("The super admin account can only be edited by itself.");
         }
 
+        if (target.IsSuperAdmin && accessExpiresAtUtc.HasValue)
+        {
+            return Result.Failure("The super admin account cannot have an access expiry.");
+        }
+
         var roleChanged = !(string.Equals(target.Role, role, StringComparison.Ordinal));
+        var expiryChanged = target.AccessExpiresAtUtc != accessExpiresAtUtc;
 
         if (roleChanged
             && target.Role == AppRoles.Administrator
@@ -83,11 +112,21 @@ public sealed class UserAdminService(
                 "This is the only active administrator — make someone else an administrator first.");
         }
 
+        if (accessExpiresAtUtc.HasValue
+            && role == AppRoles.Administrator
+            && target.IsActive
+            && !await users.HasOtherActiveAdministratorAsync(id, cancellationToken))
+        {
+            return Result.Failure(
+                "This is the only active administrator — it can't be given an access expiry.");
+        }
+
         var updated = await users.UpdateAsync(
             id,
             fullName,
             roleChanged ? role : null,
             newPassword,
+            accessExpiresAtUtc,
             cancellationToken);
 
         if (!updated.Succeeded)
@@ -95,14 +134,27 @@ public sealed class UserAdminService(
             return updated;
         }
 
-        if (!string.Equals(target.FullName, fullName.Trim(), StringComparison.Ordinal) || roleChanged)
+        var profileChanged = !string.Equals(target.FullName, fullName.Trim(), StringComparison.Ordinal)
+            || roleChanged
+            || expiryChanged;
+        if (profileChanged)
         {
             await audit.LogAsync(
                 "Updated user",
                 "User",
                 id,
-                oldValues: new { FullName = target.FullName, Role = target.Role },
-                newValues: new { FullName = fullName.Trim(), Role = role },
+                oldValues: new
+                {
+                    FullName = target.FullName,
+                    Role = target.Role,
+                    AccessExpiresAtUtc = target.AccessExpiresAtUtc
+                },
+                newValues: new
+                {
+                    FullName = fullName.Trim(),
+                    Role = role,
+                    AccessExpiresAtUtc = accessExpiresAtUtc
+                },
                 cancellationToken: cancellationToken);
         }
 
@@ -162,6 +214,16 @@ public sealed class UserAdminService(
             newValues: new { target.Email, target.FullName },
             cancellationToken: cancellationToken);
 
+        if (!active)
+        {
+            await sessions.NotifySessionEndedAsync(id, "deactivated", cancellationToken);
+        }
+
         return Result.Success();
     }
+
+    private static string? ValidateExpiry(DateTime? accessExpiresAtUtc)
+        => accessExpiresAtUtc.HasValue && accessExpiresAtUtc.Value <= DateTime.UtcNow
+            ? "The access expiry must be in the future."
+            : null;
 }

@@ -19,6 +19,8 @@ public sealed class CreateUserRequestDto
     [Required(ErrorMessage = "Set a starting password.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
+
+    public DateTime? AccessExpiresAtUtc { get; set; }
 }
 
 public sealed class UpdateUserRequestDto
@@ -32,4 +34,6 @@ public sealed class UpdateUserRequestDto
 
     [DataType(DataType.Password)]
     public string? NewPassword { get; set; }
+
+    public DateTime? AccessExpiresAtUtc { get; set; }
 }

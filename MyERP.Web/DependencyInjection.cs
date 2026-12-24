@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.DataProtection;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using MyERP.Application;
 using MyERP.Application.Abstractions;
 using MyERP.Application.Abstractions.Auditing;
+using MyERP.Application.Abstractions.Security;
 using MyERP.Application.Extensions;
 using MyERP.Domain.RepositoryInterface;
 using MyERP.Domain.Services;
@@ -15,7 +18,9 @@ using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Infrastructure.Razor;
 using MyERP.Infrastructure.Repository;
 using MyERP.Infrastructure.Seeding;
+using MyERP.Web.BackgroundServices;
 using MyERP.Web.Configuration;
+using MyERP.Web.Hubs;
 using MyERP.Web.Mappings;
 
 namespace MyERP.Web
@@ -77,6 +82,17 @@ namespace MyERP.Web
                         return;
                     }
 
+                    var validator = context.HttpContext.RequestServices
+                        .GetRequiredService<AccountSessionValidator>();
+                    var userId = context.Principal.GetUserId();
+                    if (string.IsNullOrEmpty(userId)
+                        || !await validator.IsSessionValidAsync(userId, context.HttpContext.RequestAborted))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                        return;
+                    }
+
                     var exempt = authSettings.RememberedSessionsSkipIdleTimeout
                         && context.Properties.IsPersistent;
                     if (!exempt)
@@ -90,6 +106,15 @@ namespace MyERP.Web
             {
                 options.ValidationInterval = TimeSpan.FromMinutes(1);
             });
+
+            // Instant "session ended" push for deactivation and expiry. The
+            // browser also checks status when the connection drops; the cookie
+            // validation above remains the authoritative fallback.
+            services.AddSignalR();
+            services.AddSingleton<IUserIdProvider, SessionUserIdProvider>();
+            services.AddScoped<ISessionNotifier, SignalRSessionNotifier>();
+            services.AddScoped<AccountSessionValidator>();
+            services.AddHostedService<AccessExpirySweeper>();
 
             services.AddAuthorization(AppPolicies.Register);
 

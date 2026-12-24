@@ -43,11 +43,33 @@ public sealed class UserAdminRepository(
         return administrators.Any(admin => admin.Id != userId && !IsLocked(admin));
     }
 
+    public async Task<IReadOnlyList<AdminUser>> ListExpiredActiveAsync(
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        var nowOffset = new DateTimeOffset(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));
+        var users = await userManager.Users
+            .Where(user => user.AccessExpiresAtUtc.HasValue
+                && user.AccessExpiresAtUtc.Value <= utcNow
+                && (user.LockoutEnd == null || user.LockoutEnd <= nowOffset))
+            .OrderBy(user => user.Email)
+            .ToListAsync(cancellationToken);
+
+        var result = new List<AdminUser>(users.Count);
+        foreach (var user in users)
+        {
+            result.Add(await ToAdminUserAsync(user));
+        }
+
+        return result;
+    }
+
     public async Task<Result<string>> CreateAsync(
         string fullName,
         string email,
         string password,
         string role,
+        DateTime? accessExpiresAtUtc,
         CancellationToken cancellationToken)
     {
         var user = new ApplicationUser
@@ -55,7 +77,8 @@ public sealed class UserAdminRepository(
             UserName = email.Trim(),
             Email = email.Trim(),
             EmailConfirmed = true,
-            FullName = fullName.Trim()
+            FullName = fullName.Trim(),
+            AccessExpiresAtUtc = accessExpiresAtUtc
         };
 
         var created = await userManager.CreateAsync(user, password);
@@ -80,6 +103,7 @@ public sealed class UserAdminRepository(
         string fullName,
         string? newRole,
         string? newPassword,
+        DateTime? accessExpiresAtUtc,
         CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(id);
@@ -89,6 +113,7 @@ public sealed class UserAdminRepository(
         }
 
         user.FullName = fullName.Trim();
+        user.AccessExpiresAtUtc = accessExpiresAtUtc;
         var updated = await userManager.UpdateAsync(user);
         if (!updated.Succeeded)
         {
@@ -138,6 +163,13 @@ public sealed class UserAdminRepository(
             return Result.NotFound("That user no longer exists.");
         }
 
+        if (active)
+        {
+            // Reactivation grants a fresh start; an old expiry would otherwise
+            // deactivate the account again on the next sweep.
+            user.AccessExpiresAtUtc = null;
+        }
+
         await userManager.SetLockoutEnabledAsync(user, true);
 
         var result = active
@@ -171,7 +203,8 @@ public sealed class UserAdminRepository(
             Email = user.Email ?? string.Empty,
             Role = roles.FirstOrDefault() ?? string.Empty,
             IsActive = !IsLocked(user),
-            IsSuperAdmin = Domain.Security.SystemAccounts.IsSuperAdmin(user.Email)
+            IsSuperAdmin = Domain.Security.SystemAccounts.IsSuperAdmin(user.Email),
+            AccessExpiresAtUtc = user.AccessExpiresAtUtc
         };
     }
 
