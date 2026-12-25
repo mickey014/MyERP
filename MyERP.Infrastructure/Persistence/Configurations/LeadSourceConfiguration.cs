@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<LeadSource> builder)
         {
+            builder.ToTable("LeadSources", Schemas.Crm);
             builder.Property(s => s.Name).HasMaxLength(50).IsRequired();
             builder.HasIndex(s => s.Name).IsUnique();
 

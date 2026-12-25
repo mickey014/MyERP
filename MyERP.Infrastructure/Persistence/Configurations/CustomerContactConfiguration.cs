@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<CustomerContact> builder)
         {
+            builder.ToTable("CustomerContacts", Schemas.Shared);
             builder.Property(c => c.Name).HasMaxLength(150).IsRequired();
             builder.Property(c => c.Title).HasMaxLength(100);
             builder.Property(c => c.Email).HasMaxLength(256);

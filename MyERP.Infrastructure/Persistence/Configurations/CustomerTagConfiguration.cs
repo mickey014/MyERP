@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<CustomerTag> builder)
         {
+            builder.ToTable("CustomerTags", Schemas.Shared);
             builder.HasKey(ct => new { ct.CustomerID, ct.TagID });
 
             builder.HasOne(ct => ct.Customer)

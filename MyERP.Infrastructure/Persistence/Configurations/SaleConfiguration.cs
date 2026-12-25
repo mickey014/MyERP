@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Sale> builder)
         {
+            builder.ToTable("Sales", Schemas.Pos);
             builder.Property(s => s.InvoiceNumber).HasMaxLength(40).IsRequired();
             builder.Property(s => s.CashierUserID).HasMaxLength(450);
             builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);

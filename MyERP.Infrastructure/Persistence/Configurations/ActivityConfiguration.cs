@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Activity> builder)
         {
+            builder.ToTable("Activities", Schemas.Crm);
             builder.Property(a => a.Subject).HasMaxLength(200).IsRequired();
             builder.Property(a => a.Description).HasMaxLength(1000);
             builder.Property(a => a.AssignedTo).HasMaxLength(450);

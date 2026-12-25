@@ -213,15 +213,15 @@ Inspect the flags:
 
 ```sql
 SELECT Feature, IsEnabled, LastRunAtUtc
-FROM SeederFlags
+FROM platform.SeederFlags
 ORDER BY Feature;
 ```
 
 Disable or re-enable a feature:
 
 ```sql
-UPDATE SeederFlags SET IsEnabled = 0 WHERE Feature = 'PosDemo';
-UPDATE SeederFlags SET IsEnabled = 1 WHERE Feature = 'PosDemo';
+UPDATE platform.SeederFlags SET IsEnabled = 0 WHERE Feature = 'PosDemo';
+UPDATE platform.SeederFlags SET IsEnabled = 1 WHERE Feature = 'PosDemo';
 ```
 
 ### 5.4 What the demo data looks like
@@ -249,9 +249,9 @@ than failing the run.
 ```sql
 SELECT s.InvoiceNumber, s.Status, s.TotalAmount,
        pm.Name AS Method, p.Amount
-FROM Sales AS s
-JOIN Payments AS p ON p.SaleID = s.SaleID
-JOIN PaymentMethods AS pm ON pm.PaymentMethodID = p.PaymentMethodID
+FROM pos.Sales AS s
+JOIN pos.Payments AS p ON p.SaleID = s.SaleID
+JOIN pos.PaymentMethods AS pm ON pm.PaymentMethodID = p.PaymentMethodID
 WHERE s.InvoiceNumber = 'INV-DEMO-0001';
 ```
 
@@ -263,8 +263,8 @@ Recent stock movements (the ledger):
 SELECT TOP (20)
     t.InventoryTransactionID, p.SKU, t.TransactionType,
     t.Quantity, t.ReferenceNumber, t.Remarks, t.TransactionDate
-FROM InventoryTransactions AS t
-JOIN Products AS p ON p.ProductID = t.ProductID
+FROM inventory.InventoryTransactions AS t
+JOIN pos.Products AS p ON p.ProductID = t.ProductID
 ORDER BY t.TransactionDate DESC;
 ```
 
@@ -296,6 +296,29 @@ New migration:
 .\Scripts\Add-Migration.ps1 -Name DescriptiveName
 ```
 
+### 6.1 Module schemas
+
+The database uses one schema per module. The schema names live in
+`MyERP.Infrastructure/Persistence/Schemas.cs`, and every entity configuration
+maps its table explicitly with `builder.ToTable("TableName", Schemas.<Module>)`.
+`ApplicationDbContext` throws at model-build time if a MyERP entity is left
+without a known schema.
+
+| Schema | Tables |
+| --- | --- |
+| `shared` | `Customers`, `CustomerContacts`, `CustomerNotes`, `Tags`, `CustomerTags` |
+| `admin` | `AspNetUsers`, `AspNetRoles`, `AspNetRoleClaims`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserRoles`, `AspNetUserTokens`, `AuditLogs` |
+| `pos` | `Categories`, `Products`, `ProductPrices`, `Sales`, `SaleItems`, `PaymentMethods`, `Payments`, `SaleReturns`, `SaleReturnItems` |
+| `crm` | `LeadSources`, `LeadStatuses`, `Leads`, `OpportunityStages`, `Opportunities`, `ActivityTypes`, `Activities`, `FollowUps` |
+| `inventory` | `Inventory`, `InventoryTransactions` |
+| `platform` | `IdempotencyRecords`, `SeederFlags` |
+
+`reports` is read-only and has no tables today; `purchasing`, `accounting`,
+`hr`, `payroll`, and `portal` are reserved schema names for future modules.
+`__EFMigrationsHistory` remains in `dbo` as EF metadata. When writing manual
+SQL or connecting external tools, qualify module tables with their schema (for
+example `pos.Sales`, `shared.Customers`, or `admin.AspNetUsers`).
+
 Read-only route check (app must be running):
 
 ```powershell
@@ -305,7 +328,7 @@ Read-only route check (app must be running):
 Manual write-path checks (checkout, void, return, replay) are in
 `docs/SMOKE-TESTS.md`.
 
-### 6.1 Selenium end-to-end gate
+### 6.2 Selenium end-to-end gate
 
 The Selenium journeys create real records through the UI and verify them, so
 they need the seeded Development database and a running app:

@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Payment> builder)
         {
+            builder.ToTable("Payments", Schemas.Pos);
             builder.Property(p => p.ReferenceNumber).HasMaxLength(100);
 
             builder.HasOne(p => p.Sale)
