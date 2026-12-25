@@ -771,7 +771,7 @@ Phase (15) End
   `graphify def AccessExpirySweeper`, and `graphify def
   SessionExpiryJourneyTests` were found.
 
-Phase (16) End
+Phase (15) End
 
 ### 2026-12-25 — Per-module database schemas with fresh initial migration
 
@@ -811,7 +811,7 @@ Phase (16) End
   communities) and `graphify def Schemas` plus
   `graphify def SchemaMappingTests` were found.
 
-Phase (17) End
+Phase (15) End
 
 ## Entry template
 
