@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Product> builder)
         {
+            builder.ToTable("Products", Schemas.Pos);
             builder.Property(p => p.SKU).HasMaxLength(50).IsRequired();
             builder.Property(p => p.Barcode).HasMaxLength(50);
             builder.Property(p => p.Name).HasMaxLength(200).IsRequired();

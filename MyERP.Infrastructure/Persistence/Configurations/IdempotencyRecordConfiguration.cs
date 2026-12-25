@@ -7,6 +7,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<IdempotencyRecord> builder)
         {
+            builder.ToTable("IdempotencyRecords", Schemas.Platform);
             builder.HasKey(r => new { r.IdempotencyKey, r.Scope });
 
             builder.Property(r => r.Scope).HasMaxLength(100);

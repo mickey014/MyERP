@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<SaleReturn> builder)
         {
+            builder.ToTable("SaleReturns", Schemas.Pos);
             builder.Property(r => r.Reason).HasMaxLength(500);
             builder.Property(r => r.CreatedBy).HasMaxLength(450);
 

@@ -9,6 +9,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<PaymentMethod> builder)
         {
+            builder.ToTable("PaymentMethods", Schemas.Pos);
             builder.Property(p => p.Name).HasMaxLength(50).IsRequired();
             builder.HasIndex(p => p.Name).IsUnique();
 

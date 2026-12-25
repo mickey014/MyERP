@@ -13,8 +13,27 @@ namespace MyERP.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "crm");
+
+            migrationBuilder.EnsureSchema(
+                name: "admin");
+
+            migrationBuilder.EnsureSchema(
+                name: "pos");
+
+            migrationBuilder.EnsureSchema(
+                name: "shared");
+
+            migrationBuilder.EnsureSchema(
+                name: "platform");
+
+            migrationBuilder.EnsureSchema(
+                name: "inventory");
+
             migrationBuilder.CreateTable(
                 name: "ActivityTypes",
+                schema: "crm",
                 columns: table => new
                 {
                     ActivityTypeID = table.Column<int>(type: "int", nullable: false)
@@ -28,6 +47,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetRoles",
+                schema: "admin",
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -42,10 +62,12 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetUsers",
+                schema: "admin",
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     FullName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    AccessExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
                     UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     NormalizedUserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
@@ -67,7 +89,29 @@ namespace MyERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "AuditLogs",
+                schema: "admin",
+                columns: table => new
+                {
+                    AuditLogID = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserID = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: true),
+                    UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    Action = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    EntityName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    EntityID = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    OldValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    NewValues = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AuditLogs", x => x.AuditLogID);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Categories",
+                schema: "pos",
                 columns: table => new
                 {
                     CategoryID = table.Column<int>(type: "int", nullable: false)
@@ -84,6 +128,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Customers",
+                schema: "shared",
                 columns: table => new
                 {
                     CustomerID = table.Column<int>(type: "int", nullable: false)
@@ -98,7 +143,8 @@ namespace MyERP.Infrastructure.Migrations
                     City = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IdempotencyKey = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -106,7 +152,23 @@ namespace MyERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "IdempotencyRecords",
+                schema: "platform",
+                columns: table => new
+                {
+                    IdempotencyKey = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Scope = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    RequestHash = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_IdempotencyRecords", x => new { x.IdempotencyKey, x.Scope });
+                });
+
+            migrationBuilder.CreateTable(
                 name: "LeadSources",
+                schema: "crm",
                 columns: table => new
                 {
                     LeadSourceID = table.Column<int>(type: "int", nullable: false)
@@ -121,6 +183,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "LeadStatuses",
+                schema: "crm",
                 columns: table => new
                 {
                     LeadStatusID = table.Column<int>(type: "int", nullable: false)
@@ -135,6 +198,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "OpportunityStages",
+                schema: "crm",
                 columns: table => new
                 {
                     OpportunityStageID = table.Column<int>(type: "int", nullable: false)
@@ -149,11 +213,12 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "PaymentMethods",
+                schema: "pos",
                 columns: table => new
                 {
                     PaymentMethodID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     IsActive = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
@@ -162,7 +227,22 @@ namespace MyERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SeederFlags",
+                schema: "platform",
+                columns: table => new
+                {
+                    Feature = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    IsEnabled = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
+                    LastRunAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SeederFlags", x => x.Feature);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Tags",
+                schema: "shared",
                 columns: table => new
                 {
                     TagID = table.Column<int>(type: "int", nullable: false)
@@ -176,6 +256,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetRoleClaims",
+                schema: "admin",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -190,6 +271,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_AspNetRoleClaims_AspNetRoles_RoleId",
                         column: x => x.RoleId,
+                        principalSchema: "admin",
                         principalTable: "AspNetRoles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -197,6 +279,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetUserClaims",
+                schema: "admin",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -211,6 +294,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_AspNetUserClaims_AspNetUsers_UserId",
                         column: x => x.UserId,
+                        principalSchema: "admin",
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -218,6 +302,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetUserLogins",
+                schema: "admin",
                 columns: table => new
                 {
                     LoginProvider = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -231,6 +316,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_AspNetUserLogins_AspNetUsers_UserId",
                         column: x => x.UserId,
+                        principalSchema: "admin",
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -238,6 +324,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetUserRoles",
+                schema: "admin",
                 columns: table => new
                 {
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -249,12 +336,14 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_AspNetUserRoles_AspNetRoles_RoleId",
                         column: x => x.RoleId,
+                        principalSchema: "admin",
                         principalTable: "AspNetRoles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_AspNetUserRoles_AspNetUsers_UserId",
                         column: x => x.UserId,
+                        principalSchema: "admin",
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -262,6 +351,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "AspNetUserTokens",
+                schema: "admin",
                 columns: table => new
                 {
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
@@ -275,6 +365,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_AspNetUserTokens_AspNetUsers_UserId",
                         column: x => x.UserId,
+                        principalSchema: "admin",
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -282,15 +373,16 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Products",
+                schema: "pos",
                 columns: table => new
                 {
                     ProductID = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    SKU = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Barcode = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SKU = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Barcode = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     CategoryID = table.Column<int>(type: "int", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     CostPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     SellingPrice = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     ReorderLevel = table.Column<int>(type: "int", nullable: false),
@@ -304,13 +396,15 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Products_Categories_CategoryID",
                         column: x => x.CategoryID,
+                        principalSchema: "pos",
                         principalTable: "Categories",
                         principalColumn: "CategoryID",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
                 name: "CustomerContacts",
+                schema: "shared",
                 columns: table => new
                 {
                     CustomerContactID = table.Column<int>(type: "int", nullable: false)
@@ -329,6 +423,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_CustomerContacts_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Cascade);
@@ -336,6 +431,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CustomerNotes",
+                schema: "shared",
                 columns: table => new
                 {
                     CustomerNoteID = table.Column<int>(type: "int", nullable: false)
@@ -351,6 +447,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_CustomerNotes_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Cascade);
@@ -358,6 +455,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Sales",
+                schema: "pos",
                 columns: table => new
                 {
                     SaleID = table.Column<long>(type: "bigint", nullable: false)
@@ -371,7 +469,8 @@ namespace MyERP.Infrastructure.Migrations
                     TaxAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     TotalAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IdempotencyKey = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -379,6 +478,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Sales_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Restrict);
@@ -386,6 +486,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Leads",
+                schema: "crm",
                 columns: table => new
                 {
                     LeadID = table.Column<int>(type: "int", nullable: false)
@@ -406,18 +507,21 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Leads_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Leads_LeadSources_LeadSourceID",
                         column: x => x.LeadSourceID,
+                        principalSchema: "crm",
                         principalTable: "LeadSources",
                         principalColumn: "LeadSourceID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Leads_LeadStatuses_LeadStatusID",
                         column: x => x.LeadStatusID,
+                        principalSchema: "crm",
                         principalTable: "LeadStatuses",
                         principalColumn: "LeadStatusID",
                         onDelete: ReferentialAction.Restrict);
@@ -425,6 +529,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Opportunities",
+                schema: "crm",
                 columns: table => new
                 {
                     OpportunityID = table.Column<int>(type: "int", nullable: false)
@@ -444,12 +549,14 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Opportunities_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Opportunities_OpportunityStages_OpportunityStageID",
                         column: x => x.OpportunityStageID,
+                        principalSchema: "crm",
                         principalTable: "OpportunityStages",
                         principalColumn: "OpportunityStageID",
                         onDelete: ReferentialAction.Restrict);
@@ -457,6 +564,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CustomerTags",
+                schema: "shared",
                 columns: table => new
                 {
                     CustomerID = table.Column<int>(type: "int", nullable: false),
@@ -468,12 +576,14 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_CustomerTags_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_CustomerTags_Tags_TagID",
                         column: x => x.TagID,
+                        principalSchema: "shared",
                         principalTable: "Tags",
                         principalColumn: "TagID",
                         onDelete: ReferentialAction.Cascade);
@@ -481,6 +591,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Inventory",
+                schema: "inventory",
                 columns: table => new
                 {
                     InventoryID = table.Column<int>(type: "int", nullable: false)
@@ -496,6 +607,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Inventory_Products_ProductID",
                         column: x => x.ProductID,
+                        principalSchema: "pos",
                         principalTable: "Products",
                         principalColumn: "ProductID",
                         onDelete: ReferentialAction.Cascade);
@@ -503,6 +615,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "InventoryTransactions",
+                schema: "inventory",
                 columns: table => new
                 {
                     InventoryTransactionID = table.Column<long>(type: "bigint", nullable: false)
@@ -522,6 +635,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_InventoryTransactions_Products_ProductID",
                         column: x => x.ProductID,
+                        principalSchema: "pos",
                         principalTable: "Products",
                         principalColumn: "ProductID",
                         onDelete: ReferentialAction.Restrict);
@@ -529,6 +643,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "ProductPrices",
+                schema: "pos",
                 columns: table => new
                 {
                     ProductPriceID = table.Column<int>(type: "int", nullable: false)
@@ -544,6 +659,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_ProductPrices_Products_ProductID",
                         column: x => x.ProductID,
+                        principalSchema: "pos",
                         principalTable: "Products",
                         principalColumn: "ProductID",
                         onDelete: ReferentialAction.Cascade);
@@ -551,6 +667,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Payments",
+                schema: "pos",
                 columns: table => new
                 {
                     PaymentID = table.Column<long>(type: "bigint", nullable: false)
@@ -567,12 +684,14 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Payments_PaymentMethods_PaymentMethodID",
                         column: x => x.PaymentMethodID,
+                        principalSchema: "pos",
                         principalTable: "PaymentMethods",
                         principalColumn: "PaymentMethodID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Payments_Sales_SaleID",
                         column: x => x.SaleID,
+                        principalSchema: "pos",
                         principalTable: "Sales",
                         principalColumn: "SaleID",
                         onDelete: ReferentialAction.Cascade);
@@ -580,6 +699,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "SaleItems",
+                schema: "pos",
                 columns: table => new
                 {
                     SaleItemID = table.Column<long>(type: "bigint", nullable: false)
@@ -598,12 +718,14 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_SaleItems_Products_ProductID",
                         column: x => x.ProductID,
+                        principalSchema: "pos",
                         principalTable: "Products",
                         principalColumn: "ProductID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_SaleItems_Sales_SaleID",
                         column: x => x.SaleID,
+                        principalSchema: "pos",
                         principalTable: "Sales",
                         principalColumn: "SaleID",
                         onDelete: ReferentialAction.Cascade);
@@ -611,6 +733,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "SaleReturns",
+                schema: "pos",
                 columns: table => new
                 {
                     SaleReturnID = table.Column<int>(type: "int", nullable: false)
@@ -620,7 +743,8 @@ namespace MyERP.Infrastructure.Migrations
                     Reason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     TotalRefundAmount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                     CreatedBy = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IdempotencyKey = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -628,6 +752,7 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_SaleReturns_Sales_SaleID",
                         column: x => x.SaleID,
+                        principalSchema: "pos",
                         principalTable: "Sales",
                         principalColumn: "SaleID",
                         onDelete: ReferentialAction.Restrict);
@@ -635,6 +760,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Activities",
+                schema: "crm",
                 columns: table => new
                 {
                     ActivityID = table.Column<long>(type: "bigint", nullable: false)
@@ -656,24 +782,28 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_Activities_ActivityTypes_ActivityTypeID",
                         column: x => x.ActivityTypeID,
+                        principalSchema: "crm",
                         principalTable: "ActivityTypes",
                         principalColumn: "ActivityTypeID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Activities_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Activities_Leads_LeadID",
                         column: x => x.LeadID,
+                        principalSchema: "crm",
                         principalTable: "Leads",
                         principalColumn: "LeadID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Activities_Opportunities_OpportunityID",
                         column: x => x.OpportunityID,
+                        principalSchema: "crm",
                         principalTable: "Opportunities",
                         principalColumn: "OpportunityID",
                         onDelete: ReferentialAction.Restrict);
@@ -681,6 +811,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "FollowUps",
+                schema: "crm",
                 columns: table => new
                 {
                     FollowUpID = table.Column<int>(type: "int", nullable: false)
@@ -701,18 +832,21 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_FollowUps_Customers_CustomerID",
                         column: x => x.CustomerID,
+                        principalSchema: "shared",
                         principalTable: "Customers",
                         principalColumn: "CustomerID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_FollowUps_Leads_LeadID",
                         column: x => x.LeadID,
+                        principalSchema: "crm",
                         principalTable: "Leads",
                         principalColumn: "LeadID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_FollowUps_Opportunities_OpportunityID",
                         column: x => x.OpportunityID,
+                        principalSchema: "crm",
                         principalTable: "Opportunities",
                         principalColumn: "OpportunityID",
                         onDelete: ReferentialAction.Restrict);
@@ -720,6 +854,7 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateTable(
                 name: "SaleReturnItems",
+                schema: "pos",
                 columns: table => new
                 {
                     SaleReturnItemID = table.Column<int>(type: "int", nullable: false)
@@ -735,18 +870,21 @@ namespace MyERP.Infrastructure.Migrations
                     table.ForeignKey(
                         name: "FK_SaleReturnItems_SaleItems_SaleItemID",
                         column: x => x.SaleItemID,
+                        principalSchema: "pos",
                         principalTable: "SaleItems",
                         principalColumn: "SaleItemID",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_SaleReturnItems_SaleReturns_SaleReturnID",
                         column: x => x.SaleReturnID,
+                        principalSchema: "pos",
                         principalTable: "SaleReturns",
                         principalColumn: "SaleReturnID",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.InsertData(
+                schema: "crm",
                 table: "ActivityTypes",
                 columns: new[] { "ActivityTypeID", "Name" },
                 values: new object[,]
@@ -761,6 +899,7 @@ namespace MyERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
+                schema: "crm",
                 table: "LeadSources",
                 columns: new[] { "LeadSourceID", "IsActive", "Name" },
                 values: new object[,]
@@ -772,6 +911,7 @@ namespace MyERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
+                schema: "crm",
                 table: "LeadStatuses",
                 columns: new[] { "LeadStatusID", "Name", "SortOrder" },
                 values: new object[,]
@@ -785,6 +925,7 @@ namespace MyERP.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
+                schema: "crm",
                 table: "OpportunityStages",
                 columns: new[] { "OpportunityStageID", "Name", "SortOrder" },
                 values: new object[,]
@@ -797,44 +938,63 @@ namespace MyERP.Infrastructure.Migrations
                     { 6, "Lost", 6 }
                 });
 
+            migrationBuilder.InsertData(
+                schema: "pos",
+                table: "PaymentMethods",
+                columns: new[] { "PaymentMethodID", "IsActive", "Name" },
+                values: new object[,]
+                {
+                    { 1, true, "Cash" },
+                    { 2, true, "GCash" },
+                    { 3, true, "Card" }
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_Activities_ActivityDate",
+                schema: "crm",
                 table: "Activities",
                 column: "ActivityDate");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Activities_ActivityTypeID",
+                schema: "crm",
                 table: "Activities",
                 column: "ActivityTypeID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Activities_CustomerID",
+                schema: "crm",
                 table: "Activities",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Activities_LeadID",
+                schema: "crm",
                 table: "Activities",
                 column: "LeadID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Activities_OpportunityID",
+                schema: "crm",
                 table: "Activities",
                 column: "OpportunityID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ActivityTypes_Name",
+                schema: "crm",
                 table: "ActivityTypes",
                 column: "Name",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetRoleClaims_RoleId",
+                schema: "admin",
                 table: "AspNetRoleClaims",
                 column: "RoleId");
 
             migrationBuilder.CreateIndex(
                 name: "RoleNameIndex",
+                schema: "admin",
                 table: "AspNetRoles",
                 column: "NormalizedName",
                 unique: true,
@@ -842,205 +1002,308 @@ namespace MyERP.Infrastructure.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetUserClaims_UserId",
+                schema: "admin",
                 table: "AspNetUserClaims",
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetUserLogins_UserId",
+                schema: "admin",
                 table: "AspNetUserLogins",
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetUserRoles_RoleId",
+                schema: "admin",
                 table: "AspNetUserRoles",
                 column: "RoleId");
 
             migrationBuilder.CreateIndex(
                 name: "EmailIndex",
+                schema: "admin",
                 table: "AspNetUsers",
                 column: "NormalizedEmail");
 
             migrationBuilder.CreateIndex(
                 name: "UserNameIndex",
+                schema: "admin",
                 table: "AspNetUsers",
                 column: "NormalizedUserName",
                 unique: true,
                 filter: "[NormalizedUserName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "IX_AuditLogs_CreatedAt",
+                schema: "admin",
+                table: "AuditLogs",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AuditLogs_EntityName_EntityID",
+                schema: "admin",
+                table: "AuditLogs",
+                columns: new[] { "EntityName", "EntityID" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AuditLogs_UserID",
+                schema: "admin",
+                table: "AuditLogs",
+                column: "UserID");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Categories_Name",
+                schema: "pos",
                 table: "Categories",
                 column: "Name",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_CustomerContacts_CustomerID",
+                schema: "shared",
                 table: "CustomerContacts",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CustomerNotes_CustomerID",
+                schema: "shared",
                 table: "CustomerNotes",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Customers_CustomerCode",
+                schema: "shared",
                 table: "Customers",
                 column: "CustomerCode",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Customers_Email",
+                schema: "shared",
                 table: "Customers",
                 column: "Email");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Customers_IdempotencyKey",
+                schema: "shared",
+                table: "Customers",
+                column: "IdempotencyKey");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Customers_Phone",
+                schema: "shared",
                 table: "Customers",
                 column: "Phone");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CustomerTags_TagID",
+                schema: "shared",
                 table: "CustomerTags",
                 column: "TagID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_FollowUps_CustomerID",
+                schema: "crm",
                 table: "FollowUps",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_FollowUps_DueDate",
+                schema: "crm",
                 table: "FollowUps",
                 column: "DueDate");
 
             migrationBuilder.CreateIndex(
                 name: "IX_FollowUps_LeadID",
+                schema: "crm",
                 table: "FollowUps",
                 column: "LeadID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_FollowUps_OpportunityID",
+                schema: "crm",
                 table: "FollowUps",
                 column: "OpportunityID");
 
             migrationBuilder.CreateIndex(
+                name: "IX_IdempotencyRecords_CreatedAtUtc",
+                schema: "platform",
+                table: "IdempotencyRecords",
+                column: "CreatedAtUtc");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Inventory_ProductID",
+                schema: "inventory",
                 table: "Inventory",
                 column: "ProductID",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_InventoryTransactions_ProductID",
+                schema: "inventory",
                 table: "InventoryTransactions",
                 column: "ProductID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_InventoryTransactions_TransactionDate",
+                schema: "inventory",
                 table: "InventoryTransactions",
                 column: "TransactionDate");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Leads_CustomerID",
+                schema: "crm",
                 table: "Leads",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Leads_LeadSourceID",
+                schema: "crm",
                 table: "Leads",
                 column: "LeadSourceID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Leads_LeadStatusID",
+                schema: "crm",
                 table: "Leads",
                 column: "LeadStatusID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_LeadSources_Name",
+                schema: "crm",
                 table: "LeadSources",
                 column: "Name",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_LeadStatuses_Name",
+                schema: "crm",
                 table: "LeadStatuses",
                 column: "Name",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Opportunities_CustomerID",
+                schema: "crm",
                 table: "Opportunities",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Opportunities_OpportunityStageID",
+                schema: "crm",
                 table: "Opportunities",
                 column: "OpportunityStageID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_OpportunityStages_Name",
+                schema: "crm",
                 table: "OpportunityStages",
                 column: "Name",
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_PaymentMethods_Name",
+                schema: "pos",
+                table: "PaymentMethods",
+                column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Payments_PaymentMethodID",
+                schema: "pos",
                 table: "Payments",
                 column: "PaymentMethodID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Payments_SaleID",
+                schema: "pos",
                 table: "Payments",
                 column: "SaleID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductPrices_ProductID",
+                schema: "pos",
                 table: "ProductPrices",
                 column: "ProductID");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Products_Barcode",
+                schema: "pos",
+                table: "Products",
+                column: "Barcode",
+                unique: true,
+                filter: "[Barcode] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Products_CategoryID",
+                schema: "pos",
                 table: "Products",
                 column: "CategoryID");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Products_SKU",
+                schema: "pos",
+                table: "Products",
+                column: "SKU",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SaleItems_ProductID",
+                schema: "pos",
                 table: "SaleItems",
                 column: "ProductID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SaleItems_SaleID",
+                schema: "pos",
                 table: "SaleItems",
                 column: "SaleID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SaleReturnItems_SaleItemID",
+                schema: "pos",
                 table: "SaleReturnItems",
                 column: "SaleItemID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SaleReturnItems_SaleReturnID",
+                schema: "pos",
                 table: "SaleReturnItems",
                 column: "SaleReturnID");
 
             migrationBuilder.CreateIndex(
+                name: "IX_SaleReturns_IdempotencyKey",
+                schema: "pos",
+                table: "SaleReturns",
+                column: "IdempotencyKey");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SaleReturns_SaleID",
+                schema: "pos",
                 table: "SaleReturns",
                 column: "SaleID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Sales_CustomerID",
+                schema: "pos",
                 table: "Sales",
                 column: "CustomerID");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Sales_IdempotencyKey",
+                schema: "pos",
+                table: "Sales",
+                column: "IdempotencyKey");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Sales_InvoiceNumber",
+                schema: "pos",
                 table: "Sales",
                 column: "InvoiceNumber",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Tags_Name",
+                schema: "shared",
                 table: "Tags",
                 column: "Name",
                 unique: true);
@@ -1050,97 +1313,140 @@ namespace MyERP.Infrastructure.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Activities");
+                name: "Activities",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "AspNetRoleClaims");
+                name: "AspNetRoleClaims",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "AspNetUserClaims");
+                name: "AspNetUserClaims",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "AspNetUserLogins");
+                name: "AspNetUserLogins",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "AspNetUserRoles");
+                name: "AspNetUserRoles",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "AspNetUserTokens");
+                name: "AspNetUserTokens",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "CustomerContacts");
+                name: "AuditLogs",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "CustomerNotes");
+                name: "CustomerContacts",
+                schema: "shared");
 
             migrationBuilder.DropTable(
-                name: "CustomerTags");
+                name: "CustomerNotes",
+                schema: "shared");
 
             migrationBuilder.DropTable(
-                name: "FollowUps");
+                name: "CustomerTags",
+                schema: "shared");
 
             migrationBuilder.DropTable(
-                name: "Inventory");
+                name: "FollowUps",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "InventoryTransactions");
+                name: "IdempotencyRecords",
+                schema: "platform");
 
             migrationBuilder.DropTable(
-                name: "Payments");
+                name: "Inventory",
+                schema: "inventory");
 
             migrationBuilder.DropTable(
-                name: "ProductPrices");
+                name: "InventoryTransactions",
+                schema: "inventory");
 
             migrationBuilder.DropTable(
-                name: "SaleReturnItems");
+                name: "Payments",
+                schema: "pos");
 
             migrationBuilder.DropTable(
-                name: "ActivityTypes");
+                name: "ProductPrices",
+                schema: "pos");
 
             migrationBuilder.DropTable(
-                name: "AspNetRoles");
+                name: "SaleReturnItems",
+                schema: "pos");
 
             migrationBuilder.DropTable(
-                name: "AspNetUsers");
+                name: "SeederFlags",
+                schema: "platform");
 
             migrationBuilder.DropTable(
-                name: "Tags");
+                name: "ActivityTypes",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "Leads");
+                name: "AspNetRoles",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "Opportunities");
+                name: "AspNetUsers",
+                schema: "admin");
 
             migrationBuilder.DropTable(
-                name: "PaymentMethods");
+                name: "Tags",
+                schema: "shared");
 
             migrationBuilder.DropTable(
-                name: "SaleItems");
+                name: "Leads",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "SaleReturns");
+                name: "Opportunities",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "LeadSources");
+                name: "PaymentMethods",
+                schema: "pos");
 
             migrationBuilder.DropTable(
-                name: "LeadStatuses");
+                name: "SaleItems",
+                schema: "pos");
 
             migrationBuilder.DropTable(
-                name: "OpportunityStages");
+                name: "SaleReturns",
+                schema: "pos");
 
             migrationBuilder.DropTable(
-                name: "Products");
+                name: "LeadSources",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "Sales");
+                name: "LeadStatuses",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "Categories");
+                name: "OpportunityStages",
+                schema: "crm");
 
             migrationBuilder.DropTable(
-                name: "Customers");
+                name: "Products",
+                schema: "pos");
+
+            migrationBuilder.DropTable(
+                name: "Sales",
+                schema: "pos");
+
+            migrationBuilder.DropTable(
+                name: "Categories",
+                schema: "pos");
+
+            migrationBuilder.DropTable(
+                name: "Customers",
+                schema: "shared");
         }
     }
 }

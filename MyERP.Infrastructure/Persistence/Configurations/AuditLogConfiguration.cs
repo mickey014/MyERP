@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<AuditLog> builder)
         {
+            builder.ToTable("AuditLogs", Schemas.Admin);
             builder.HasKey(a => a.AuditLogID);
 
             builder.Property(a => a.UserID).HasMaxLength(AuditLog.UserIdMaxLength);

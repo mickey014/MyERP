@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Opportunity> builder)
         {
+            builder.ToTable("Opportunities", Schemas.Crm);
             builder.Property(o => o.Name).HasMaxLength(200).IsRequired();
             builder.Property(o => o.AssignedTo).HasMaxLength(450);
             builder.Property(o => o.Description).HasMaxLength(1000);

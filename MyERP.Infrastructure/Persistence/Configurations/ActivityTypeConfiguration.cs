@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<ActivityType> builder)
         {
+            builder.ToTable("ActivityTypes", Schemas.Crm);
             builder.Property(t => t.Name).HasMaxLength(30).IsRequired();
             builder.HasIndex(t => t.Name).IsUnique();
 
