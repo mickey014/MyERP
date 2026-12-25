@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<SaleReturnItem> builder)
         {
+            builder.ToTable("SaleReturnItems", Schemas.Pos);
             builder.HasOne(ri => ri.SaleReturn)
                 .WithMany(r => r.SaleReturnItems)
                 .HasForeignKey(ri => ri.SaleReturnID)

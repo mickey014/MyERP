@@ -86,8 +86,9 @@ The Application project deliberately has no EF Core reference. Reads use read mo
 
 `MyERP.Infrastructure/`
 
-- `Persistence/ApplicationDbContext.cs`: `IdentityDbContext<ApplicationUser>` and all `DbSet`s. It auto-discovers every `IEntityTypeConfiguration<T>` in the assembly.
-- `Persistence/Configurations/`: EF Core entity configurations for domain entities and infrastructure records.
+- `Persistence/ApplicationDbContext.cs`: `IdentityDbContext<ApplicationUser>` and all `DbSet`s. It auto-discovers every `IEntityTypeConfiguration<T>` in the assembly, maps Identity tables to `admin`, and enforces module schemas.
+- `Persistence/Schemas.cs`: schema name constants (one per module, plus `shared` and `platform`).
+- `Persistence/Configurations/`: EF Core entity configurations for domain entities and infrastructure records. Each configuration maps its table to a module schema with `ToTable`.
 - `Migrations/`: EF Core migrations and the model snapshot.
 - `Repository/`: write-side repositories (`GenericRepository`, `CategoryRepository`) and read-side query repositories (`CategoryQueryRepository`).
 - `Idempotency/`: `IdempotencyStore`, which stages keys in the request-scoped `ApplicationDbContext`.
@@ -154,7 +155,11 @@ Each module has its own `_ViewStart.cshtml`: POS uses `_POSLayout.cshtml`, CRM u
 
 ## Database workflow
 
-Migrations are created in `MyERP.Infrastructure` while `MyERP.Web` supplies configuration as the startup project.
+The database uses one schema per module (`shared`, `admin`, `pos`, `crm`,
+`inventory`, `platform`; future `reports`, `purchasing`, `accounting`, `hr`,
+`payroll`, `portal`). EF Core migrations are created in `MyERP.Infrastructure`
+while `MyERP.Web` supplies configuration as the startup project. Manual SQL
+must qualify module tables with the schema (for example `pos.Sales`).
 
 From the repository root:
 

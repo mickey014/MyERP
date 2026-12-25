@@ -106,18 +106,18 @@ Creates a new EF Core migration based on changes to the entity model and databas
 Usage:
 
 ```powershell
-.\Scripts\Add-Migration.ps1 -MigrationName InitialCreate
+.\Scripts\Add-Migration.ps1 -Name InitialCreate
 ```
 
 Example:
 
 ```powershell
-.\Scripts\Add-Migration.ps1 -MigrationName AddCustomerEntities
+.\Scripts\Add-Migration.ps1 -Name AddCustomerEntities
 ```
 
 Use a descriptive migration name that explains the database change.
 
-Before adding a migration, make sure the entity classes and EF Core configurations are correct.
+Before adding a migration, make sure the entity classes and EF Core configurations are correct. Every entity configuration must map its table to a module schema (`builder.ToTable("Table", Schemas.<Module>)`); see `MyERP.Infrastructure/Persistence/Schemas.cs`.
 
 ### 4.2 Update-Database.ps1
 

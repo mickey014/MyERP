@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<FollowUp> builder)
         {
+            builder.ToTable("FollowUps", Schemas.Crm);
             builder.Property(f => f.Notes).HasMaxLength(1000);
             builder.Property(f => f.AssignedTo).HasMaxLength(450);
 

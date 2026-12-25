@@ -32,6 +32,7 @@
   <Folder Name="/markdown/">
     <File Path="AGENTS.md" />
     <File Path="CODE_STRUCTURE.md" />
+    <File Path="Memory.md" />
     <File Path="docs/AGENTS-detail.md" />
     <File Path="docs/AZURE-DEPLOYMENT.md" />
     <File Path="docs/CQRS.md" />
