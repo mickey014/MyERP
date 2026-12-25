@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Leads.LeadFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Lead";
+    ViewData["Description"] = "Move a lead along the pipeline by changing its status.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Lead</h1>
+    <p>@Model.LeadName &middot; @Model.StatusOptions.FirstOrDefault(option => option.Selected)?.Text</p>
+</div>
+
+<partial name="_LeadForm" model="Model" />

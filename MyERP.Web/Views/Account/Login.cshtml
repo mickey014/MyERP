@@ -1,0 +1,80 @@
+@model MyERP.Web.ViewModels.LoginViewModel
+@{
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Sign in";
+}
+
+<h1>Sign in</h1>
+<p class="auth-sub">Use your MyERP account.</p>
+
+@if (ViewData["SessionEnded"] is true)
+{
+    <div class="alert alert-warning py-2 small" role="alert">
+        <i class="fa-solid fa-lock me-1" aria-hidden="true"></i>
+        Session Ended. Sign in to continue.
+    </div>
+}
+
+@if (ViewData["TimedOut"] is true)
+{
+    <div class="alert alert-warning py-2 small" role="alert">
+        <i class="fa-solid fa-clock me-1" aria-hidden="true"></i>
+        You were signed out after @ViewData["IdleMinutes"] minutes of inactivity. Sign in to continue.
+    </div>
+}
+
+@if (ViewData["ExternalError"] is true)
+{
+    <div class="alert alert-warning py-2 small" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+        Microsoft sign-in could not be completed for this account. Try again, or use your MyERP password.
+    </div>
+}
+
+@if (ViewData["EntraIdEnabled"] is true)
+{
+    <form asp-controller="Account" asp-action="EntraLogin" method="post">
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn btn-outline-primary w-100">
+            <svg class="microsoft-logo me-2" xmlns="http://www.w3.org/2000/svg"
+                 width="18" height="18" viewBox="0 0 21 21" aria-hidden="true" focusable="false">
+                <rect x="0" y="0" width="10" height="10" fill="#f25022" />
+                <rect x="11" y="0" width="10" height="10" fill="#7fba00" />
+                <rect x="0" y="11" width="10" height="10" fill="#00a4ef" />
+                <rect x="11" y="11" width="10" height="10" fill="#ffb900" />
+            </svg>
+            Sign in with Microsoft
+        </button>
+    </form>
+    <div class="auth-sub text-center my-3">or use your MyERP password</div>
+}
+
+<form asp-controller="Account" asp-action="Login" method="post" data-submit-once>
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">Email</label>
+        <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label">Password</label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="form-check mb-3">
+        <input asp-for="RememberMe" class="form-check-input" />
+        <label asp-for="RememberMe" class="form-check-label">Remember me on this device</label>
+        <div class="form-text">Remembers your email so you only type your password. For your security you're still signed out after @ViewData["IdleMinutes"] minutes of inactivity.</div>
+    </div>
+
+    <button type="submit" class="module-card__btn w-100 justify-content-center">Sign in</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,156 @@
+﻿@model MyERP.Web.Modules.CRM.ViewModels.Opportunities.OpportunityBoardViewModel
+
+@{
+    ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
+}
+
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.PageTitle</h1>
+        <p>@Model.PageDescription</p>
+    </div>
+
+    <a asp-controller="Opportunities" asp-action="Create" class="module-card__btn">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add Opportunity
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-filter-circle-dollar" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.OpenValue.ToString("N2")</div>
+            <div class="stat-card__label">Open pipeline value</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-handshake" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.OpenCount.ToString("N0")</div>
+            <div class="stat-card__label">Open opportunities</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-trophy" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.WonValue.ToString("N2")</div>
+            <div class="stat-card__label">Won</div>
+        </div>
+    </div>
+</div>
+
+<form method="get" asp-controller="Opportunities" asp-action="Index" class="table-toolbar">
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Deal or customer name" />
+
+    <label class="mine-toggle">
+        <input type="checkbox" name="mine" value="true" checked="@Model.Mine" onchange="this.form.submit()" /> My deals
+    </label>
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.Mine)
+    {
+        <a asp-controller="Opportunities" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="pipeline">
+    @foreach (var column in Model.Columns)
+    {
+        <section class="pipeline__column @column.CssModifier">
+            <header class="pipeline__header">
+                <span class="pipeline__stage">@column.Name</span>
+                <span class="pipeline__count">@column.Count</span>
+            </header>
+            <div class="pipeline__total">&#8369;@column.TotalValue.ToString("N2")</div>
+
+            <div class="pipeline__cards">
+                @if (column.Cards.Count == 0)
+                {
+                    <p class="pipeline__empty">Nothing here</p>
+                }
+
+                @foreach (var card in column.Cards)
+                {
+                    <article class="pipeline__card">
+                        <div class="pipeline__card-title">@card.Name</div>
+                        <a asp-controller="Customers"
+                           asp-action="Details"
+                           asp-route-id="@card.CustomerID"
+                           class="pipeline__card-customer">@card.CustomerName</a>
+                        <div class="pipeline__card-value">&#8369;@card.EstimatedValue.ToString("N2")</div>
+                        <div class="pipeline__card-owner"><i class="fa-regular fa-user" aria-hidden="true"></i> @(card.OwnerName ?? "Unassigned")</div>
+
+                        @if (card.ExpectedCloseDate.HasValue)
+                        {
+                            <div class="pipeline__card-date@(card.IsOverdue ? " is-overdue" : "")">
+                                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                                @card.ExpectedCloseDate.Value.ToString("MMM d, yyyy")@(card.IsOverdue ? " · overdue" : "")
+                            </div>
+                        }
+
+                        <div class="pipeline__card-actions">
+                            <form method="post"
+                                  asp-controller="Opportunities"
+                                  asp-action="MoveStage"
+                                  asp-route-id="@card.OpportunityID">
+                                <select name="stageId"
+                                        class="form-select form-select-sm"
+                                        aria-label="Move to stage"
+                                        onchange="this.form.submit()">
+                                    @foreach (var target in Model.Columns)
+                                    {
+                                        <option value="@target.OpportunityStageID"
+                                                selected="@(target.OpportunityStageID == card.OpportunityStageID)">
+                                            @target.Name
+                                        </option>
+                                    }
+                                </select>
+                            </form>
+
+                            <a asp-controller="Activities"
+                               asp-action="Create"
+                               asp-route-opportunityId="@card.OpportunityID"
+                               class="icon-btn"
+                               title="Log activity">
+                                <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+                            </a>
+
+                            <a asp-controller="FollowUps"
+                               asp-action="Create"
+                               asp-route-opportunityId="@card.OpportunityID"
+                               class="icon-btn"
+                               title="Schedule follow-up">
+                                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                            </a>
+
+                            <a asp-controller="Opportunities"
+                               asp-action="Edit"
+                               asp-route-id="@card.OpportunityID"
+                               class="icon-btn"
+                               title="Edit">
+                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>

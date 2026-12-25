@@ -1,0 +1,414 @@
+@using MyERP.Domain.Enums
+@model MyERP.Web.Modules.CRM.ViewModels.Customers.CustomerProfileViewModel
+
+@{
+    ViewData["Title"] = Model.FullName;
+    ViewData["Description"] = "Customer profile — contact details, POS purchase history, and notes.";
+}
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.FullName</h1>
+        <p>
+            @Model.CustomerCode
+            @if (!string.IsNullOrEmpty(Model.CompanyName))
+            {
+                <text> &middot; @Model.CompanyName</text>
+            }
+            @if (!Model.IsActive)
+            {
+                <span class="status-pill status-pill--inactive ms-2">Inactive</span>
+            }
+        </p>
+    </div>
+
+    <a asp-controller="Customers"
+       asp-action="Edit"
+       asp-route-id="@Model.CustomerID"
+       class="btn btn-soft">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit
+    </a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.TotalPurchases.ToString("N2")</div>
+            <div class="stat-card__label">Total Purchases</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.OrderCount.ToString("N0")</div>
+            <div class="stat-card__label">Orders</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@(Model.LastPurchaseDate?.ToString("MMM d, yyyy") ?? "—")</div>
+            <div class="stat-card__label">Last Purchase</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="data-table-card p-4">
+            <h2 class="h6 mb-3">Contact Information</h2>
+            <dl class="profile-dl">
+                <dt>Phone</dt><dd>@(Model.Phone ?? "—")</dd>
+                <dt>Email</dt><dd>@(Model.Email ?? "—")</dd>
+                <dt>Address</dt><dd>@(Model.Address ?? "—")</dd>
+                <dt>City</dt><dd>@(Model.City ?? "—")</dd>
+                <dt>Customer since</dt><dd>@Model.CreatedAt.ToString("MMM yyyy")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <ul class="nav nav-tabs profile-tabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-sales" type="button">Sales</button></li>
+            @if (Model.ShowPipelineTabs)
+            {
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-activities" type="button">Activities</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-leads" type="button">Leads</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-opportunities" type="button">Opportunities</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-followups" type="button">Follow-ups</button></li>
+            }
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-notes" type="button">Notes</button></li>
+        </ul>
+
+        <div class="tab-content profile-tab-content">
+            <div class="tab-pane fade show active" id="tab-sales" role="tabpanel">
+                @if (!Model.RecentSales.Any())
+                {
+                    <p class="text-muted mb-0">No purchases yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th class="text-end">Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sale in Model.RecentSales)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (Model.CanViewSaleDetails)
+                                        {
+                                            <a asp-controller="Sales"
+                                               asp-action="Details"
+                                               asp-route-id="@sale.SaleID">@sale.InvoiceNumber</a>
+                                        }
+                                        else
+                                        {
+                                            <text>@sale.InvoiceNumber</text>
+                                        }
+                                    </td>
+                                    <td class="text-muted">@sale.SaleDate.ToString("MMM d, yyyy")</td>
+                                    <td class="text-end">&#8369;@sale.TotalAmount.ToString("N2")</td>
+                                    <td>
+                                        @if (sale.Status == SaleStatus.Voided)
+                                        {
+                                            <span class="status-pill status-pill--inactive">Voided</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-pill--active">@sale.Status</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+
+            @if (Model.ShowPipelineTabs)
+            {
+            <div class="tab-pane fade" id="tab-activities" role="tabpanel">
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="Activities"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Log Activity
+                    </a>
+                </div>
+
+                @if (!Model.Activities.Any())
+                {
+                    <p class="text-muted mb-0">No activities logged for this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Activity</th>
+                                <th>When</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var activity in Model.Activities)
+                            {
+                                <tr class="@(activity.IsCompleted ? "row-done" : "")">
+                                    <td>
+                                        <span class="row-title">@activity.Subject</span>
+                                        <span class="status-pill status-pill--info ms-1">@activity.TypeName</span>
+                                    </td>
+                                    <td class="text-muted">@activity.ActivityDate.ToString("MMM d, yyyy h:mm tt")</td>
+                                    <td>
+                                        @if (activity.IsCompleted)
+                                        {
+                                            <span class="status-pill status-pill--active">Done</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-pill--warning">Open</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Activities"
+                                           asp-action="Edit"
+                                           asp-route-id="@activity.ActivityID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <div class="tab-pane fade" id="tab-leads" role="tabpanel">
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="Leads"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> New Lead
+                    </a>
+                </div>
+
+                @if (!Model.Leads.Any())
+                {
+                    <p class="text-muted mb-0">No leads linked to this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Lead</th>
+                                <th>Status</th>
+                                <th class="text-end">Est. Value</th>
+                                <th>Added</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var lead in Model.Leads)
+                            {
+                                <tr>
+                                    <td>@lead.LeadName</td>
+                                    <td><span class="status-pill @lead.StatusCssClass">@lead.StatusName</span></td>
+                                    <td class="text-end">
+                                        @(lead.EstimatedValue.HasValue
+                                            ? "₱" + lead.EstimatedValue.Value.ToString("N2")
+                                            : "—")
+                                    </td>
+                                    <td class="text-muted">@lead.CreatedAt.ToString("MMM d, yyyy")</td>
+                                    <td class="text-end">
+                                        <a asp-controller="Leads"
+                                           asp-action="Edit"
+                                           asp-route-id="@lead.LeadID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <div class="tab-pane fade" id="tab-opportunities" role="tabpanel">
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="Opportunities"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> New Opportunity
+                    </a>
+                </div>
+
+                @if (!Model.Opportunities.Any())
+                {
+                    <p class="text-muted mb-0">No opportunities for this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Opportunity</th>
+                                <th>Stage</th>
+                                <th class="text-end">Value</th>
+                                <th>Expected close</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var opportunity in Model.Opportunities)
+                            {
+                                <tr>
+                                    <td>@opportunity.Name</td>
+                                    <td><span class="status-pill @opportunity.StageCssClass">@opportunity.StageName</span></td>
+                                    <td class="text-end">&#8369;@opportunity.EstimatedValue.ToString("N2")</td>
+                                    <td class="text-muted">
+                                        @(opportunity.ExpectedCloseDate.HasValue
+                                            ? opportunity.ExpectedCloseDate.Value.ToString("MMM d, yyyy")
+                                            : "—")
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Opportunities"
+                                           asp-action="Edit"
+                                           asp-route-id="@opportunity.OpportunityID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            <div class="tab-pane fade" id="tab-followups" role="tabpanel">
+                <div class="d-flex justify-content-end mb-2">
+                    <a asp-controller="FollowUps"
+                       asp-action="Create"
+                       asp-route-customerId="@Model.CustomerID"
+                       class="btn btn-soft">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Schedule Follow-up
+                    </a>
+                </div>
+
+                @if (!Model.FollowUps.Any())
+                {
+                    <p class="text-muted mb-0">No follow-ups for this customer yet.</p>
+                }
+                else
+                {
+                    <table class="table data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Due</th>
+                                <th>Notes</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var followUp in Model.FollowUps)
+                            {
+                                <tr class="@(followUp.IsCompleted ? "row-done" : "")">
+                                    <td class="@(followUp.IsOverdue ? "is-overdue-text" : "")">
+                                        @followUp.DueDate.ToString("MMM d, yyyy")
+                                    </td>
+                                    <td class="row-title">@(string.IsNullOrEmpty(followUp.Notes) ? "—" : followUp.Notes)</td>
+                                    <td>
+                                        @if (followUp.IsCompleted)
+                                        {
+                                            <span class="status-pill status-pill--active">Done</span>
+                                        }
+                                        else if (followUp.IsOverdue)
+                                        {
+                                            <span class="status-pill status-pill--warning">Overdue</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill status-pill--info">Pending</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="FollowUps"
+                                           asp-action="Edit"
+                                           asp-route-id="@followUp.FollowUpID"
+                                           class="icon-btn"
+                                           title="Edit">
+                                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            }
+
+            <div class="tab-pane fade" id="tab-notes" role="tabpanel">
+                <form method="post"
+                      asp-controller="Customers"
+                      asp-action="AddNote"
+                      asp-route-id="@Model.CustomerID"
+                      class="mb-3"
+                      data-submit-once>
+                    @* Not asp-for: the key is issued by this page view, not posted earlier. *@
+                    <input type="hidden" name="IdempotencyKey" value="@Model.AddNoteIdempotencyKey" />
+
+                    <textarea name="Note"
+                              class="form-control mb-2"
+                              rows="2"
+                              maxlength="2000"
+                              required
+                              placeholder="Add a note about this customer..."></textarea>
+                    <button type="submit" class="btn btn-soft">Add Note</button>
+                </form>
+
+                @if (!Model.Notes.Any())
+                {
+                    <p class="text-muted mb-0">No notes yet.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var note in Model.Notes)
+                        {
+                            <div class="profile-note">
+                                <p class="mb-1">@note.Note</p>
+                                <span class="text-muted small">@note.CreatedAt.ToString("MMM d, yyyy h:mm tt")</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

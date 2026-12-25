@@ -1,0 +1,76 @@
+@model UserFormViewModel
+@{
+    var isEdit = !string.IsNullOrEmpty(Model.Id);
+    var formAction = isEdit
+        ? Url.Action("Edit", "Users", new { id = Model.Id })
+        : Url.Action("Create", "Users");
+}
+
+<form action="@formAction" method="post" class="form-card" style="max-width: 560px; margin: 0 auto;" data-submit-once>
+    @Html.AntiForgeryToken()
+    @if (!isEdit)
+    {
+        @* Not asp-for: the key is issued by this page view, not posted earlier. *@
+        <input type="hidden" name="IdempotencyKey" value="@Model.IdempotencyKey" />
+    }
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label">Full name</label>
+        <input asp-for="FullName" class="form-control" autofocus />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">Email (used to sign in)</label>
+        @if (isEdit)
+        {
+            <input asp-for="Email" class="form-control" readonly />
+        }
+        else
+        {
+            <input asp-for="Email" class="form-control" autocomplete="off" />
+        }
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Role" class="form-label">Role</label>
+        <select asp-for="Role" asp-items="Model.RoleOptions" class="form-select"></select>
+        <span asp-validation-for="Role" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="AccessExpiresAtLocal" class="form-label">Access expires at</label>
+        <input asp-for="AccessExpiresAtLocal" type="datetime-local" step="1" class="form-control" />
+        <div class="form-text">
+            Optional. When this time passes the user is signed out and the account is deactivated until an administrator reactivates it. Leave blank for no fixed expiry.
+        </div>
+        <span asp-validation-for="AccessExpiresAtLocal" class="text-danger"></span>
+    </div>
+
+    @if (isEdit)
+    {
+        <div class="mb-1">
+            <label asp-for="NewPassword" class="form-label">Reset password (optional)</label>
+            <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+            <div class="form-text">Leave blank to keep their current password.</div>
+            <span asp-validation-for="NewPassword" class="text-danger"></span>
+        </div>
+    }
+    else
+    {
+        <div class="mb-1">
+            <label asp-for="Password" class="form-label">Starting password</label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <div class="form-text">At least 8 characters with upper- and lower-case letters and a number. They can change it after signing in.</div>
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+    }
+
+    <div class="form-actions">
+        <button type="submit" class="module-card__btn">@(isEdit ? "Save Changes" : "Add User")</button>
+        <a asp-controller="Users" asp-action="Index" class="btn-secondary-outline">Cancel</a>
+    </div>
+</form>

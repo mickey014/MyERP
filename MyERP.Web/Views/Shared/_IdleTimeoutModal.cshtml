@@ -1,0 +1,20 @@
+@* Shown by wwwroot/js/idle-timeout.js shortly before the inactivity limit.
+   Static backdrop: it can only be dismissed with a button. *@
+<div class="modal fade" id="idleModal" tabindex="-1" aria-hidden="true" aria-labelledby="idleModalTitle"
+     data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="idleModalTitle"><i class="fa-solid fa-clock me-2" aria-hidden="true"></i>Still there?</h5>
+            </div>
+            <div class="modal-body">
+                For your security you'll be signed out in
+                <strong><span id="idleCountdown">30</span></strong> seconds.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" id="idleSignOut">Sign out now</button>
+                <button type="button" class="btn btn-primary" id="idleStay">Stay signed in</button>
+            </div>
+        </div>
+    </div>
+</div>

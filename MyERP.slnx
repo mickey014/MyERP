@@ -1,14 +1,63 @@
 <Solution>
-  <Folder Name="/Data/">
-    <Project Path="MyERP.Data/MyERP.Data.csproj" Id="59b0cc94-4d62-4c25-b941-00df1a31b80a" />
+  <Folder Name="/ai/" />
+  <Folder Name="/ai/docs/" />
+  <Folder Name="/ai/skills/" />
+  <Folder Name="/ai/skills/myerp-debug-startup/">
+    <File Path=".opencode/skills/myerp-debug-startup/SKILL.md" />
   </Folder>
-  <Folder Name="/Domain/">
+  <Folder Name="/ai/skills/myerp-debug-cqrs-di/">
+    <File Path=".opencode/skills/myerp-debug-cqrs-di/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-razor-views/">
+    <File Path=".opencode/skills/myerp-debug-razor-views/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-ef-migrations/">
+    <File Path=".opencode/skills/myerp-debug-ef-migrations/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-seeding/">
+    <File Path=".opencode/skills/myerp-debug-seeding/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-debug-idempotency/">
+    <File Path=".opencode/skills/myerp-debug-idempotency/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-port-scaffold-feature/">
+    <File Path=".opencode/skills/myerp-port-scaffold-feature/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/skills/myerp-add-tests/">
+    <File Path=".opencode/skills/myerp-add-tests/SKILL.md" />
+  </Folder>
+  <Folder Name="/ai/agents/">
+    <File Path=".opencode/agents/myerp-tester.md" />
+  </Folder>
+  <Folder Name="/markdown/">
+    <File Path="AGENTS.md" />
+    <File Path="CODE_STRUCTURE.md" />
+    <File Path="docs/AGENTS-detail.md" />
+    <File Path="docs/AZURE-DEPLOYMENT.md" />
+    <File Path="docs/CQRS.md" />
+    <File Path="docs/RUNNING.md" />
+    <File Path="docs/SMOKE-TESTS.md" />
+    <File Path="docs/TESTING.md" />
+    <File Path="Scripts/README.md" />
+    <File Path="MyERP.Web/wwwroot/lib/jquery-validation/LICENSE.md" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Application/">
+    <Project Path="MyERP.Application/MyERP.Application.csproj" Id="ad5e3d76-0db7-4469-8dd2-97ec050cd0f4" />
+  </Folder>
+  <Folder Name="/src/Domain/">
     <Project Path="MyERP.Domain/MyERP.Domain.csproj" Id="179de5f5-60e5-4e31-b09e-681ba6a26222" />
   </Folder>
-  <Folder Name="/Infrastructure/">
+  <Folder Name="/src/Infrastructure/">
     <Project Path="MyERP.Infrastructure/MyERP.Infrastructure.csproj" />
+    <Project Path="Scripts/Scripts.csproj" Id="6409f631-67c0-46e3-a988-aa03425c2276" />
   </Folder>
-  <Folder Name="/Presentation/">
+  <Folder Name="/src/Presentation/">
     <Project Path="MyERP.Web/MyERP.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MyERP.UnitTests/MyERP.UnitTests.csproj" />
+    <Project Path="tests/MyERP.IntegrationTests/MyERP.IntegrationTests.csproj" />
+    <Project Path="tests/MyERP.SeleniumTests/MyERP.SeleniumTests.csproj" />
   </Folder>
 </Solution>
