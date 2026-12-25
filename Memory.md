@@ -485,8 +485,6 @@ Phase (13) End
   `graphify query "OwnershipAndNotificationsTests"` confirmed the new symbols
   and tests appear.
 
-Phase (15) End
-
 ### 2026-12-22 — UI enhancements: main-nav dropdowns, User Profile page, dark mode contrast
 
 - Scope: the top navbar's "Modules" item is now a dropdown whose POS/CRM
@@ -530,8 +528,6 @@ Phase (15) End
   `graphify def ProfileAndMainNavTests` confirmed the new symbols and tests
   appear.
 
-Phase (15) End
-
 ### 2026-12-22 — Super admin protection for admin@businesserp.local
 
 - Scope: the built-in account `admin@businesserp.local` is now recognised as
@@ -566,8 +562,6 @@ Phase (15) End
   `graphify def SetActiveAsync` / `graphify query "super admin deactivate
   reactivate"` confirmed the new symbols and tests appear.
 
-Phase (15) End
-
 ### 2026-12-22 — Main navbar: POS and CRM only in the Modules dropdown
 
 - Scope: removed the separate top-level POS and CRM links from the main
@@ -591,8 +585,6 @@ Phase (15) End
   (5420 nodes, 14961 edges, 328 communities) and `graphify def
   MainNavViewComponent` / `graphify def ProfileAndMainNavTests` confirmed the
   navbar and test symbols still appear.
-
-Phase (15) End
 
 ### 2026-12-22 — Remove Reports/Administration from Modules; super admin edit guard
 
@@ -635,8 +627,6 @@ Phase (15) End
   `graphify def Module_Launcher_Shows_Only_Pos_And_Crm_Cards` confirmed the
   updated symbols and tests appear.
 
-Phase (15) End
-
 ### 2026-12-22 — Fix AdminUsers super admin edit test expectation
 
 - Scope: `Super_Admin_Can_Only_Be_Edited_By_Itself` expected a 302 redirect
@@ -651,8 +641,6 @@ Phase (15) End
   0 failed; Selenium skipped without E2E env); `graphify update .` rebuilt
   the graph (5428 nodes, 14982 edges, 302 communities) and
   `graphify def Super_Admin_Can_Only_Be_Edited_By_Itself` found the test.
-
-Phase (15) End
 
 ### 2026-12-23 — Azure integration: optional Microsoft Entra ID sign-in and deployment guide
 
@@ -701,8 +689,6 @@ Phase (15) End
   `graphify def EntraIdAuthentication`, and the new integration test symbol
   were found.
 
-Phase (15) End
-
 ### 2026-12-23 — Microsoft logo on Entra sign-in button; solution lists Azure guide
 
 - Scope: Replaced the generic sign-in icon on the conditional “Sign in with
@@ -720,8 +706,6 @@ Phase (15) End
   env); `.\Scripts\Run-Selenium.ps1 -BaseUrl http://localhost:5168` against a
   fresh app passed 16/16, 0 skipped; `graphify update .` rebuilt the graph
   (5526 nodes, 15221 edges, 334 communities).
-
-Phase (15) End
 
 ### 2026-12-24 — Forced session end on deactivation and fixed access expiry
 
@@ -771,7 +755,45 @@ Phase (15) End
   `graphify def AccessExpirySweeper`, and `graphify def
   SessionExpiryJourneyTests` were found.
 
-Phase (16) End
+### 2026-12-25 — Per-module database schemas with fresh initial migration
+
+- Scope: Moved the database from one flat `dbo` layout to one schema per module
+  while keeping a single `ApplicationDbContext` and one migration stream.
+  Added `Schemas` constants for `shared`, `admin`, `pos`, `crm`, `inventory`,
+  `platform`, and reserved future modules `reports`, `purchasing`, `accounting`,
+  `hr`, `payroll`, and `portal`. Every entity configuration now maps its table
+  explicitly with `ToTable(...)`; Identity's seven `AspNet*` tables and
+  `AuditLogs` map to `admin`, inventory stock/ledger tables map to `inventory`,
+  and idempotency/seeder flags map to `platform`. `ApplicationDbContext` now
+  fails fast if a MyERP entity is left without a known schema. Because this is a
+  fresh project, replaced the seven historical migrations with one fresh
+  `InitialCreate`, dropped/recreated the local `MyERP` database, applied the
+  migration, and seeded it. Updated SQL examples in docs to use schema-qualified
+  names and documented the schema map in `docs/RUNNING.md`,
+  `docs/AGENTS-detail.md`, `CODE_STRUCTURE.md`, and `Scripts/README.md`.
+- Key files:
+  `MyERP.Infrastructure/Persistence/Schemas.cs`,
+  `MyERP.Infrastructure/Persistence/ApplicationDbContext.cs`,
+  `MyERP.Infrastructure/Persistence/Configurations/*`,
+  `MyERP.Infrastructure/Migrations/20261225122816_InitialCreate.cs`,
+  `tests/MyERP.UnitTests/Persistence/SchemaMappingTests.cs`,
+  `docs/RUNNING.md`, `docs/AGENTS-detail.md`, `docs/SMOKE-TESTS.md`,
+  `CODE_STRUCTURE.md`.
+- Branch / commits: `agents/module-schemas` — `4552b9c` (feature) and the
+  following memory commit.
+- Verification: dropped/recreated `MyERP`; `.\Scripts\Update-Database.ps1`
+  applied the fresh migration; `dotnet run --project MyERP.Web -- --seed`
+  seeded all features; SQL check showed 8 admin, 8 crm, 2 inventory, 2 platform,
+  9 pos, 5 shared tables, with only `__EFMigrationsHistory` in `dbo`;
+  `dotnet ef migrations has-pending-model-changes` reported no pending changes;
+  `dotnet build MyERP.slnx` succeeded; `dotnet test MyERP.slnx` passed 583 unit
+  and 400 integration tests, 0 failed (Selenium skipped without E2E env);
+  `.\Scripts\Run-Selenium.ps1` passed 18/18 browser journeys, 0 skipped;
+  `graphify update .` rebuilt the graph (5802 nodes, 15871 edges, 349
+  communities) and `graphify def Schemas` plus
+  `graphify def SchemaMappingTests` were found.
+
+Phase (15) End
 
 ## Entry template
 

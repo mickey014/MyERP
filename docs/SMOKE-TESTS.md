@@ -609,7 +609,7 @@ Run these against the MyERP database.
 
 ```sql
 SELECT Feature, IsEnabled, LastRunAtUtc
-FROM SeederFlags
+FROM platform.SeederFlags
 ORDER BY Feature;
 ```
 
@@ -620,9 +620,9 @@ Expected: `Categories`, `Products`, `Inventory`, `PosDemo`, `CrmDemo`, and `Iden
 ```sql
 SELECT s.InvoiceNumber, s.Status, s.TotalAmount,
        pm.Name AS Method, p.Amount
-FROM Sales AS s
-JOIN Payments AS p ON p.SaleID = s.SaleID
-JOIN PaymentMethods AS pm ON pm.PaymentMethodID = p.PaymentMethodID
+FROM pos.Sales AS s
+JOIN pos.Payments AS p ON p.SaleID = s.SaleID
+JOIN pos.PaymentMethods AS pm ON pm.PaymentMethodID = p.PaymentMethodID
 WHERE s.InvoiceNumber = 'INV-DEMO-0001';
 ```
 
@@ -632,8 +632,8 @@ Expected: `Completed`, `190.00`, method `Cash`, amount `200.00`.
 
 ```sql
 SELECT o.Name, s.Name AS Stage, o.EstimatedValue, o.ExpectedCloseDate
-FROM Opportunities AS o
-JOIN OpportunityStages AS s ON s.OpportunityStageID = o.OpportunityStageID
+FROM crm.Opportunities AS o
+JOIN crm.OpportunityStages AS s ON s.OpportunityStageID = o.OpportunityStageID
 ORDER BY s.SortOrder, o.Name;
 ```
 
@@ -644,8 +644,8 @@ Expected: six demo deals spread across the stages, one of them linked to
 
 ```sql
 SELECT p.SKU, p.Name, i.QuantityOnHand, p.ReorderLevel
-FROM Products AS p
-LEFT JOIN Inventory AS i ON i.ProductID = p.ProductID
+FROM pos.Products AS p
+LEFT JOIN inventory.Inventory AS i ON i.ProductID = p.ProductID
 ORDER BY p.SKU;
 ```
 
@@ -661,8 +661,8 @@ SELECT TOP (20)
     t.Quantity,
     t.Remarks,
     t.TransactionDate
-FROM InventoryTransactions AS t
-JOIN Products AS p ON p.ProductID = t.ProductID
+FROM inventory.InventoryTransactions AS t
+JOIN pos.Products AS p ON p.ProductID = t.ProductID
 ORDER BY t.TransactionDate DESC;
 ```
 
@@ -671,11 +671,11 @@ Expected: every Add/Remove/Set produces one row with the signed delta.
 ### Lookup seed data
 
 ```sql
-SELECT COUNT(*) AS PaymentMethods FROM PaymentMethods;
-SELECT COUNT(*) AS LeadStatuses FROM LeadStatuses;
-SELECT COUNT(*) AS OpportunityStages FROM OpportunityStages;
-SELECT COUNT(*) AS LeadSources FROM LeadSources;
-SELECT COUNT(*) AS ActivityTypes FROM ActivityTypes;
+SELECT COUNT(*) AS PaymentMethods FROM pos.PaymentMethods;
+SELECT COUNT(*) AS LeadStatuses FROM crm.LeadStatuses;
+SELECT COUNT(*) AS OpportunityStages FROM crm.OpportunityStages;
+SELECT COUNT(*) AS LeadSources FROM crm.LeadSources;
+SELECT COUNT(*) AS ActivityTypes FROM crm.ActivityTypes;
 ```
 
 Expected: each count is greater than zero.
@@ -690,7 +690,7 @@ SELECT TOP (20)
     Action,
     EntityName,
     EntityID
-FROM AuditLogs
+FROM admin.AuditLogs
 ORDER BY CreatedAt DESC, AuditLogID DESC;
 ```
 

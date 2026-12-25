@@ -12,8 +12,8 @@ using MyERP.Infrastructure.Persistence;
 namespace MyERP.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261224015930_AddUserAccessExpiry")]
-    partial class AddUserAccessExpiry
+    [Migration("20261225122816_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -49,7 +49,7 @@ namespace MyERP.Infrastructure.Migrations
                         .HasDatabaseName("RoleNameIndex")
                         .HasFilter("[NormalizedName] IS NOT NULL");
 
-                    b.ToTable("AspNetRoles", (string)null);
+                    b.ToTable("AspNetRoles", "admin");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -74,7 +74,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("AspNetRoleClaims", (string)null);
+                    b.ToTable("AspNetRoleClaims", "admin");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -99,7 +99,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AspNetUserClaims", (string)null);
+                    b.ToTable("AspNetUserClaims", "admin");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
@@ -121,7 +121,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AspNetUserLogins", (string)null);
+                    b.ToTable("AspNetUserLogins", "admin");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
@@ -136,7 +136,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("AspNetUserRoles", (string)null);
+                    b.ToTable("AspNetUserRoles", "admin");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
@@ -155,7 +155,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasKey("UserId", "LoginProvider", "Name");
 
-                    b.ToTable("AspNetUserTokens", (string)null);
+                    b.ToTable("AspNetUserTokens", "admin");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Activity", b =>
@@ -212,7 +212,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("OpportunityID");
 
-                    b.ToTable("Activities");
+                    b.ToTable("Activities", "crm");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.ActivityType", b =>
@@ -233,7 +233,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("ActivityTypes");
+                    b.ToTable("ActivityTypes", "crm");
 
                     b.HasData(
                         new
@@ -320,7 +320,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("EntityName", "EntityID");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", "admin");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Category", b =>
@@ -351,7 +351,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Customer", b =>
@@ -420,7 +420,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("Phone");
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", "shared");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.CustomerContact", b =>
@@ -461,7 +461,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("CustomerID");
 
-                    b.ToTable("CustomerContacts");
+                    b.ToTable("CustomerContacts", "shared");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.CustomerNote", b =>
@@ -491,7 +491,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("CustomerID");
 
-                    b.ToTable("CustomerNotes");
+                    b.ToTable("CustomerNotes", "shared");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.CustomerTag", b =>
@@ -506,7 +506,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("TagID");
 
-                    b.ToTable("CustomerTags");
+                    b.ToTable("CustomerTags", "shared");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.FollowUp", b =>
@@ -556,7 +556,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("OpportunityID");
 
-                    b.ToTable("FollowUps");
+                    b.ToTable("FollowUps", "crm");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Inventory", b =>
@@ -584,7 +584,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("ProductID")
                         .IsUnique();
 
-                    b.ToTable("Inventory");
+                    b.ToTable("Inventory", "inventory");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.InventoryTransaction", b =>
@@ -630,7 +630,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("TransactionDate");
 
-                    b.ToTable("InventoryTransactions");
+                    b.ToTable("InventoryTransactions", "inventory");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Lead", b =>
@@ -682,7 +682,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("LeadStatusID");
 
-                    b.ToTable("Leads");
+                    b.ToTable("Leads", "crm");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.LeadSource", b =>
@@ -706,7 +706,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("LeadSources");
+                    b.ToTable("LeadSources", "crm");
 
                     b.HasData(
                         new
@@ -756,7 +756,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("LeadStatuses");
+                    b.ToTable("LeadStatuses", "crm");
 
                     b.HasData(
                         new
@@ -840,7 +840,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("OpportunityStageID");
 
-                    b.ToTable("Opportunities");
+                    b.ToTable("Opportunities", "crm");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.OpportunityStage", b =>
@@ -864,7 +864,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("OpportunityStages");
+                    b.ToTable("OpportunityStages", "crm");
 
                     b.HasData(
                         new
@@ -936,7 +936,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("SaleID");
 
-                    b.ToTable("Payments");
+                    b.ToTable("Payments", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.PaymentMethod", b =>
@@ -960,7 +960,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("PaymentMethods");
+                    b.ToTable("PaymentMethods", "pos");
 
                     b.HasData(
                         new
@@ -1043,7 +1043,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("SKU")
                         .IsUnique();
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.ProductPrice", b =>
@@ -1071,7 +1071,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("ProductID");
 
-                    b.ToTable("ProductPrices");
+                    b.ToTable("ProductPrices", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Sale", b =>
@@ -1133,7 +1133,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
 
-                    b.ToTable("Sales");
+                    b.ToTable("Sales", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.SaleItem", b =>
@@ -1176,7 +1176,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("SaleID");
 
-                    b.ToTable("SaleItems");
+                    b.ToTable("SaleItems", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.SaleReturn", b =>
@@ -1217,7 +1217,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("SaleID");
 
-                    b.ToTable("SaleReturns");
+                    b.ToTable("SaleReturns", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.SaleReturnItem", b =>
@@ -1248,7 +1248,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("SaleReturnID");
 
-                    b.ToTable("SaleReturnItems");
+                    b.ToTable("SaleReturnItems", "pos");
                 });
 
             modelBuilder.Entity("MyERP.Domain.Entities.Tag", b =>
@@ -1269,7 +1269,7 @@ namespace MyERP.Infrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Tags");
+                    b.ToTable("Tags", "shared");
                 });
 
             modelBuilder.Entity("MyERP.Infrastructure.Persistence.ApplicationUser", b =>
@@ -1341,7 +1341,7 @@ namespace MyERP.Infrastructure.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("AspNetUsers", "admin");
                 });
 
             modelBuilder.Entity("MyERP.Infrastructure.Persistence.IdempotencyRecord", b =>
@@ -1365,7 +1365,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("CreatedAtUtc");
 
-                    b.ToTable("IdempotencyRecords");
+                    b.ToTable("IdempotencyRecords", "platform");
                 });
 
             modelBuilder.Entity("MyERP.Infrastructure.Persistence.SeederFlag", b =>
@@ -1384,7 +1384,7 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasKey("Feature");
 
-                    b.ToTable("SeederFlags");
+                    b.ToTable("SeederFlags", "platform");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
