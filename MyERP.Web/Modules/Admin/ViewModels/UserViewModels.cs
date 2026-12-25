@@ -12,6 +12,7 @@ public class UserListItemViewModel
     public bool IsActive { get; set; }
     public bool IsCurrentUser { get; set; }
     public bool IsSuperAdmin { get; set; }
+    public DateTime? AccessExpiresAt { get; set; }
 }
 
 public class UserFormViewModel
@@ -42,6 +43,10 @@ public class UserFormViewModel
     [DataType(DataType.Password)]
     [Display(Name = "New password")]
     public string? NewPassword { get; set; }
+
+    /// <summary>Optional fixed access expiry, entered in the server's local time.</summary>
+    [Display(Name = "Access expires at")]
+    public DateTime? AccessExpiresAtLocal { get; set; }
 
     public List<SelectListItem> RoleOptions { get; set; } = new();
 }

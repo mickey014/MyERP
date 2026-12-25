@@ -5,6 +5,7 @@
     // exempted remembered session). Otherwise the browser script signs
     // the user out after this many idle seconds.
     var idleSeconds = await SessionPolicy.GetIdleTimeoutSecondsAsync(Context, AuthOptions.Value);
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
 
@@ -27,7 +28,10 @@
 </head>
 <body data-idle-seconds="@idleSeconds"
       data-keepalive-url="@Url.Action("KeepAlive", "Account")"
-      data-timeout-url="@Url.Action("TimedOut", "Account")">
+      data-timeout-url="@Url.Action("TimedOut", "Account")"
+      data-session-hub-url="@Url.Content("~/hubs/session")"
+      data-session-status-url="@Url.Action("SessionStatus", "Account")"
+      data-session-ended-url="@Url.Action("SessionEnded", "Account")">
 
     <header class="erp-topbar">
         <!-- ===== Top Navigation Bar ===== -->
@@ -63,6 +67,11 @@
     @if (idleSeconds > 0)
     {
         <script src="~/js/idle-timeout.js" asp-append-version="true"></script>
+    }
+    @if (signedIn)
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+        <script src="~/js/session-monitor.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

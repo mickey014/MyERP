@@ -723,6 +723,56 @@ Phase (15) End
 
 Phase (15) End
 
+### 2026-12-24 — Forced session end on deactivation and fixed access expiry
+
+- Scope: Administrators can deactivate a user (existing) and optionally set a
+  fixed local-date/time access expiry (stored/compared as UTC in
+  `AspNetUsers.AccessExpiresAtUtc`; blank means no fixed expiry). A deactivation
+  immediately pushes `SessionEnded` over SignalR to that user's signed-in
+  browsers and signs them out through the generic `/Account/SessionEnded` →
+  “Session Ended” login message. A 1-second `AccessExpirySweeper` deactivates
+  accounts whose expiry passed, audits `Deactivated user (access expired)`, and
+  pushes the same generic sign-out; the account stays locked until an
+  administrator reactivates it, which clears the expiry and lockout. Cookie
+  `OnValidatePrincipal` (`AccountSessionValidator`) remains the authoritative
+  backstop on every request; the browser script also checks
+  `/Account/SessionStatus` when the hub connection drops. Login and Entra
+  sign-in reject expired accounts. Admin forms expose the optional expiry and
+  user list shows an “Access expires” column; super-admin and last-active-admin
+  guards apply. Added `[IgnoreAntiforgeryToken]` to `ErrorController` so POST
+  error re-execution (SignalR anonymous negotiate) returns 401 instead of 400.
+- Key files:
+  `MyERP.Infrastructure/Persistence/ApplicationUser.cs`,
+  `MyERP.Infrastructure/Repository/UserAdminRepository.cs`,
+  `MyERP.Infrastructure/Migrations/20261224015930_AddUserAccessExpiry.cs`,
+  `MyERP.Application/Services/Security/UserAdminService.cs`,
+  `MyERP.Application/Services/Security/AccessExpiryService.cs`,
+  `MyERP.Application/Abstractions/Security/ISessionNotifier.cs`,
+  `MyERP.Web/Hubs/SessionHub.cs`, `MyERP.Web/Hubs/SignalRSessionNotifier.cs`,
+  `MyERP.Web/Configuration/AccountSessionValidator.cs`,
+  `MyERP.Web/BackgroundServices/AccessExpirySweeper.cs`,
+  `MyERP.Web/Controllers/AccountController.cs`,
+  `MyERP.Web/wwwroot/js/session-monitor.js`,
+  `MyERP.Web/wwwroot/lib/signalr/signalr.min.js`,
+  `MyERP.Web/Modules/Admin/Views/Users/_UserForm.cshtml`,
+  `tests/MyERP.UnitTests/Security/UserAdminServiceTests.cs`,
+  `tests/MyERP.UnitTests/Security/AccessExpiryServiceTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/SessionExpiryTests.cs`,
+  `tests/MyERP.SeleniumTests/Journeys/SessionExpiryJourneyTests.cs`.
+- Branch / commits: `agents/session-expiry` — `9ea0e9b` (feature) and the
+  following memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; migration applied with
+  `.\Scripts\Update-Database.ps1`; `dotnet test MyERP.slnx --no-build` passed
+  581 unit and 400 integration tests, 0 failed (Selenium skipped without E2E
+  env); `.\Scripts\Run-Selenium.ps1` passed 18/18 browser journeys, 0 skipped
+  (including the new two-browser deactivation push and expiry auto-logout
+  journeys); `graphify update .` rebuilt the graph (5811 nodes, 15985 edges,
+  338 communities) and `graphify def SessionHub`,
+  `graphify def AccessExpirySweeper`, and `graphify def
+  SessionExpiryJourneyTests` were found.
+
+Phase (16) End
+
 ## Entry template
 
 ```markdown

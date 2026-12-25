@@ -41,6 +41,15 @@
         <span asp-validation-for="Role" class="text-danger"></span>
     </div>
 
+    <div class="mb-3">
+        <label asp-for="AccessExpiresAtLocal" class="form-label">Access expires at</label>
+        <input asp-for="AccessExpiresAtLocal" type="datetime-local" step="1" class="form-control" />
+        <div class="form-text">
+            Optional. When this time passes the user is signed out and the account is deactivated until an administrator reactivates it. Leave blank for no fixed expiry.
+        </div>
+        <span asp-validation-for="AccessExpiresAtLocal" class="text-danger"></span>
+    </div>
+
     @if (isEdit)
     {
         <div class="mb-1">

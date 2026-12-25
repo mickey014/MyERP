@@ -472,7 +472,12 @@ public sealed class E2EJourney
         WaitForRow(email);
     }
 
-    public void EditAdminUser(string email, string fullName, string role, string? newPassword = null)
+    public void EditAdminUser(
+        string email,
+        string fullName,
+        string role,
+        string? newPassword = null,
+        DateTime? accessExpiresAtLocal = null)
     {
         var row = WaitForRow(email);
         Click(row.FindElement(By.CssSelector("a[title='Edit']")));
@@ -485,10 +490,41 @@ public sealed class E2EJourney
             Fill("NewPassword", newPassword);
         }
 
+        if (accessExpiresAtLocal.HasValue)
+        {
+            var input = Wait().Until(d => d.FindElement(By.Id("AccessExpiresAtLocal")));
+            ((IJavaScriptExecutor)driver).ExecuteScript(
+                "arguments[0].value = arguments[1];" +
+                "arguments[0].dispatchEvent(new Event('input', { bubbles: true }));" +
+                "arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+                input,
+                accessExpiresAtLocal.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
+        }
+
         Submit();
         WaitForPathEndsWith("/Admin/Users");
         WaitForText($"{fullName} was updated.");
         WaitForRow(email);
+    }
+
+    public void WaitForSessionHubConnected() =>
+        Wait().Until(d => d.FindElement(By.TagName("body"))
+            .GetAttribute("data-session-hub-state") == "connected");
+
+    public void WaitForAdminUserStatus(string email, string status) =>
+        WaitForRowStatus(email, status);
+
+    /// <summary>
+    /// Attempts to sign in on the current login page when the account is
+    /// expected to be rejected, waiting for the generic locked-out message.
+    /// </summary>
+    public void SignInExpectingFailure(string email, string password, string expectedMessage)
+    {
+        Fill("Email", email);
+        Fill("Password", password);
+        Click(driver.FindElement(By.CssSelector("form[data-submit-once] button[type='submit']")));
+        Wait().Until(d => d.PageSource.Contains(expectedMessage));
+        Assert.True(IsLoginPage(driver));
     }
 
     public void DeactivateAdminUser(string email)

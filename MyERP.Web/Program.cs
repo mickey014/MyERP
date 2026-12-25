@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Infrastructure.Seeding;
+using MyERP.Web.Hubs;
 
 namespace MyERP.Web
 {
@@ -71,6 +72,7 @@ namespace MyERP.Web
             // session; otherwise FallbackPolicy challenges them and the browser
             // receives the login page HTML instead of the stylesheet/script.
             app.MapStaticAssets().AllowAnonymous();
+            app.MapHub<SessionHub>("/hubs/session").RequireAuthorization();
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}")

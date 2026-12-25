@@ -17,24 +17,32 @@ public interface IUserAdminRepository
     /// <summary>True when an active Administrator other than <paramref name="userId"/> exists.</summary>
     Task<bool> HasOtherActiveAdministratorAsync(string userId, CancellationToken cancellationToken);
 
+    /// <summary>Active accounts whose fixed access expiry is at or before <paramref name="utcNow"/>.</summary>
+    Task<IReadOnlyList<AdminUser>> ListExpiredActiveAsync(DateTime utcNow, CancellationToken cancellationToken);
+
     Task<Result<string>> CreateAsync(
         string fullName,
         string email,
         string password,
         string role,
+        DateTime? accessExpiresAtUtc,
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Updates name, optionally the role, optionally the password, then rotates
-    /// the security stamp so existing sessions pick up the change.
+    /// Updates name, optionally the role, optionally the password and expiry,
+    /// then rotates the security stamp so existing sessions pick up the change.
     /// </summary>
     Task<Result> UpdateAsync(
         string id,
         string fullName,
         string? newRole,
         string? newPassword,
+        DateTime? accessExpiresAtUtc,
         CancellationToken cancellationToken);
 
-    /// <summary>Deactivation is a permanent lockout; activation clears it.</summary>
+    /// <summary>
+    /// Deactivation is a permanent lockout; activation clears it and clears
+    /// any expired access window so the reactivated user can sign in again.
+    /// </summary>
     Task<Result> SetActiveAsync(string id, bool active, CancellationToken cancellationToken);
 }

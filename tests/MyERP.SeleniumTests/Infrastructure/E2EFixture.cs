@@ -22,7 +22,7 @@ public sealed class E2EFixture : IDisposable
         driver = null;
     }
 
-    private static IWebDriver CreateDriver()
+    public static IWebDriver CreateDriver()
     {
         IWebDriver created = E2EEnvironment.Browser == "edge"
             ? new EdgeDriver(EdgeOptions())

@@ -20,6 +20,7 @@ public sealed class UserAdminCommandHandlers(IUserAdminService userAdmin)
             request.Email,
             request.Password,
             request.Role,
+            request.AccessExpiresAtUtc,
             cancellationToken);
     }
 
@@ -33,6 +34,7 @@ public sealed class UserAdminCommandHandlers(IUserAdminService userAdmin)
             request.FullName,
             request.Role,
             request.NewPassword,
+            request.AccessExpiresAtUtc,
             command.ActorId,
             cancellationToken);
     }

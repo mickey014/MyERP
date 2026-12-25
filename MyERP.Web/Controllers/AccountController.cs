@@ -43,7 +43,7 @@ public class AccountController : Controller
 
     [AllowAnonymous]
     [HttpGet("/Account/Login")]
-    public IActionResult Login(string? returnUrl = null, bool timedOut = false, bool externalError = false)
+    public IActionResult Login(string? returnUrl = null, bool timedOut = false, bool sessionEnded = false, bool externalError = false)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
@@ -53,6 +53,7 @@ public class AccountController : Controller
         var rememberedEmail = Request.Cookies[RememberedEmailCookie];
 
         ViewData["TimedOut"] = timedOut;
+        ViewData["SessionEnded"] = sessionEnded;
         ViewData["IdleMinutes"] = auth.IdleTimeoutMinutesClamped;
         ViewData["EntraIdEnabled"] = entraId.Enabled;
         ViewData["ExternalError"] = externalError;
@@ -83,7 +84,9 @@ public class AccountController : Controller
 
         if (user is not null)
         {
-            var check = await signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
+            var check = user.IsAccessExpired(DateTime.UtcNow)
+                ? Microsoft.AspNetCore.Identity.SignInResult.LockedOut
+                : await signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: true);
 
             if (check.Succeeded)
             {
@@ -249,6 +252,35 @@ public class AccountController : Controller
 
         await signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login), new { timedOut = true });
+    }
+
+    /// <summary>
+    /// Where the browser sends someone after an administrator deactivated the
+    /// account or its fixed access time expired. Anonymous so it still works
+    /// after the cookie has been rejected; the message is deliberately generic.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("/Account/SessionEnded")]
+    public async Task<IActionResult> SessionEnded()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            await audit.LogAsync("Signed out (session ended)", "User", User.GetUserId());
+        }
+
+        await signInManager.SignOutAsync();
+        return RedirectToAction(nameof(Login), new { sessionEnded = true });
+    }
+
+    /// <summary>
+    /// Called by the browser when the SignalR connection drops, to distinguish
+    /// a brief network issue from a session that was actually ended.
+    /// </summary>
+    [HttpGet("/Account/SessionStatus")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult SessionStatus()
+    {
+        return NoContent();
     }
 
     /// <summary>

@@ -77,6 +77,7 @@ public sealed class EntraIdAccountLinker(
         var knownEmail = user.Email ?? email;
 
         if (await userManager.IsLockedOutAsync(user)
+            || user.IsAccessExpired(DateTime.UtcNow)
             || !await signInManager.CanSignInAsync(user))
         {
             return new EntraIdSignInResult(EntraIdSignInOutcome.AccountUnavailable, user, knownEmail);
