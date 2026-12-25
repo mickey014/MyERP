@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.FollowUps.FollowUpFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Follow-up";
+    ViewData["Description"] = "What a follow-up is linked to is fixed once it has been scheduled.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Follow-up</h1>
+    <p>@Model.DueDate?.ToString("MMM d, yyyy") &middot; @Model.LinkSummary</p>
+</div>
+
+<partial name="_FollowUpForm" model="Model" />

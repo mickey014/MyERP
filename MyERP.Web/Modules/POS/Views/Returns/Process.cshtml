@@ -1,0 +1,77 @@
+@model MyERP.Web.Modules.POS.ViewModels.Returns.ReturnProcessViewModel
+@{
+    ViewData["Title"] = "Process Return";
+}
+
+<div class="module-page-header">
+    <h1>Process Return</h1>
+    <p>@Model.InvoiceNumber &middot; @(Model.CustomerName ?? "Walk-in customer") &middot; @Model.SaleDate.ToString("MMM d, yyyy")</p>
+</div>
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<form asp-controller="Returns"
+      asp-action="Process"
+      asp-route-saleId="@Model.SaleID"
+      method="post"
+      class="form-card"
+      style="max-width:none;"
+      data-submit-once>
+
+    <input type="hidden" name="IdempotencyKey" value="@Model.IdempotencyKey" />
+    <input type="hidden" asp-for="SaleID" />
+    <input type="hidden" asp-for="InvoiceNumber" />
+
+    <div class="data-table-card mb-3">
+        <table class="table data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Sold</th>
+                    <th class="text-end">Already Returned</th>
+                    <th class="text-end">Returnable</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end" style="width:140px;">Return Qty</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Items.Count; i++)
+                {
+                    var item = Model.Items[i];
+                    <tr>
+                        <td>@item.ProductName</td>
+                        <td class="text-end">@item.QuantitySold.ToString("N0")</td>
+                        <td class="text-end text-muted">@item.QuantityAlreadyReturned.ToString("N0")</td>
+                        <td class="text-end">@item.MaxReturnable.ToString("N0")</td>
+                        <td class="text-end">&#8369;@item.UnitPrice.ToString("N2")</td>
+                        <td class="text-end">
+                            <input type="hidden" asp-for="Items[i].SaleItemID" />
+                            <input type="hidden" asp-for="Items[i].ProductName" />
+                            <input type="hidden" asp-for="Items[i].QuantitySold" />
+                            <input type="hidden" asp-for="Items[i].QuantityAlreadyReturned" />
+                            <input type="hidden" asp-for="Items[i].UnitPrice" />
+                            <input type="number" asp-for="Items[i].QuantityToReturn"
+                                   min="0" max="@item.MaxReturnable"
+                                   class="form-control form-control-sm text-end"
+                                   disabled="@(item.MaxReturnable <= 0 ? "disabled" : null)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Reason" class="form-label">Reason (optional)</label>
+        <textarea asp-for="Reason" class="form-control" rows="2" placeholder="e.g. Defective item, wrong size..."></textarea>
+        <span asp-validation-for="Reason" class="text-danger small"></span>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="module-card__btn">Process Return</button>
+        <a asp-controller="Returns" asp-action="Index" class="btn btn-soft">Cancel</a>
+    </div>
+</form>

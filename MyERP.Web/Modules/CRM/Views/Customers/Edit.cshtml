@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Customers.CustomerFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Customer";
+    ViewData["Description"] = "Update this customer's contact details.";
+}
+
+<div class="module-page-header">
+    <h1>Edit Customer</h1>
+    <p>@Model.FirstName @Model.LastName &middot; @Model.CustomerCode</p>
+</div>
+
+<partial name="_CustomerForm" model="Model" />

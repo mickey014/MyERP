@@ -1,0 +1,38 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Shared.CrmLinkedRowViewModel
+
+<div class="linked-to">
+    @if (Model.CustomerID.HasValue)
+    {
+        <a asp-controller="Customers"
+           asp-action="Details"
+           asp-route-id="@Model.CustomerID"
+           class="linked-chip"
+           title="Customer">
+            <i class="fa-solid fa-address-book" aria-hidden="true"></i> @Model.CustomerName
+        </a>
+    }
+    @if (Model.LeadID.HasValue)
+    {
+        <a asp-controller="Leads"
+           asp-action="Edit"
+           asp-route-id="@Model.LeadID"
+           class="linked-chip"
+           title="Lead">
+            <i class="fa-solid fa-bullseye" aria-hidden="true"></i> @Model.LeadName
+        </a>
+    }
+    @if (Model.OpportunityID.HasValue)
+    {
+        <a asp-controller="Opportunities"
+           asp-action="Edit"
+           asp-route-id="@Model.OpportunityID"
+           class="linked-chip"
+           title="Opportunity">
+            <i class="fa-solid fa-handshake" aria-hidden="true"></i> @Model.OpportunityName
+        </a>
+    }
+    @if (!Model.CustomerID.HasValue && !Model.LeadID.HasValue && !Model.OpportunityID.HasValue)
+    {
+        <span class="text-muted">&mdash;</span>
+    }
+</div>

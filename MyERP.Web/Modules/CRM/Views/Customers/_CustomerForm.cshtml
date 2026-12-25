@@ -1,0 +1,86 @@
+@using MyERP.Domain.Entities
+@model MyERP.Web.Modules.CRM.ViewModels.Customers.CustomerFormViewModel
+
+<div class="data-table-card p-4">
+    <form method="post"
+          asp-controller="Customers"
+          asp-action="@(Model.IsEdit ? "Edit" : "Create")"
+          asp-route-id="@Model.Id"
+          data-submit-once>
+
+        @if (!Model.IsEdit)
+        {
+            @* Not asp-for: that would prefer the value posted earlier over the key we issue. *@
+            <input type="hidden" name="IdempotencyKey" value="@Model.IdempotencyKey" />
+        }
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @if (!string.IsNullOrEmpty(Model.CustomerCode))
+        {
+            <div class="mb-3">
+                <label class="form-label">Customer code</label>
+                <input type="text" class="form-control" value="@Model.CustomerCode" disabled />
+            </div>
+        }
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FirstName" class="form-label">First name</label>
+                <input asp-for="FirstName" class="form-control" maxlength="@Customer.FirstNameMaxLength" autofocus />
+                <span asp-validation-for="FirstName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="LastName" class="form-label">Last name</label>
+                <input asp-for="LastName" class="form-control" maxlength="@Customer.LastNameMaxLength" />
+                <span asp-validation-for="LastName" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="CompanyName" class="form-label">Company</label>
+            <input asp-for="CompanyName"
+                   class="form-control"
+                   maxlength="@Customer.CompanyNameMaxLength"
+                   placeholder="Optional — for B2B customers" />
+            <span asp-validation-for="CompanyName" class="text-danger small"></span>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-md-6">
+                <label asp-for="Phone" class="form-label">Phone</label>
+                <input asp-for="Phone" class="form-control" maxlength="@Customer.PhoneMaxLength" />
+                <span asp-validation-for="Phone" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label">Email</label>
+                <input asp-for="Email" class="form-control" maxlength="@Customer.EmailMaxLength" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="Address" class="form-label">Address</label>
+            <input asp-for="Address" class="form-control" maxlength="@Customer.AddressMaxLength" />
+            <span asp-validation-for="Address" class="text-danger small"></span>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="City" class="form-label">City</label>
+            <input asp-for="City" class="form-control" maxlength="@Customer.CityMaxLength" />
+            <span asp-validation-for="City" class="text-danger small"></span>
+        </div>
+
+        <div class="form-check mt-3 mb-1">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">Active (selectable at the POS Terminal)</label>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">
+                @(Model.IsEdit ? "Save changes" : "Create customer")
+            </button>
+            <a asp-controller="Customers" asp-action="Index" class="btn btn-soft">Cancel</a>
+        </div>
+    </form>
+</div>

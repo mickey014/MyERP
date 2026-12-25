@@ -1,0 +1,68 @@
+@using MyERP.Domain.Enums
+@model MyERP.Web.Modules.POS.ViewModels.Inventory.StockAdjustmentFormViewModel
+
+@{
+    ViewData["Title"] = "Adjust Stock";
+    ViewData["Description"] = "Change the stock count for this product.";
+}
+
+<div class="module-page-header">
+    <h1>Adjust Stock</h1>
+    <p>
+        @Model.ProductName <span class="text-muted">(@Model.SKU)</span>
+        &mdash; currently <strong>@Model.CurrentQuantity</strong> on hand.
+    </p>
+</div>
+
+<div class="data-table-card p-4">
+    <form method="post"
+          asp-controller="Inventory"
+          asp-action="Adjust"
+          asp-route-productId="@Model.ProductID"
+          data-submit-once>
+
+        @* Not asp-for: that would prefer the value posted earlier over the key we issue. *@
+        <input type="hidden" name="IdempotencyKey" value="@Model.IdempotencyKey" />
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label class="form-label d-block">Adjustment type</label>
+            <div class="btn-group" role="group">
+                <input type="radio" asp-for="Mode" value="@StockAdjustmentMode.Add" class="btn-check" id="typeAdd" autocomplete="off" />
+                <label class="btn btn-outline-secondary" for="typeAdd">
+                    <i class="fa-solid fa-plus"></i> Add stock
+                </label>
+
+                <input type="radio" asp-for="Mode" value="@StockAdjustmentMode.Remove" class="btn-check" id="typeRemove" autocomplete="off" />
+                <label class="btn btn-outline-secondary" for="typeRemove">
+                    <i class="fa-solid fa-minus"></i> Remove stock
+                </label>
+
+                <input type="radio" asp-for="Mode" value="@StockAdjustmentMode.Set" class="btn-check" id="typeSet" autocomplete="off" />
+                <label class="btn btn-outline-secondary" for="typeSet">
+                    <i class="fa-solid fa-equals"></i> Set exact count
+                </label>
+            </div>
+            <span asp-validation-for="Mode" class="text-danger small d-block mt-1"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Quantity" class="form-label">Quantity</label>
+            <input asp-for="Quantity" class="form-control" type="number" min="0" style="max-width: 200px;" autofocus />
+            <span asp-validation-for="Quantity" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-1">
+            <label asp-for="Remarks" class="form-label">Remarks</label>
+            <textarea asp-for="Remarks" class="form-control" rows="2"
+                      placeholder="e.g. Delivery from supplier, stock count correction..."></textarea>
+            <span asp-validation-for="Remarks" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Apply adjustment</button>
+            <a asp-controller="Inventory" asp-action="Index" class="btn btn-soft">Cancel</a>
+        </div>
+    </form>
+</div>

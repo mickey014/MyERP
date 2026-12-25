@@ -1,0 +1,25 @@
+@model List<BarRowViewModel>
+
+@if (!Model.Any())
+{
+    <p class="report-empty">Nothing to show for this period.</p>
+}
+else
+{
+    <ul class="bar-list">
+        @foreach (var row in Model)
+        {
+            <li class="bar-list__item">
+                <div class="bar-list__head">
+                    <span class="bar-list__label">@row.Label</span>
+                    <span class="bar-list__value">@row.ValueText</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: @(row.PercentCss)%"></div></div>
+                @if (!string.IsNullOrEmpty(row.Detail))
+                {
+                    <div class="bar-list__detail">@row.Detail</div>
+                }
+            </li>
+        }
+    </ul>
+}

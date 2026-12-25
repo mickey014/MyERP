@@ -1,0 +1,135 @@
+/* ==========================================================================
+   User Profile page: identity card plus grouped module shortcuts.
+   Uses the shared --erp-* / --surface tokens so dark mode follows the theme.
+   ========================================================================== */
+
+.profile-page {
+    max-width: 980px;
+    margin: 2rem auto 2.5rem;
+    display: grid;
+    gap: 1.75rem;
+}
+
+.profile-card {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--erp-radius);
+    box-shadow: var(--shadow-sm);
+}
+
+.profile-card__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--erp-pos);
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.profile-card__name {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 0.15rem;
+    color: var(--erp-text);
+}
+
+.profile-card__email {
+    margin: 0 0 0.5rem;
+    color: var(--erp-text-muted);
+    font-size: 0.9rem;
+}
+
+.profile-section__title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 0.85rem;
+    color: var(--erp-text);
+}
+
+    .profile-section__title i {
+        color: var(--erp-pos);
+        font-size: 0.95rem;
+    }
+
+[data-bs-theme="dark"] .profile-section__title i {
+    color: #A8C0F5;
+}
+
+.profile-section__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.profile-link {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    color: var(--erp-text);
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+    .profile-link:hover,
+    .profile-link:focus-visible {
+        background: var(--erp-muted-bg-hover);
+        border-color: var(--erp-border-strong, var(--border-color));
+        color: var(--erp-text);
+        transform: translateY(-2px);
+    }
+
+.profile-link__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--erp-muted-bg);
+    color: var(--erp-pos);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+[data-bs-theme="dark"] .profile-link__icon {
+    color: #A8C0F5;
+}
+
+.profile-link__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.profile-link__label {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.profile-link__desc {
+    font-size: 0.8rem;
+    color: var(--erp-text-muted);
+}
+
+.profile-link__arrow {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--erp-text-faint);
+}

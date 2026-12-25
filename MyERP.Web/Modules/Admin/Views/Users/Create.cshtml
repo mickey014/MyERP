@@ -1,0 +1,18 @@
+@model UserFormViewModel
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Add User";
+}
+
+<div class="container-fluid px-4">
+    <div style="max-width: 560px; margin: 0 auto;">
+        <partial name="~/Modules/Admin/Views/Shared/_AdminTabs.cshtml" />
+    </div>
+
+    <div class="module-page-header" style="max-width: 560px; margin: 0 auto 1.25rem;">
+        <h1>Add User</h1>
+        <p>Give someone access, and choose what they can do.</p>
+    </div>
+
+    <partial name="~/Modules/Admin/Views/Users/_UserForm.cshtml" model="Model" />
+</div>

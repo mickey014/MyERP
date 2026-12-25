@@ -1,0 +1,214 @@
+/* ==========================================================================
+   Reusable data table + status pill + row-action styles for any
+   module's list screens (POS Products/Categories/Inventory today;
+   CRM's lists will reuse the same classes later).
+   ========================================================================== */
+
+.data-table-card {
+    border: 1px solid var(--erp-border);
+    border-radius: var(--erp-radius);
+    overflow-x: auto;
+}
+
+.data-table {
+    margin-bottom: 0;
+    min-width: 640px;
+}
+
+.data-table thead th {
+    background: var(--erp-bg);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--erp-text-faint);
+    font-weight: 600;
+    border-bottom: 1px solid var(--erp-border);
+    padding: 0.85rem 1rem;
+    white-space: nowrap;
+}
+
+    .data-table tbody td {
+        background: var(--erp-bg);
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--erp-border);
+        font-size: 0.92rem;
+        vertical-align: middle;
+    }
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+    background: var(--erp-bg);
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-pill--active { background: var(--erp-crm-tint); color: var(--erp-crm); }
+.status-pill--inactive { background: var(--erp-muted-tint); color: var(--erp-text-faint); }
+.status-pill--warning { background: #FFF4E5; color: #B5590A; }
+.status-pill--info { background: var(--erp-pos-tint); color: var(--erp-pos-dark); }
+
+[data-bs-theme="dark"] .status-pill--info { color: #A8C0F5; }
+
+/* Row of clickable filter chips above a list (e.g. the lead pipeline). */
+.filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid var(--erp-border);
+    background: var(--erp-surface);
+    color: var(--erp-text-muted);
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.filter-pill:hover {
+    background: var(--erp-muted-bg-hover);
+    color: var(--erp-text);
+}
+
+.filter-pill.is-active {
+    background: var(--shell-accent, var(--erp-pos));
+    border-color: var(--shell-accent, var(--erp-pos));
+    color: #fff;
+}
+
+.filter-pill__count {
+    font-size: 0.74rem;
+    opacity: 0.8;
+}
+
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--erp-text-muted);
+    border: 1px solid transparent;
+    background: transparent;
+    margin-left: 0.25rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn:hover {
+    background: var(--erp-muted-bg-hover);
+    color: var(--text-primary);
+}
+
+.icon-btn--danger:hover {
+    background: #FBEAEA;
+    color: #B3261E;
+}
+
+[data-bs-theme="dark"] .icon-btn--danger:hover {
+    background: rgba(179, 38, 30, 0.18);
+    color: #FF9A93;
+}
+
+.table-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.1rem;
+}
+
+.table-toolbar .form-control,
+.table-toolbar .form-select {
+    max-width: 240px;
+}
+
+/* ---- "Assigned to me" toggle in list toolbars (Phase 15) ------------------ */
+
+.mine-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--erp-text-muted);
+    cursor: pointer;
+}
+
+/* Administration tabs + audit change details */
+.admin-tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--erp-border);
+    margin-top: 2.75rem;
+    margin-bottom: 1.1rem;
+}
+
+.admin-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.9rem;
+    color: var(--erp-text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.admin-tab:hover {
+    color: var(--erp-text);
+}
+
+.admin-tab.is-active {
+    color: var(--shell-accent, var(--erp-pos));
+    border-bottom-color: var(--shell-accent, var(--erp-pos));
+}
+
+.audit-details summary {
+    cursor: pointer;
+    color: var(--erp-pos);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .audit-details summary {
+    color: #9DB7F5;
+}
+
+.audit-changes {
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    width: 100%;
+}
+
+.audit-changes th,
+.audit-changes td {
+    padding: 0.25rem 0.6rem;
+    border-bottom: 1px solid var(--erp-border);
+    vertical-align: top;
+    word-break: break-word;
+}
+
+.audit-changes th {
+    color: var(--erp-text-faint);
+    font-weight: 600;
+}

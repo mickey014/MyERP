@@ -1,0 +1,121 @@
+﻿@model MyERP.Web.Modules.CRM.ViewModels.Activities.ActivityListViewModel
+
+@{
+    ViewData["Title"] = Model.PageTitle;
+    ViewData["Description"] = Model.PageDescription;
+}
+
+<div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+        <h1>@Model.PageTitle</h1>
+        <p>@Model.PageDescription</p>
+    </div>
+
+    <a asp-controller="Activities" asp-action="Create" class="module-card__btn">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Log Activity
+    </a>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+<form method="get" asp-controller="Activities" asp-action="Index" class="table-toolbar">
+    <input type="text"
+           name="search"
+           value="@Model.Search"
+           class="form-control"
+           placeholder="Search subject or details" />
+
+    <select name="typeId" class="form-select" aria-label="Type">
+        <option value="">All types</option>
+        @foreach (var type in Model.TypeOptions)
+        {
+            <option value="@type.Value" selected="@type.Selected">@type.Text</option>
+        }
+    </select>
+
+    <select name="status" class="form-select" aria-label="Status">
+        <option value="">Open &amp; done</option>
+        <option value="open" selected="@(Model.Status == "open")">Open only</option>
+        <option value="completed" selected="@(Model.Status == "completed")">Completed only</option>
+    </select>
+
+    <label class="mine-toggle">
+        <input type="checkbox" name="mine" value="true" checked="@Model.Mine" onchange="this.form.submit()" /> Assigned to me
+    </label>
+
+    <button type="submit" class="btn btn-soft">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
+    </button>
+
+    @if (!string.IsNullOrEmpty(Model.Search) || Model.ActivityTypeId.HasValue || !string.IsNullOrEmpty(Model.Status) || Model.Mine)
+    {
+        <a asp-controller="Activities" asp-action="Index" class="btn btn-soft">Clear</a>
+    }
+</form>
+
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th style="width:48px;"></th>
+                <th>Activity</th>
+                <th>When</th>
+                <th>Linked to</th>
+                <th>Owner</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No activities match &mdash; log the first one.
+                    </td>
+                </tr>
+            }
+            @foreach (var activity in Model.Items)
+            {
+                <tr class="@(activity.IsCompleted ? "row-done" : "")">
+                    <td>
+                        <form method="post"
+                              asp-controller="Activities"
+                              asp-action="SetCompleted"
+                              asp-route-id="@activity.ActivityID"
+                              data-submit-once>
+                            <input type="hidden" name="completed" value="@(activity.DesiredCompleted ? "true" : "false")" />
+                            <button type="submit"
+                                    class="check-btn@(activity.IsCompleted ? " is-done" : "")"
+                                    title="@(activity.IsCompleted ? "Mark as open" : "Mark as done")">
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </td>
+                    <td>
+                        <span class="fw-semibold row-title">@activity.Subject</span>
+                        <span class="status-pill status-pill--info ms-1">@activity.TypeName</span>
+                    </td>
+                    <td class="text-muted">@activity.ActivityDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td><partial name="~/Modules/CRM/Views/Shared/_LinkedTo.cshtml" model="activity" /></td>
+                    <td class="text-muted">@(activity.OwnerName ?? "Unassigned")</td>
+                    <td class="text-end">
+                        <a asp-controller="Activities"
+                           asp-action="Edit"
+                           asp-route-id="@activity.ActivityID"
+                           class="icon-btn"
+                           title="Edit">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

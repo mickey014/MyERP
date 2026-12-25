@@ -1,0 +1,69 @@
+@model CustomersReportViewModel
+@{
+    ViewData["Title"] = "Customers report";
+}
+
+<div class="module-page-header">
+    <h1>Customers report</h1>
+    <p>Who is buying. Only completed sales are counted.</p>
+</div>
+
+<partial name="~/Modules/Reports/Views/Reports/_DateRange.cshtml" model="Model" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-address-book" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.IdentifiedSalesAmount.ToString("N2")</div>
+            <div class="stat-card__label">From known customers &middot; @Model.IdentifiedSalesCount.ToString("N0") sales</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-person-walking" aria-hidden="true"></i></div>
+            <div class="stat-card__value">&#8369;@Model.WalkInSalesAmount.ToString("N2")</div>
+            <div class="stat-card__label">Walk-in &middot; @Model.WalkInSalesCount.ToString("N0") sales</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card__icon"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></div>
+            <div class="stat-card__value">@Model.NewCustomers.ToString("N0")</div>
+            <div class="stat-card__label">New customers added</div>
+        </div>
+    </div>
+</div>
+
+<h2 class="report-section-title">Top customers</h2>
+<p class="report-section-note">The 15 who spent the most in the period. The CSV export lists every customer who bought.</p>
+<div class="data-table-card">
+    <table class="table data-table">
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th class="text-end">Orders</th>
+                <th class="text-end">Total spent</th>
+                <th>Last purchase</th>
+                <th class="bar-cell"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.TopCustomers.Any())
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">No sales to known customers in this period.</td></tr>
+            }
+            @foreach (var c in Model.TopCustomers)
+            {
+                <tr>
+                    <td>
+                        <a href="/CRM/Customers/Details/@c.CustomerID" class="fw-semibold">@c.Name</a>
+                    </td>
+                    <td class="text-end">@c.Orders.ToString("N0")</td>
+                    <td class="text-end">&#8369;@c.Total.ToString("N2")</td>
+                    <td class="text-muted">@c.LastPurchase.ToString("MMM d, yyyy")</td>
+                    <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width: @(c.PercentCss)%"></div></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

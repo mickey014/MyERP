@@ -1,0 +1,13 @@
+@model MyERP.Web.Modules.CRM.ViewModels.Activities.ActivityFormViewModel
+
+@{
+    ViewData["Title"] = "Log Activity";
+    ViewData["Description"] = "Record a call, email, meeting, or visit — or plan one.";
+}
+
+<div class="module-page-header">
+    <h1>Log Activity</h1>
+    <p>Record a call, email, meeting, or visit — or plan one.</p>
+</div>
+
+<partial name="_ActivityForm" model="Model" />
