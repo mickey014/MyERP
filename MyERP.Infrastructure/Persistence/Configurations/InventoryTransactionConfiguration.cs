@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<InventoryTransaction> builder)
         {
+            builder.ToTable("InventoryTransactions", Schemas.Inventory);
             builder.Property(t => t.TransactionType).HasConversion<string>().HasMaxLength(20);
             builder.Property(t => t.ReferenceNumber).HasMaxLength(50);
             builder.Property(t => t.Remarks).HasMaxLength(500);

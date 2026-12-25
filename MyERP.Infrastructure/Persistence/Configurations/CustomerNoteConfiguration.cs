@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<CustomerNote> builder)
         {
+            builder.ToTable("CustomerNotes", Schemas.Shared);
             builder.Property(n => n.Note).HasMaxLength(2000).IsRequired();
             builder.Property(n => n.CreatedBy).HasMaxLength(450); // matches Identity's key length
 

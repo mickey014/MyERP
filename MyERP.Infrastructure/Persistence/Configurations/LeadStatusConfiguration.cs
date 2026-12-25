@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<LeadStatus> builder)
         {
+            builder.ToTable("LeadStatuses", Schemas.Crm);
             builder.Property(s => s.Name).HasMaxLength(30).IsRequired();
             builder.HasIndex(s => s.Name).IsUnique();
 

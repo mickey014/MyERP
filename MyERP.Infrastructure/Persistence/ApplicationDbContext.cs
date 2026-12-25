@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MyERP.Domain.Entities;
 
@@ -70,5 +71,34 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         // adding more entities + configurations; nothing here has to
         // change.
         builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+
+        // Identity tables belong to the Administration module.
+        builder.Entity<ApplicationUser>().ToTable("AspNetUsers", Schemas.Admin);
+        builder.Entity<IdentityRole>().ToTable("AspNetRoles", Schemas.Admin);
+        builder.Entity<IdentityRoleClaim<string>>().ToTable("AspNetRoleClaims", Schemas.Admin);
+        builder.Entity<IdentityUserClaim<string>>().ToTable("AspNetUserClaims", Schemas.Admin);
+        builder.Entity<IdentityUserLogin<string>>().ToTable("AspNetUserLogins", Schemas.Admin);
+        builder.Entity<IdentityUserRole<string>>().ToTable("AspNetUserRoles", Schemas.Admin);
+        builder.Entity<IdentityUserToken<string>>().ToTable("AspNetUserTokens", Schemas.Admin);
+
+        // Fail fast if a future entity is added without a module schema.
+        foreach (var entityType in builder.Model.GetEntityTypes())
+        {
+            // Only enforce module schemas on MyERP entities; Identity's internal
+            // owned/complex types inherit their owner's table mapping.
+            if (entityType.IsOwned() ||
+                entityType.ClrType.Namespace?.StartsWith("MyERP", StringComparison.Ordinal) != true)
+            {
+                continue;
+            }
+
+            var schema = entityType.GetSchema();
+            if (string.IsNullOrWhiteSpace(schema) || !Schemas.All.Contains(schema))
+            {
+                throw new InvalidOperationException(
+                    $"Entity '{entityType.ClrType.Name}' must be mapped to a known module schema. " +
+                    $"Add builder.ToTable(\"{entityType.GetTableName()}\", Schemas.<Module>) to its configuration.");
+            }
+        }
     }
 }

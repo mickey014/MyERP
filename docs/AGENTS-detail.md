@@ -122,6 +122,15 @@ dotnet run --project MyERP.Web -- --urls "https://localhost:7125;http://localhos
   auto-discovered by `ApplicationDbContext`. Global conventions map every `decimal`
   to `(18,2)` and `DateTime` to `datetime2`. Add a `DbSet` + configuration for each
   new entity, then create a migration.
+- The database uses one schema per module, declared in
+  `MyERP.Infrastructure/Persistence/Schemas.cs`. Every entity configuration must
+  call `builder.ToTable("TableName", Schemas.<Module>)`; `ApplicationDbContext`
+  throws at model-build time if a MyERP entity has no known schema. Current
+  mapping: `shared` (Customers, contacts, notes, tags), `admin` (Identity tables
+  + AuditLogs), `pos`, `crm`, `inventory` (Inventory + InventoryTransactions),
+  `platform` (IdempotencyRecords, SeederFlags). `reports` has no tables;
+  `purchasing`, `accounting`, `hr`, `payroll`, and `portal` are reserved.
+  `__EFMigrationsHistory` stays in `dbo`. Qualify manual SQL with the schema.
 - MediatR is pinned to 12.5.0 (last Apache-2.0 release); do not upgrade to 13+
   without a licensing review.
 - Idempotent create pattern (see `POS/Categories`): the command implements

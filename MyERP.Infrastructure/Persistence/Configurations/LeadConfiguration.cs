@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Lead> builder)
         {
+            builder.ToTable("Leads", Schemas.Crm);
             builder.Property(l => l.LeadName).HasMaxLength(150).IsRequired();
             builder.Property(l => l.Email).HasMaxLength(256);
             builder.Property(l => l.Phone).HasMaxLength(30);

@@ -8,6 +8,7 @@ namespace MyERP.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<ProductPrice> builder)
         {
+            builder.ToTable("ProductPrices", Schemas.Pos);
             builder.HasOne(pp => pp.Product)
                 .WithMany(p => p.PriceHistory)
                 .HasForeignKey(pp => pp.ProductID)

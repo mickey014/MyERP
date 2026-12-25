@@ -773,6 +773,46 @@ Phase (15) End
 
 Phase (16) End
 
+### 2026-12-25 — Per-module database schemas with fresh initial migration
+
+- Scope: Moved the database from one flat `dbo` layout to one schema per module
+  while keeping a single `ApplicationDbContext` and one migration stream.
+  Added `Schemas` constants for `shared`, `admin`, `pos`, `crm`, `inventory`,
+  `platform`, and reserved future modules `reports`, `purchasing`, `accounting`,
+  `hr`, `payroll`, and `portal`. Every entity configuration now maps its table
+  explicitly with `ToTable(...)`; Identity's seven `AspNet*` tables and
+  `AuditLogs` map to `admin`, inventory stock/ledger tables map to `inventory`,
+  and idempotency/seeder flags map to `platform`. `ApplicationDbContext` now
+  fails fast if a MyERP entity is left without a known schema. Because this is a
+  fresh project, replaced the seven historical migrations with one fresh
+  `InitialCreate`, dropped/recreated the local `MyERP` database, applied the
+  migration, and seeded it. Updated SQL examples in docs to use schema-qualified
+  names and documented the schema map in `docs/RUNNING.md`,
+  `docs/AGENTS-detail.md`, `CODE_STRUCTURE.md`, and `Scripts/README.md`.
+- Key files:
+  `MyERP.Infrastructure/Persistence/Schemas.cs`,
+  `MyERP.Infrastructure/Persistence/ApplicationDbContext.cs`,
+  `MyERP.Infrastructure/Persistence/Configurations/*`,
+  `MyERP.Infrastructure/Migrations/20261225122816_InitialCreate.cs`,
+  `tests/MyERP.UnitTests/Persistence/SchemaMappingTests.cs`,
+  `docs/RUNNING.md`, `docs/AGENTS-detail.md`, `docs/SMOKE-TESTS.md`,
+  `CODE_STRUCTURE.md`.
+- Branch / commits: `agents/module-schemas` — `4552b9c` (feature) and the
+  following memory commit.
+- Verification: dropped/recreated `MyERP`; `.\Scripts\Update-Database.ps1`
+  applied the fresh migration; `dotnet run --project MyERP.Web -- --seed`
+  seeded all features; SQL check showed 8 admin, 8 crm, 2 inventory, 2 platform,
+  9 pos, 5 shared tables, with only `__EFMigrationsHistory` in `dbo`;
+  `dotnet ef migrations has-pending-model-changes` reported no pending changes;
+  `dotnet build MyERP.slnx` succeeded; `dotnet test MyERP.slnx` passed 583 unit
+  and 400 integration tests, 0 failed (Selenium skipped without E2E env);
+  `.\Scripts\Run-Selenium.ps1` passed 18/18 browser journeys, 0 skipped;
+  `graphify update .` rebuilt the graph (5802 nodes, 15871 edges, 349
+  communities) and `graphify def Schemas` plus
+  `graphify def SchemaMappingTests` were found.
+
+Phase (17) End
+
 ## Entry template
 
 ```markdown
