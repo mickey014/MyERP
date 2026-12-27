@@ -203,6 +203,8 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("ActivityTypeID");
 
+                    b.HasIndex("AssignedTo");
+
                     b.HasIndex("CustomerID");
 
                     b.HasIndex("LeadID");
@@ -545,6 +547,8 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasKey("FollowUpID");
 
+                    b.HasIndex("AssignedTo");
+
                     b.HasIndex("CustomerID");
 
                     b.HasIndex("DueDate");
@@ -568,6 +572,7 @@ namespace MyERP.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("QuantityOnHand")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("ReservedQuantity")
@@ -672,6 +677,8 @@ namespace MyERP.Infrastructure.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("LeadID");
+
+                    b.HasIndex("AssignedTo");
 
                     b.HasIndex("CustomerID");
 
@@ -832,6 +839,8 @@ namespace MyERP.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("OpportunityID");
+
+                    b.HasIndex("AssignedTo");
 
                     b.HasIndex("CustomerID");
 
@@ -1129,6 +1138,8 @@ namespace MyERP.Infrastructure.Migrations
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
+
+                    b.HasIndex("SaleDate");
 
                     b.ToTable("Sales", "pos");
                 });

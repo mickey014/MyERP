@@ -80,6 +80,35 @@ public class SchemaMappingTests
     }
 
     [Fact]
+    public void Inventory_QuantityOnHand_is_a_concurrency_token()
+    {
+        using var db = CreateContext();
+
+        var entityType = db.Model.FindEntityType(typeof(Inventory));
+        Assert.NotNull(entityType);
+        var quantity = entityType!.FindProperty(nameof(Inventory.QuantityOnHand));
+        Assert.NotNull(quantity);
+        Assert.True(quantity!.IsConcurrencyToken);
+    }
+
+    [Theory]
+    [InlineData(typeof(Sale), nameof(Sale.SaleDate))]
+    [InlineData(typeof(Lead), nameof(Lead.AssignedTo))]
+    [InlineData(typeof(Opportunity), nameof(Opportunity.AssignedTo))]
+    [InlineData(typeof(Activity), nameof(Activity.AssignedTo))]
+    [InlineData(typeof(FollowUp), nameof(FollowUp.AssignedTo))]
+    public void Phase16_indexes_exist_on_their_entity(Type entityClrType, string propertyName)
+    {
+        using var db = CreateContext();
+
+        var entityType = db.Model.FindEntityType(entityClrType);
+        Assert.NotNull(entityType);
+        Assert.Contains(entityType!.GetIndexes(), index =>
+            index.Properties.Count == 1 &&
+            index.Properties[0].Name == propertyName);
+    }
+
+    [Fact]
     public void No_MyERP_entity_falls_back_to_dbo()
     {
         using var db = CreateContext();

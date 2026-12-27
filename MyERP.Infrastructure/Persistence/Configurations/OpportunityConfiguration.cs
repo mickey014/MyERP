@@ -13,6 +13,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             builder.Property(o => o.AssignedTo).HasMaxLength(450);
             builder.Property(o => o.Description).HasMaxLength(1000);
 
+            // "Mine" filters narrow opportunities by owner.
+            builder.HasIndex(o => o.AssignedTo);
+
             builder.HasOne(o => o.Customer)
                 .WithMany(c => c.Opportunities)
                 .HasForeignKey(o => o.CustomerID)

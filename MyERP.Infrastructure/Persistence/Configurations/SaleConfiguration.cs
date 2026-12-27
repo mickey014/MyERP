@@ -19,6 +19,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             // The Terminal reads a sale back by the key its checkout sent.
             builder.HasIndex(s => s.IdempotencyKey);
 
+            // Sales history, dashboard and reports filter/order by the sale instant.
+            builder.HasIndex(s => s.SaleDate);
+
             builder.HasOne(s => s.Customer)
                 .WithMany(c => c.Sales)
                 .HasForeignKey(s => s.CustomerID)

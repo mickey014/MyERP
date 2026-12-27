@@ -12,6 +12,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             builder.Property(f => f.Notes).HasMaxLength(1000);
             builder.Property(f => f.AssignedTo).HasMaxLength(450);
 
+            // The notification bell and "mine" filters narrow follow-ups by owner.
+            builder.HasIndex(f => f.AssignedTo);
+
             builder.HasOne(f => f.Customer)
                 .WithMany(c => c.FollowUps)
                 .HasForeignKey(f => f.CustomerID)
