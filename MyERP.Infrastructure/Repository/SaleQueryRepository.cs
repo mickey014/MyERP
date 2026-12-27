@@ -30,13 +30,13 @@ namespace MyERP.Infrastructure.Repository
 
             if (fromDate.HasValue)
             {
-                var start = fromDate.Value.Date;
+                var start = Domain.Common.BusinessTime.ToUtc(fromDate.Value.Date);
                 query = query.Where(sale => sale.SaleDate >= start);
             }
 
             if (toDate.HasValue)
             {
-                var exclusiveEnd = toDate.Value.Date.AddDays(1);
+                var exclusiveEnd = Domain.Common.BusinessTime.ToUtc(toDate.Value.Date.AddDays(1));
                 query = query.Where(sale => sale.SaleDate < exclusiveEnd);
             }
 

@@ -50,7 +50,7 @@
             {
                 <tr>
                     <td class="fw-semibold">@r.InvoiceNumber</td>
-                    <td class="text-muted">@r.ReturnDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td class="text-muted">@r.ReturnDate.ToBusinessTime().ToString("MMM d, yyyy h:mm tt")</td>
                     <td class="text-end">&#8369;@r.TotalRefundAmount.ToString("N2")</td>
                 </tr>
             }

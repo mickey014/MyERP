@@ -90,7 +90,7 @@
                     </td>
                     <td class="text-end">@item.ReservedQuantity</td>
                     <td class="text-end text-muted">@item.ReorderLevel</td>
-                    <td class="text-muted">@(item.UpdatedAt?.ToString("MMM d, h:mm tt") ?? "—")</td>
+                    <td class="text-muted">@(item.UpdatedAt?.ToBusinessTime().ToString("MMM d, h:mm tt") ?? "—")</td>
                     <td class="text-end">
                         <a asp-controller="Inventory"
                            asp-action="Adjust"

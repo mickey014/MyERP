@@ -99,8 +99,8 @@ public class ReportPeriodTests
         var from = new DateTime(2026, 6, 10);
         var to = new DateTime(2026, 6, 12);
         var period = ReportPeriod.Normalize(from, to, to);
-        var expectedFrom = DateTime.SpecifyKind(from, DateTimeKind.Local).ToUniversalTime();
-        var expectedTo = DateTime.SpecifyKind(to.AddDays(1), DateTimeKind.Local).ToUniversalTime();
+        var expectedFrom = MyERP.Domain.Common.BusinessTime.ToUtc(from);
+        var expectedTo = MyERP.Domain.Common.BusinessTime.ToUtc(to.AddDays(1));
 
         Assert.Equal(expectedFrom, period.FromUtc);
         Assert.Equal(expectedTo, period.ToUtc);
@@ -113,12 +113,11 @@ public class ReportPeriodTests
     }
 
     [Fact]
-    public void ToLocalDate_ReturnsLocalCalendarDayOfUtcTimestamp()
+    public void ToLocalDate_ReturnsBusinessCalendarDayOfUtcTimestamp()
     {
-        var local = new DateTime(2026, 5, 4, 23, 30, 0, DateTimeKind.Local);
-        var utc = local.ToUniversalTime();
+        var utc = new DateTime(2026, 5, 4, 16, 30, 0, DateTimeKind.Utc);
 
-        Assert.Equal(local.Date, ReportPeriod.ToLocalDate(utc));
+        Assert.Equal(new DateTime(2026, 5, 5), ReportPeriod.ToLocalDate(utc));
     }
 
     [Fact]

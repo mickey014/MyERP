@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.ValueObjects;
 using MyERP.Infrastructure.Persistence;
@@ -70,7 +71,7 @@ public abstract class Phase12TestBase : Phase10TestBase
     }
 
     protected static DateTime LocalNoonToUtc(DateTime localDate)
-        => DateTime.SpecifyKind(localDate.Date.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+        => BusinessTime.ToUtc(localDate.Date.AddHours(12));
 
     protected static void SetSaleDate(ApplicationDbContext db, Sale sale, DateTime utc)
         => db.Entry(sale).Property(s => s.SaleDate).CurrentValue = utc;

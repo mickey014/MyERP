@@ -281,7 +281,7 @@ public sealed class ReportQueryRepository : IReportQueryRepository
     {
         var fromUtc = period.FromUtc;
         var toUtc = period.ToUtc;
-        var today = DateTime.Today;
+        var today = Domain.Common.BusinessTime.Today;
 
         var report = new PipelineReportReadModel
         {

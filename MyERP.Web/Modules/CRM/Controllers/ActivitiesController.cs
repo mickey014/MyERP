@@ -64,7 +64,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
             // New activities start with the first type and the current minute;
             // opening the form from a record pre-selects that link.
             form.ActivityTypeId = options.Types.FirstOrDefault()?.Id;
-            form.ActivityDate = TruncateToMinute(DateTime.UtcNow);
+            form.ActivityDate = TruncateToMinute(MyERP.Domain.Common.BusinessTime.Now);
             form.CustomerID = customerId is > 0 ? customerId : null;
             form.LeadID = leadId is > 0 ? leadId : null;
             form.OpportunityID = opportunityId is > 0 ? opportunityId : null;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.IntegrationTests.Infrastructure;
 
@@ -81,7 +82,9 @@ public class ReportsSemanticsTests : Phase12TestBase
         await Db.SaveChangesAsync();
 
         SetSaleDate(Db, saleA, LocalNoonToUtc(new DateTime(2025, 6, 1)));
-        SetSaleDate(Db, saleB, LocalNoonToUtc(new DateTime(2025, 6, 2)));
+        // 16:30 UTC on June 1 is 00:30 on June 2 in the business zone (UTC+8),
+        // so this sale must fall on the June 2 row, not June 1.
+        SetSaleDate(Db, saleB, new DateTime(2025, 6, 1, 16, 30, 0, DateTimeKind.Utc));
         SetSaleDate(Db, voidedSale, LocalNoonToUtc(new DateTime(2025, 6, 2)));
         SetSaleDate(Db, outsideSale, LocalNoonToUtc(new DateTime(2025, 5, 31)));
         await Db.SaveChangesAsync();
@@ -243,9 +246,9 @@ public class ReportsSemanticsTests : Phase12TestBase
         var wonStageId = await OpportunityStageIdAsync("Won");
         var lostStageId = await OpportunityStageIdAsync("Lost");
         var wonDeal = Opportunity.Create(
-            customerId, "RPT Won Deal", wonStageId, 8000m, DateTime.Today.AddDays(5));
+            customerId, "RPT Won Deal", wonStageId, 8000m, BusinessTime.Today.AddDays(5));
         var lostDeal = Opportunity.Create(
-            customerId, "RPT Lost Deal", lostStageId, 1000m, DateTime.Today.AddDays(5));
+            customerId, "RPT Lost Deal", lostStageId, 1000m, BusinessTime.Today.AddDays(5));
         Db.Opportunities.AddRange(wonDeal, lostDeal);
         await Db.SaveChangesAsync();
         SetOpportunityCreatedAt(Db, wonDeal, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
@@ -291,11 +294,11 @@ public class ReportsSemanticsTests : Phase12TestBase
 
         // Follow-ups are also a snapshot.
         Db.FollowUps.Add(FollowUp.Create(
-            DateTime.Today.AddDays(5), "RPT future follow-up", customerId: customerId));
+            BusinessTime.Today.AddDays(5), "RPT future follow-up", customerId: customerId));
         Db.FollowUps.Add(FollowUp.CreateHistorical(
-            DateTime.Today.AddDays(-2), "RPT overdue follow-up", customerId: customerId));
+            BusinessTime.Today.AddDays(-2), "RPT overdue follow-up", customerId: customerId));
         var done = FollowUp.CreateHistorical(
-            DateTime.Today.AddDays(-4), "RPT done follow-up", customerId: customerId);
+            BusinessTime.Today.AddDays(-4), "RPT done follow-up", customerId: customerId);
         done.Complete(DateTime.UtcNow);
         Db.FollowUps.Add(done);
         await Db.SaveChangesAsync();

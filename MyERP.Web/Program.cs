@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Infrastructure.Seeding;
@@ -12,6 +13,10 @@ namespace MyERP.Web
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+
+            // One business clock for the whole app — see Domain/Common/BusinessTime.cs.
+            // An unknown id stops the app here instead of quietly shifting every date.
+            BusinessTime.Configure(builder.Configuration["Application:TimeZoneId"]);
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("Connection string 'DefaultConnection' wat not found in appsettings.json");

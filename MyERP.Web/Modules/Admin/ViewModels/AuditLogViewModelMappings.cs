@@ -25,8 +25,8 @@ public static class AuditLogViewModelMappings
         Items = page.Items.Select(item => new AuditLogRowViewModel
         {
             AuditLogID = item.AuditLogID,
-            // Stored as UTC; shown in the server's local time.
-            When = DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToLocalTime(),
+            // Stored as UTC; shown on the business's clock.
+            When = Domain.Common.BusinessTime.ToLocal(item.CreatedAt),
             User = string.IsNullOrEmpty(item.UserName) ? "System" : item.UserName!,
             Action = item.Action,
             EntityName = item.EntityName,

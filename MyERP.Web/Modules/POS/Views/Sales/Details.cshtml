@@ -19,7 +19,7 @@
 <div class="module-page-header d-flex justify-content-between align-items-start flex-wrap gap-2">
     <div>
         <h1>@Model.InvoiceNumber</h1>
-        <p>@Model.SaleDate.ToString("MMMM d, yyyy h:mm tt") &middot; @(Model.CustomerName ?? "Walk-in customer")</p>
+        <p>@Model.SaleDate.ToBusinessTime().ToString("MMMM d, yyyy h:mm tt") &middot; @(Model.CustomerName ?? "Walk-in customer")</p>
     </div>
     <div class="d-flex align-items-center gap-2">
         @if (Model.IsVoided)

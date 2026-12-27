@@ -27,7 +27,7 @@ public class ReportsController(ISender sender, IReportExportService exports) : C
         DateTime? toDate,
         CancellationToken cancellationToken = default)
     {
-        var period = ReportPeriod.Normalize(fromDate, toDate, DateTime.Today);
+        var period = ReportPeriod.Normalize(fromDate, toDate, Domain.Common.BusinessTime.Today);
         var report = await sender.Send(new GetSalesReportQuery(period), cancellationToken);
         return View(report.ToViewModel());
     }
@@ -38,7 +38,7 @@ public class ReportsController(ISender sender, IReportExportService exports) : C
         DateTime? toDate,
         CancellationToken cancellationToken = default)
     {
-        var period = ReportPeriod.Normalize(fromDate, toDate, DateTime.Today);
+        var period = ReportPeriod.Normalize(fromDate, toDate, Domain.Common.BusinessTime.Today);
         var file = await exports.ExportSalesAsync(period, cancellationToken);
         return File(file.Content, file.ContentType, file.FileName);
     }
@@ -67,7 +67,7 @@ public class ReportsController(ISender sender, IReportExportService exports) : C
         DateTime? toDate,
         CancellationToken cancellationToken = default)
     {
-        var period = ReportPeriod.Normalize(fromDate, toDate, DateTime.Today);
+        var period = ReportPeriod.Normalize(fromDate, toDate, Domain.Common.BusinessTime.Today);
         var report = await sender.Send(new GetPipelineReportQuery(period), cancellationToken);
         return View(report.ToViewModel());
     }
@@ -87,7 +87,7 @@ public class ReportsController(ISender sender, IReportExportService exports) : C
         DateTime? toDate,
         CancellationToken cancellationToken = default)
     {
-        var period = ReportPeriod.Normalize(fromDate, toDate, DateTime.Today);
+        var period = ReportPeriod.Normalize(fromDate, toDate, Domain.Common.BusinessTime.Today);
         var report = await sender.Send(new GetCustomersReportQuery(period, Top: 15), cancellationToken);
         return View(report.ToViewModel());
     }
@@ -98,7 +98,7 @@ public class ReportsController(ISender sender, IReportExportService exports) : C
         DateTime? toDate,
         CancellationToken cancellationToken = default)
     {
-        var period = ReportPeriod.Normalize(fromDate, toDate, DateTime.Today);
+        var period = ReportPeriod.Normalize(fromDate, toDate, Domain.Common.BusinessTime.Today);
         var file = await exports.ExportCustomersAsync(period, cancellationToken);
         return File(file.Content, file.ContentType, file.FileName);
     }

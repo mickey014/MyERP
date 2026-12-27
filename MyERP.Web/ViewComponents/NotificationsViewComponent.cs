@@ -36,7 +36,7 @@ namespace MyERP.Web.ViewComponents
                     && (await authorization.AuthorizeAsync(UserClaimsPrincipal, resource: null, policyName: AppPolicies.CrmFull)).Succeeded)
                 {
                     var due = await sender.Send(new GetDueFollowUpsForUserQuery(userId, MaxListed));
-                    var today = DateTime.Today;
+                    var today = Domain.Common.BusinessTime.Today;
 
                     model.Count = due.Count;
                     model.OverdueCount = due.OverdueCount;

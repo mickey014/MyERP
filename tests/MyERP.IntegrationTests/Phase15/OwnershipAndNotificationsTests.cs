@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Security;
 using MyERP.Infrastructure.Persistence;
@@ -126,7 +127,7 @@ public class OwnershipAndNotificationsTests : Phase10TestBase
             "/CRM/FollowUps/Create",
             await GetAntiforgeryTokenAsync("/CRM/FollowUps/Create"),
             ("IdempotencyKey", Guid.NewGuid().ToString()),
-            ("DueDate", DateTime.Today.AddDays(2).ToString("yyyy-MM-dd")),
+            ("DueDate", BusinessTime.Today.AddDays(2).ToString("yyyy-MM-dd")),
             ("Notes", $"Blank Owner FollowUp {token}"),
             ("CustomerID", customerId.ToString()),
             ("AssignedTo", string.Empty));
@@ -298,7 +299,7 @@ public class OwnershipAndNotificationsTests : Phase10TestBase
         await CreateLeadAsync(a, leadA, leadStatusId, repA.Id);
         await CreateLeadAsync(b, leadB, leadStatusId, repB.Id);
 
-        var due = DateTime.Today.AddDays(3).ToString("yyyy-MM-dd");
+        var due = BusinessTime.Today.AddDays(3).ToString("yyyy-MM-dd");
         var followA = $"Mine FollowUp A {token}";
         var followB = $"Mine FollowUp B {token}";
         await CreateFollowUpAsync(a, followA, due, customerId, repA.Id);
@@ -370,7 +371,7 @@ public class OwnershipAndNotificationsTests : Phase10TestBase
         await CreateFollowUpAsync(
             client,
             notes,
-            DateTime.Today.AddDays(2).ToString("yyyy-MM-dd"),
+            BusinessTime.Today.AddDays(2).ToString("yyyy-MM-dd"),
             customerId,
             rep.Id);
 
@@ -425,12 +426,12 @@ public class OwnershipAndNotificationsTests : Phase10TestBase
         var expectedContext = $"Customer: {customer.FirstName} {customer.LastName}".Trim();
 
         Db.FollowUps.Add(FollowUp.CreateHistorical(
-            DateTime.Today.AddDays(-1),
+            BusinessTime.Today.AddDays(-1),
             overdueNotes,
             customerId: customerId,
             assignedTo: rep.Id));
         Db.FollowUps.Add(FollowUp.Create(
-            DateTime.Today,
+            BusinessTime.Today,
             dueNotes,
             customerId: customerId,
             assignedTo: rep.Id));
@@ -482,7 +483,7 @@ public class OwnershipAndNotificationsTests : Phase10TestBase
         for (var index = 0; index < 10; index++)
         {
             Db.FollowUps.Add(FollowUp.CreateHistorical(
-                DateTime.Today.AddDays(-(index + 1)),
+                BusinessTime.Today.AddDays(-(index + 1)),
                 $"Busy bell {token} #{index}",
                 assignedTo: rep.Id));
         }

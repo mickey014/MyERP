@@ -1,4 +1,5 @@
 using OpenQA.Selenium;
+using MyERP.Domain.Common;
 using MyERP.SeleniumTests.Infrastructure;
 
 namespace MyERP.SeleniumTests.Journeys;
@@ -112,7 +113,7 @@ public class CrmJourneyTests : E2ETestBase
         Journey.SignIn(repEmail, repPassword);
         Journey.WaitForPathEndsWith("/Modules");
 
-        Journey.CreateFollowUp(lastName, repNotes, DateTime.Today);
+        Journey.CreateFollowUp(lastName, repNotes, BusinessTime.Today);
 
         // "Assigned to me" narrows the rows to the signed-in user's own work.
         Journey.Open("/CRM/FollowUps?mine=true");

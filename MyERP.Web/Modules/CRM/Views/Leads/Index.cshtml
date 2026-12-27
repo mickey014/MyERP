@@ -122,7 +122,7 @@
                             : "—")
                     </td>
                     <td><span class="status-pill @lead.StatusCssClass">@lead.StatusName</span></td>
-                    <td class="text-muted">@lead.CreatedAt.ToString("MMM d, yyyy")</td>
+                    <td class="text-muted">@lead.CreatedAt.ToBusinessTime().ToString("MMM d, yyyy")</td>
                     <td class="text-end">
                         @if (lead.CustomerID.HasValue)
                         {

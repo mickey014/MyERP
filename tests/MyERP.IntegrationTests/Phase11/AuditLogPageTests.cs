@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Security;
 using MyERP.IntegrationTests.Infrastructure;
@@ -66,9 +67,9 @@ public class AuditLogPageTests : Phase10TestBase
     {
         await ClearAuditLogAsync();
 
-        var today = DateTime.Now.Date;
+        var today = BusinessTime.Today;
         DateTime LocalNoonToUtc(DateTime day) =>
-            DateTime.SpecifyKind(day.Date.AddHours(12), DateTimeKind.Local).ToUniversalTime();
+            BusinessTime.ToUtc(day.Date.AddHours(12));
 
         Db.AuditLogs.AddRange(
             AuditLog.Record(

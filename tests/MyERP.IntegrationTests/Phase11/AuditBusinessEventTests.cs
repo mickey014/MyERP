@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.IntegrationTests.Infrastructure;
 
@@ -82,7 +83,7 @@ public class AuditBusinessEventTests : IntegrationTestBase
         Db.Activities.Add(activity);
         await Db.SaveChangesAsync();
 
-        var followUp = FollowUp.Create(DateTime.Today, "Audit Follow-up", customerId: customer.CustomerID);
+        var followUp = FollowUp.Create(BusinessTime.Today, "Audit Follow-up", customerId: customer.CustomerID);
         Db.FollowUps.Add(followUp);
         await Db.SaveChangesAsync();
         followUp.Complete(DateTime.UtcNow);

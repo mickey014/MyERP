@@ -57,10 +57,10 @@ public sealed record ReportPeriod
     }
 
     /// <summary>The first local day as UTC, for half-open UTC queries.</summary>
-    public DateTime FromUtc => DateTime.SpecifyKind(From, DateTimeKind.Local).ToUniversalTime();
+    public DateTime FromUtc => BusinessTime.ToUtc(From);
 
     /// <summary>The day after <see cref="To"/> as UTC, for half-open UTC queries.</summary>
-    public DateTime ToUtc => DateTime.SpecifyKind(To.AddDays(1), DateTimeKind.Local).ToUniversalTime();
+    public DateTime ToUtc => BusinessTime.ToUtc(To.AddDays(1));
 
     /// <summary>The local end of the range, exclusive.</summary>
     public DateTime LocalEndExclusive => To.AddDays(1);
@@ -74,15 +74,10 @@ public sealed record ReportPeriod
         }
     }
 
-    /// <summary>Converts a UTC timestamp to the viewer's local calendar day.</summary>
-    public static DateTime ToLocalDate(DateTime utc)
-        => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().Date;
+    /// <summary>Converts a UTC timestamp to the business-local calendar day.</summary>
+    public static DateTime ToLocalDate(DateTime utc) => BusinessTime.ToLocalDate(utc);
 
-    /// <summary>The viewer's local calendar days [from, to] as a UTC [start, end) range.</summary>
+    /// <summary>The business-local calendar days [from, to] as a UTC [start, end) range.</summary>
     public static (DateTime FromUtc, DateTime ToUtc) UtcRange(DateTime from, DateTime to)
-    {
-        var fromUtc = DateTime.SpecifyKind(from.Date, DateTimeKind.Local).ToUniversalTime();
-        var toUtc = DateTime.SpecifyKind(to.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
-        return (fromUtc, toUtc);
-    }
+        => BusinessTime.UtcRangeForDays(from, to);
 }

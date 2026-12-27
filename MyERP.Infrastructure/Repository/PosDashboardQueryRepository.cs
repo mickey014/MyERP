@@ -22,8 +22,7 @@ namespace MyERP.Infrastructure.Repository
         public async Task<PosDashboardReadModel> GetAsync(
             CancellationToken cancellationToken = default)
         {
-            var today = DateTime.UtcNow.Date;
-            var tomorrow = today.AddDays(1);
+            var (today, tomorrow) = Domain.Common.BusinessTime.TodayUtcRange();
 
             var todaysSales = applicationDbContext.Sales
                 .AsNoTracking()

@@ -1,5 +1,6 @@
 using System.Globalization;
 using OpenQA.Selenium;
+using MyERP.Domain.Common;
 using MyERP.SeleniumTests.Infrastructure;
 
 namespace MyERP.SeleniumTests.Journeys;
@@ -41,7 +42,7 @@ public class ReportsJourneyTests : E2ETestBase
         Assert.Contains(sidebarLinks, href => href.EndsWith("/Reports/Customers", StringComparison.OrdinalIgnoreCase));
 
         // Sales defaults to the last 30 days and exposes CSV/print controls.
-        var today = DateTime.Today;
+        var today = BusinessTime.Today;
         var defaultFrom = today.AddDays(-29);
         Journey.Open("/Reports/Sales");
         Journey.WaitForText("Sales report");

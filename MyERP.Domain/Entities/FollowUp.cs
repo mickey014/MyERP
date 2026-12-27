@@ -53,7 +53,7 @@ namespace MyERP.Domain.Entities
         {
             var followUp = Build(dueDate, notes, customerId, leadId, opportunityId, assignedTo);
 
-            if (followUp.DueDate < DateTime.Today)
+            if (followUp.DueDate < BusinessTime.Today)
             {
                 throw new DomainException(ErrorKind.Validation, "A follow-up can't be due in the past.");
             }
@@ -110,7 +110,7 @@ namespace MyERP.Domain.Entities
             var normalizedDate = ValidateDueDate(dueDate);
             var normalizedNotes = ValidateNotes(notes);
 
-            if (normalizedDate != DueDate.Date && normalizedDate < DateTime.Today)
+            if (normalizedDate != DueDate.Date && normalizedDate < BusinessTime.Today)
             {
                 throw new DomainException(
                     ErrorKind.Validation,

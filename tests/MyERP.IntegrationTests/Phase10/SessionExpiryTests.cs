@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Domain.Security;
 using MyERP.Infrastructure.Persistence;
 using MyERP.IntegrationTests.Infrastructure;
@@ -20,7 +21,7 @@ public class SessionExpiryTests : Phase10TestBase
     {
         var email = $"expiry-{Guid.NewGuid():N}@example.com";
         var user = await CreateUserAsync("Expiry User", email, UserPassword, AppRoles.Cashier);
-        var localExpiry = DateTime.Now.AddHours(2);
+        var localExpiry = BusinessTime.Now.AddHours(2);
         var expiryInput = localExpiry.ToString("yyyy-MM-ddTHH:mm");
 
         var token = await GetAntiforgeryTokenAsync($"/Admin/Users/Edit/{user.Id}");
@@ -38,7 +39,7 @@ public class SessionExpiryTests : Phase10TestBase
 
         var updated = (await FindUserAsync(email))!;
         Assert.NotNull(updated.AccessExpiresAtUtc);
-        var expectedUtc = DateTime.SpecifyKind(localExpiry, DateTimeKind.Local).ToUniversalTime();
+        var expectedUtc = BusinessTime.ToUtc(localExpiry);
         Assert.True(Math.Abs((updated.AccessExpiresAtUtc!.Value - expectedUtc).TotalMinutes) < 1,
             $"Expected about {expectedUtc:O}, got {updated.AccessExpiresAtUtc:O}.");
 
@@ -53,7 +54,7 @@ public class SessionExpiryTests : Phase10TestBase
         var email = $"past-expiry-{Guid.NewGuid():N}@example.com";
         var (_, formHtml) = await GetHtmlAsync("/Admin/Users/Create");
         var token = ExtractAntiforgeryToken(formHtml);
-        var past = DateTime.Now.AddMinutes(-10).ToString("yyyy-MM-ddTHH:mm");
+        var past = BusinessTime.Now.AddMinutes(-10).ToString("yyyy-MM-ddTHH:mm");
 
         var response = await PostFormAsync(
             "/Admin/Users/Create",
