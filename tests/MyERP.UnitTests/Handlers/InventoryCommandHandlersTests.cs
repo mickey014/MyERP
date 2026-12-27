@@ -1,6 +1,7 @@
 using NSubstitute;
 using MyERP.Application.CommandHandlers;
 using MyERP.Application.Commands.Inventory;
+using MyERP.Application.Common;
 using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
@@ -171,5 +172,21 @@ public class InventoryCommandHandlersTests
         Assert.Equal(ValidationLimits.MaxQuantity, inventory.QuantityOnHand);
         await _inventories.DidNotReceive().CommitAsync();
         await _transactions.DidNotReceive().AddAsync(Arg.Any<InventoryTransaction>());
+    }
+
+    [Fact]
+    public async Task Adjust_ConcurrencyConflict_ReturnsConflictWithoutRetrying()
+    {
+        _products.GetByIdAsync(1).Returns(ExistingProduct());
+        var inventory = Inventory.CreateForProduct(1);
+        _inventories.GetByProductIdAsync(1, Arg.Any<CancellationToken>()).Returns(inventory);
+        _inventories.CommitAsync().Returns<int>(_ => throw new ConcurrencyConflictException());
+
+        var result = await _handlers.Handle(Command(StockAdjustmentMode.Set, 8), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Conflict, result.Kind);
+        Assert.Equal("Stock changed while you were editing. Refresh and try again.", result.Error);
+        await _inventories.Received(1).CommitAsync();
     }
 }

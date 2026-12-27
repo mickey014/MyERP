@@ -34,6 +34,7 @@ namespace MyERP.Web.Modules.POS.ViewModels.Sales
             CustomerName = sale.CustomerName,
             Status = sale.Status.ToString(),
             IsVoided = sale.IsVoided,
+            HasReturns = sale.HasReturns,
             SubTotal = sale.SubTotal,
             DiscountAmount = sale.DiscountAmount,
             TaxAmount = sale.TaxAmount,

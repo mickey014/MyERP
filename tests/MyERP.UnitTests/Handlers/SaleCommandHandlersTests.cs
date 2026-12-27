@@ -1,6 +1,8 @@
 using NSubstitute;
+using MyERP.Application.Abstractions;
 using MyERP.Application.CommandHandlers;
 using MyERP.Application.Commands.Sales;
+using MyERP.Application.Common;
 using MyERP.Application.Dtos.Sales;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
@@ -19,6 +21,7 @@ public class SaleCommandHandlersTests
         Substitute.For<IGenericRepository<InventoryTransaction>>();
     private readonly IProductRepository _products = Substitute.For<IProductRepository>();
     private readonly IPaymentMethodRepository _paymentMethods = Substitute.For<IPaymentMethodRepository>();
+    private readonly IChangeTrackerResetter _changeTracker = Substitute.For<IChangeTrackerResetter>();
     private readonly SaleCommandHandlers _handlers;
 
     public SaleCommandHandlersTests()
@@ -32,8 +35,9 @@ public class SaleCommandHandlersTests
             _returns,
             _customers,
             _transactions,
-            new SaleDomainService(_products, _customers, _paymentMethods),
-            new SaleReturnDomainService(_returns));
+            new SaleDomainService(_products, _customers, _paymentMethods, _returns),
+            new SaleReturnDomainService(_returns),
+            _changeTracker);
     }
 
     private static Product ProductWithStock(
@@ -524,5 +528,119 @@ public class SaleCommandHandlersTests
 
         Assert.False(result.Succeeded);
         Assert.Equal(ErrorKind.Conflict, result.Kind);
+    }
+
+    [Fact]
+    public async Task VoidSale_HasReturns_ReturnsConflictWithoutChangingStock()
+    {
+        var (sale, product, _) = BuildSale(soldQuantity: 5, currentStock: 3);
+        _sales.GetWithItemsAsync(10L, Arg.Any<CancellationToken>()).Returns(sale);
+        _returns.HasReturnsAsync(10L, Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handlers.Handle(new VoidSaleCommand(10), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Conflict, result.Kind);
+        Assert.Contains("has returns", result.Error);
+        Assert.Equal(SaleStatus.Completed, sale.Status);
+        Assert.Equal(3, product.Inventory!.QuantityOnHand);
+        await _transactions.DidNotReceive().AddAsync(Arg.Any<InventoryTransaction>());
+        await _sales.DidNotReceive().CommitAsync();
+    }
+
+    // ------------------------ Concurrency retry -------------------------
+
+    [Fact]
+    public async Task Checkout_ConcurrencyConflict_RetriesAndSucceeds()
+    {
+        _products.GetByIdsWithInventoryAsync(
+                Arg.Any<IEnumerable<int>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(_ => [ProductWithStock()]);
+
+        var commits = 0;
+        _sales.CommitAsync().Returns(_ =>
+        {
+            commits++;
+            if (commits == 1)
+            {
+                throw new ConcurrencyConflictException();
+            }
+
+            return 1;
+        });
+
+        var result = await _handlers.Handle(new CheckoutCommand(Checkout()), default);
+
+        Assert.True(result.Succeeded);
+        await _sales.Received(2).CommitAsync();
+        _changeTracker.Received(1).ResetForRetry();
+    }
+
+    [Fact]
+    public async Task Checkout_ConcurrencyConflictExhausted_ReturnsConflict()
+    {
+        ReturnProducts(ProductWithStock());
+        _sales.CommitAsync().Returns<int>(_ => throw new ConcurrencyConflictException());
+
+        var result = await _handlers.Handle(new CheckoutCommand(Checkout()), default);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorKind.Conflict, result.Kind);
+        Assert.Contains("Stock changed", result.Error);
+        await _sales.Received(3).CommitAsync();
+        _changeTracker.Received(2).ResetForRetry();
+    }
+
+    [Fact]
+    public async Task ProcessReturn_ConcurrencyConflict_RetriesAndSucceeds()
+    {
+        _sales.GetWithItemsAsync(10L, Arg.Any<CancellationToken>())
+            .Returns(_ => BuildSale().Sale);
+        _returns.GetReturnedQuantitiesAsync(10L, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<long, decimal>());
+
+        var commits = 0;
+        _returns.CommitAsync().Returns(_ =>
+        {
+            commits++;
+            if (commits == 1)
+            {
+                throw new ConcurrencyConflictException();
+            }
+
+            return 1;
+        });
+
+        var result = await _handlers.Handle(Return(quantity: 2), default);
+
+        Assert.True(result.Succeeded);
+        await _returns.Received(2).CommitAsync();
+        _changeTracker.Received(1).ResetForRetry();
+    }
+
+    [Fact]
+    public async Task VoidSale_ConcurrencyConflict_RetriesAndSucceeds()
+    {
+        _sales.GetWithItemsAsync(10L, Arg.Any<CancellationToken>())
+            .Returns(_ => BuildSale(soldQuantity: 5, currentStock: 3).Sale);
+
+        var commits = 0;
+        _sales.CommitAsync().Returns(_ =>
+        {
+            commits++;
+            if (commits == 1)
+            {
+                throw new ConcurrencyConflictException();
+            }
+
+            return 1;
+        });
+
+        var result = await _handlers.Handle(new VoidSaleCommand(10), default);
+
+        Assert.True(result.Succeeded);
+        await _sales.Received(2).CommitAsync();
+        _changeTracker.Received(1).ResetForRetry();
     }
 }

@@ -168,6 +168,7 @@ namespace MyERP.Web
 
             // Idempotency keys share the request's DbContext (and so its transaction).
             services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+            services.AddScoped<IChangeTrackerResetter, ChangeTrackerResetter>();
 
             // Audit trail: automatic business-record logging plus explicit events.
             services.AddHttpContextAccessor();

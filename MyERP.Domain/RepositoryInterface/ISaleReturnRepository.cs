@@ -11,5 +11,10 @@ namespace MyERP.Domain.RepositoryInterface
         Task<IReadOnlyDictionary<long, decimal>> GetReturnedQuantitiesAsync(
             long saleId,
             CancellationToken cancellationToken = default);
+
+        /// <summary>True when any return has been processed against the sale.</summary>
+        Task<bool> HasReturnsAsync(
+            long saleId,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -87,6 +87,7 @@ namespace MyERP.Infrastructure.Repository
                         : sale.Customer.FirstName + " " + sale.Customer.LastName,
                     Status = sale.Status,
                     IsVoided = sale.Status == MyERP.Domain.Enums.SaleStatus.Voided,
+                    HasReturns = sale.SaleReturns.Any(),
                     SubTotal = sale.SubTotal,
                     DiscountAmount = sale.DiscountAmount,
                     TaxAmount = sale.TaxAmount,

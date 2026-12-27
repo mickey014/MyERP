@@ -12,8 +12,28 @@ namespace MyERP.Domain.Services
     public class SaleDomainService(
         IProductRepository products,
         ICustomerRepository customers,
-        IPaymentMethodRepository paymentMethods)
+        IPaymentMethodRepository paymentMethods,
+        ISaleReturnRepository returns)
     {
+        /// <summary>
+        /// A sale that already has returns cannot be voided: the returned items
+        /// are already back in stock and refunded, so voiding it would restore
+        /// stock twice and leave the refund records behind.
+        /// </summary>
+        /// <exception cref="DomainException">The sale has returns (<see cref="ErrorKind.Conflict"/>).</exception>
+        public async Task EnsureSaleCanBeVoidedAsync(
+            Sale sale,
+            CancellationToken cancellationToken = default)
+        {
+            if (await returns.HasReturnsAsync(sale.SaleID, cancellationToken))
+            {
+                throw new DomainException(
+                    ErrorKind.Conflict,
+                    "This sale has returns on it, so it can't be voided. " +
+                    "The returned items are already back in stock and refunded.");
+            }
+        }
+
         /// <summary>
         /// Verifies the cart shape, every requested line exists, is active and
         /// has enough stock. Returns the tracked products (with their inventory)

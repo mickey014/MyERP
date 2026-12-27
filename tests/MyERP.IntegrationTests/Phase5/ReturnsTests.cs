@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Enums;
 using MyERP.IntegrationTests.Infrastructure;
 
 namespace MyERP.IntegrationTests.Phase5;
@@ -125,7 +126,55 @@ public class ReturnsTests : IntegrationTestBase
         Assert.Equal(1, await Db.SaleReturns.CountAsync(r => r.SaleID == sale.SaleID));
     }
 
+    [Fact]
+    public async Task Voiding_A_Sale_That_Has_Returns_Is_Blocked()
+    {
+        var sale = await DemoSaleAsync();
+        var line = sale.SaleItems.Single(i => i.Product.SKU == "BEV-002");
+
+        var returnToken = await GetAntiforgeryTokenAsync($"/POS/Returns/Process/{sale.SaleID}");
+        var returned = await PostFormAsync(
+            $"/POS/Returns/Process/{sale.SaleID}",
+            returnToken,
+            ("IdempotencyKey", Guid.NewGuid().ToString()),
+            ("SaleID", sale.SaleID.ToString()),
+            ("InvoiceNumber", DemoInvoice),
+            ("Items[0].SaleItemID", line.SaleItemID.ToString()),
+            ("Items[0].QuantityToReturn", "1"),
+            ("Reason", "Defective"));
+        Assert.Equal(HttpStatusCode.Redirect, returned.StatusCode);
+
+        var colaAfterReturn = await QuantityAsync("BEV-002");
+        var chipsAfterReturn = await QuantityAsync("SNK-001");
+
+        var (_, detailsHtml) = await GetHtmlAsync($"/POS/Sales/Details/{sale.SaleID}");
+        Assert.Contains("Has returns", detailsHtml);
+        Assert.DoesNotContain("Void Sale", detailsHtml);
+
+        var voidToken = ExtractAntiforgeryToken(detailsHtml);
+        var voidResponse = await PostFormAsync($"/POS/Sales/Void/{sale.SaleID}", voidToken);
+        Assert.Equal(HttpStatusCode.Redirect, voidResponse.StatusCode);
+
+        var (_, afterHtml) = await GetHtmlAsync($"/POS/Sales/Details/{sale.SaleID}");
+        Assert.Contains("has returns on it", afterHtml);
+
+        Db.ChangeTracker.Clear();
+        var reloaded = await Db.Sales.SingleAsync(s => s.SaleID == sale.SaleID);
+        Assert.Equal(SaleStatus.Completed, reloaded.Status);
+        Assert.Equal(colaAfterReturn, await QuantityAsync("BEV-002"));
+        Assert.Equal(chipsAfterReturn, await QuantityAsync("SNK-001"));
+    }
+
     // ------------------------------------------------------------------
+
+    private async Task<int> QuantityAsync(string sku)
+    {
+        Db.ChangeTracker.Clear();
+        return await Db.Inventory
+            .Where(i => i.Product.SKU == sku)
+            .Select(i => i.QuantityOnHand)
+            .SingleAsync();
+    }
 
     private async Task<long> DemoSaleIdAsync()
     {
