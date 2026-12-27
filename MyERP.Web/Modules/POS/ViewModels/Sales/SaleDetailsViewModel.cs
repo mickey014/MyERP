@@ -8,6 +8,7 @@ namespace MyERP.Web.Modules.POS.ViewModels.Sales
         public string? CustomerName { get; set; }
         public string Status { get; set; } = string.Empty;
         public bool IsVoided { get; set; }
+        public bool HasReturns { get; set; }
         public decimal SubTotal { get; set; }
         public decimal DiscountAmount { get; set; }
         public decimal TaxAmount { get; set; }

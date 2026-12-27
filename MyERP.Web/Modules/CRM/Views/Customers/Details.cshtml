@@ -57,7 +57,7 @@
     <div class="col-md-4">
         <div class="stat-card">
             <div class="stat-card__icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
-            <div class="stat-card__value">@(Model.LastPurchaseDate?.ToString("MMM d, yyyy") ?? "—")</div>
+            <div class="stat-card__value">@(Model.LastPurchaseDate?.ToBusinessTime().ToString("MMM d, yyyy") ?? "—")</div>
             <div class="stat-card__label">Last Purchase</div>
         </div>
     </div>
@@ -72,7 +72,7 @@
                 <dt>Email</dt><dd>@(Model.Email ?? "—")</dd>
                 <dt>Address</dt><dd>@(Model.Address ?? "—")</dd>
                 <dt>City</dt><dd>@(Model.City ?? "—")</dd>
-                <dt>Customer since</dt><dd>@Model.CreatedAt.ToString("MMM yyyy")</dd>
+                <dt>Customer since</dt><dd>@Model.CreatedAt.ToBusinessTime().ToString("MMM yyyy")</dd>
             </dl>
         </div>
     </div>
@@ -123,7 +123,7 @@
                                             <text>@sale.InvoiceNumber</text>
                                         }
                                     </td>
-                                    <td class="text-muted">@sale.SaleDate.ToString("MMM d, yyyy")</td>
+                                    <td class="text-muted">@sale.SaleDate.ToBusinessTime().ToString("MMM d, yyyy")</td>
                                     <td class="text-end">&#8369;@sale.TotalAmount.ToString("N2")</td>
                                     <td>
                                         @if (sale.Status == SaleStatus.Voided)
@@ -240,7 +240,7 @@
                                             ? "₱" + lead.EstimatedValue.Value.ToString("N2")
                                             : "—")
                                     </td>
-                                    <td class="text-muted">@lead.CreatedAt.ToString("MMM d, yyyy")</td>
+                                    <td class="text-muted">@lead.CreatedAt.ToBusinessTime().ToString("MMM d, yyyy")</td>
                                     <td class="text-end">
                                         <a asp-controller="Leads"
                                            asp-action="Edit"
@@ -403,7 +403,7 @@
                         {
                             <div class="profile-note">
                                 <p class="mb-1">@note.Note</p>
-                                <span class="text-muted small">@note.CreatedAt.ToString("MMM d, yyyy h:mm tt")</span>
+                                <span class="text-muted small">@note.CreatedAt.ToBusinessTime().ToString("MMM d, yyyy h:mm tt")</span>
                             </div>
                         }
                     </div>

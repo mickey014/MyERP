@@ -95,7 +95,7 @@ namespace MyERP.Infrastructure.Repository
             int customerId,
             CancellationToken cancellationToken = default)
         {
-            var today = DateTime.UtcNow.Date;
+            var today = Domain.Common.BusinessTime.Today;
 
             return await applicationDbContext.Customers
                 .AsNoTracking()

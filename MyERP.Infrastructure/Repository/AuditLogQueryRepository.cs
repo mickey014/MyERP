@@ -39,16 +39,16 @@ namespace MyERP.Infrastructure.Repository
                     (entry.UserName != null && entry.UserName.Contains(term)));
             }
 
-            // The filter dates are the viewer's local calendar days; rows are stored in UTC.
+            // The filter dates are business-local calendar days; rows are stored in UTC.
             if (fromDate.HasValue)
             {
-                var fromUtc = DateTime.SpecifyKind(fromDate.Value.Date, DateTimeKind.Local).ToUniversalTime();
+                var fromUtc = Domain.Common.BusinessTime.ToUtc(fromDate.Value.Date);
                 query = query.Where(entry => entry.CreatedAt >= fromUtc);
             }
 
             if (toDate.HasValue)
             {
-                var toUtc = DateTime.SpecifyKind(toDate.Value.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
+                var toUtc = Domain.Common.BusinessTime.ToUtc(toDate.Value.Date.AddDays(1));
                 query = query.Where(entry => entry.CreatedAt < toUtc);
             }
 

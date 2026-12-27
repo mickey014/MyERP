@@ -80,7 +80,7 @@ namespace MyERP.Infrastructure.Repository
                 })
                 .ToListAsync(cancellationToken);
 
-            var today = DateTime.UtcNow.Date;
+            var today = Domain.Common.BusinessTime.Today;
 
             var columns = stages.Select(stage =>
             {

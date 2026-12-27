@@ -28,7 +28,7 @@ namespace MyERP.Infrastructure.Repository
             string? assignedTo = null,
             CancellationToken cancellationToken = default)
         {
-            var today = DateTime.UtcNow.Date;
+            var today = Domain.Common.BusinessTime.Today;
 
             var query = applicationDbContext.FollowUps
                 .AsNoTracking();
@@ -160,7 +160,7 @@ namespace MyERP.Infrastructure.Repository
             int maxItems,
             CancellationToken cancellationToken = default)
         {
-            var today = DateTime.UtcNow.Date;
+            var today = Domain.Common.BusinessTime.Today;
 
             var due = applicationDbContext.FollowUps
                 .AsNoTracking()

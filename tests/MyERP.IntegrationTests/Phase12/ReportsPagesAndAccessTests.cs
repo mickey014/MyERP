@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using MyERP.Domain.Common;
 using MyERP.Domain.Security;
 using MyERP.IntegrationTests.Infrastructure;
 
@@ -35,7 +36,7 @@ public class ReportsPagesAndAccessTests : Phase12TestBase
     [Fact]
     public async Task Sales_Page_Renders_Seeded_Sale_With_Print_And_Export_Controls()
     {
-        var today = DateTime.Today;
+        var today = BusinessTime.Today;
         var from = today.AddDays(-29);
 
         var (status, html) = await GetHtmlAsync("/Reports/Sales");
@@ -244,7 +245,7 @@ public class ReportsPagesAndAccessTests : Phase12TestBase
     [InlineData("Customers")]
     public async Task DateRange_Defaults_To_The_Last_Thirty_Days(string report)
     {
-        var today = DateTime.Today;
+        var today = BusinessTime.Today;
 
         var (status, html) = await GetHtmlAsync($"/Reports/{report}");
 
@@ -257,7 +258,7 @@ public class ReportsPagesAndAccessTests : Phase12TestBase
     [Fact]
     public async Task DateRange_Swaps_Reversed_Dates()
     {
-        var today = DateTime.Today;
+        var today = BusinessTime.Today;
         var earlier = today.AddDays(-5);
 
         var (status, html) = await GetHtmlAsync(

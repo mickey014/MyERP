@@ -1,3 +1,4 @@
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.Domain.Enums;
 using MyERP.Domain.Exceptions;
@@ -6,7 +7,7 @@ namespace MyERP.UnitTests.Domain;
 
 public class FollowUpTests
 {
-    private static DateTime FutureDay => DateTime.Today.AddDays(30);
+    private static DateTime FutureDay => BusinessTime.Today.AddDays(30);
 
     [Fact]
     public void Create_KeepsOnlyTheDate_AndTrimsNotes()
@@ -66,7 +67,7 @@ public class FollowUpTests
     public void Create_PastDueDate_ThrowsValidation()
     {
         var exception = Assert.Throws<DomainException>(
-            () => FollowUp.Create(DateTime.Today.AddDays(-1), "Overdue"));
+            () => FollowUp.Create(BusinessTime.Today.AddDays(-1), "Overdue"));
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal("A follow-up can't be due in the past.", exception.Message);
@@ -87,7 +88,7 @@ public class FollowUpTests
     [Fact]
     public void CreateHistorical_AllowsPastDate_ButStillAppliesOtherRules()
     {
-        var past = DateTime.Today.AddDays(-5);
+        var past = BusinessTime.Today.AddDays(-5);
 
         var followUp = FollowUp.CreateHistorical(past, "Seeded overdue");
 
@@ -151,7 +152,7 @@ public class FollowUpTests
     [Fact]
     public void Update_OverdueFollowUp_CanKeepItsPastDateWhileEditingNotes()
     {
-        var past = DateTime.Today.AddDays(-3);
+        var past = BusinessTime.Today.AddDays(-3);
         var followUp = FollowUp.CreateHistorical(past, "Old notes");
 
         followUp.Update(past, "Updated notes", null);
@@ -163,7 +164,7 @@ public class FollowUpTests
     [Fact]
     public void Update_MovingToAnotherPastDate_ThrowsAndLeavesFollowUpAlone()
     {
-        var past = DateTime.Today.AddDays(-3);
+        var past = BusinessTime.Today.AddDays(-3);
         var followUp = FollowUp.CreateHistorical(past, "Old notes");
 
         var exception = Assert.Throws<DomainException>(

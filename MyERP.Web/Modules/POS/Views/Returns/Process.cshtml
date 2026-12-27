@@ -5,7 +5,7 @@
 
 <div class="module-page-header">
     <h1>Process Return</h1>
-    <p>@Model.InvoiceNumber &middot; @(Model.CustomerName ?? "Walk-in customer") &middot; @Model.SaleDate.ToString("MMM d, yyyy")</p>
+    <p>@Model.InvoiceNumber &middot; @(Model.CustomerName ?? "Walk-in customer") &middot; @Model.SaleDate.ToBusinessTime().ToString("MMM d, yyyy")</p>
 </div>
 
 @if (TempData["Error"] is string errorMessage)

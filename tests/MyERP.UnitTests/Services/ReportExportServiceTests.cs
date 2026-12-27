@@ -18,7 +18,7 @@ public class ReportExportServiceTests
         value is null ? "null" : JsonSerializer.Serialize(value, value.GetType());
 
     private static string TodayStamp() =>
-        DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        MyERP.Domain.Common.BusinessTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     [Fact]
     public async Task ExportSales_WritesDailyRowsAndAuditsPeriod()

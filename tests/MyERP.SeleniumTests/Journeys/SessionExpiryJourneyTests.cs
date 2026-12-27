@@ -1,4 +1,5 @@
 using OpenQA.Selenium;
+using MyERP.Domain.Common;
 using MyERP.SeleniumTests.Infrastructure;
 
 namespace MyERP.SeleniumTests.Journeys;
@@ -72,7 +73,7 @@ public class SessionExpiryJourneyTests : E2ETestBase
         workerJourney.WaitForPathEndsWith("/Modules");
         workerJourney.WaitForSessionHubConnected();
 
-        var expiryLocal = DateTime.Now.AddSeconds(20);
+        var expiryLocal = BusinessTime.Now.AddSeconds(20);
         Journey.Open("/Admin/Users");
         Journey.EditAdminUser(email, fullName, "Cashier", accessExpiresAtLocal: expiryLocal);
 

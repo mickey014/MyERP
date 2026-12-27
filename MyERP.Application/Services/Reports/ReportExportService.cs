@@ -118,7 +118,7 @@ public sealed class ReportExportService(
             ? start.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 + "_to_"
                 + end.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-            : DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            : Domain.Common.BusinessTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         return new ReportExportFile(
             csv.ToBytes(),

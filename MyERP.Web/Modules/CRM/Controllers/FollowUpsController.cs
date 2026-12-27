@@ -53,7 +53,7 @@ namespace MyERP.Web.Modules.CRM.Controllers
                 IdempotencyKey = Guid.NewGuid(),
 
                 // Default to tomorrow, which is the usual "reach back out" reminder.
-                DueDate = DateTime.UtcNow.Date.AddDays(1),
+                DueDate = Domain.Common.BusinessTime.Today.AddDays(1),
                 CustomerID = customerId is > 0 ? customerId : null,
                 LeadID = leadId is > 0 ? leadId : null,
                 OpportunityID = opportunityId is > 0 ? opportunityId : null,

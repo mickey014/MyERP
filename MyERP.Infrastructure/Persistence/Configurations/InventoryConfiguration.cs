@@ -11,6 +11,11 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             builder.ToTable("Inventory", Schemas.Inventory);
             // One inventory row per product.
             builder.HasIndex(i => i.ProductID).IsUnique();
+
+            // Two checkouts racing for the same stock row must not both succeed:
+            // the second save carries the old quantity in its WHERE clause and
+            // loses the race instead of overselling.
+            builder.Property(i => i.QuantityOnHand).IsConcurrencyToken();
         }
     }
 }

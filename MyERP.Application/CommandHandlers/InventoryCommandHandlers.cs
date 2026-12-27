@@ -84,6 +84,11 @@ namespace MyERP.Application.CommandHandlers
             {
                 return Result.Failure(exception);
             }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Conflict(
+                    "Stock changed while you were editing. Refresh and try again.");
+            }
         }
     }
 }

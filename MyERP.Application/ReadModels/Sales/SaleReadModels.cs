@@ -20,6 +20,7 @@ namespace MyERP.Application.ReadModels.Sales
         public string? CustomerName { get; set; }
         public SaleStatus Status { get; set; }
         public bool IsVoided { get; set; }
+        public bool HasReturns { get; set; }
         public decimal SubTotal { get; set; }
         public decimal DiscountAmount { get; set; }
         public decimal TaxAmount { get; set; }

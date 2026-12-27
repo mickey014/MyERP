@@ -138,7 +138,7 @@
                         }
                         else if (followUp.IsCompleted && followUp.CompletedAt.HasValue)
                         {
-                            <div class="small text-muted">Done @followUp.CompletedAt.Value.ToString("MMM d")</div>
+                            <div class="small text-muted">Done @followUp.CompletedAt.Value.ToBusinessTime().ToString("MMM d")</div>
                         }
                     </td>
                     <td class="row-title">@(string.IsNullOrEmpty(followUp.Notes) ? "—" : followUp.Notes)</td>

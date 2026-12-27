@@ -31,5 +31,14 @@ namespace MyERP.Infrastructure.Repository
 
             return rows.ToDictionary(row => row.SaleItemID, row => row.Total);
         }
+
+        public async Task<bool> HasReturnsAsync(
+            long saleId,
+            CancellationToken cancellationToken = default)
+        {
+            return await applicationDbContext.SaleReturns
+                .AsNoTracking()
+                .AnyAsync(saleReturn => saleReturn.SaleID == saleId, cancellationToken);
+        }
     }
 }

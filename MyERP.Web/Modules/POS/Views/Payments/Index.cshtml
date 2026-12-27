@@ -40,7 +40,7 @@
             @foreach (var p in Model.Items)
             {
                 <tr>
-                    <td class="text-muted">@p.PaidAt.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td class="text-muted">@p.PaidAt.ToBusinessTime().ToString("MMM d, yyyy h:mm tt")</td>
                     <td>
                         <a asp-controller="Sales" asp-action="Details" asp-route-id="@p.SaleID" class="fw-semibold">@p.InvoiceNumber</a>
                     </td>

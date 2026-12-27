@@ -13,6 +13,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             builder.Property(a => a.Description).HasMaxLength(1000);
             builder.Property(a => a.AssignedTo).HasMaxLength(450);
 
+            // "Mine" filters narrow activities by owner.
+            builder.HasIndex(a => a.AssignedTo);
+
             // All three links are optional and independently Restrict —
             // an activity can outlive none of them being deleted out
             // from under it, and none of these chains overlap with each

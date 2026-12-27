@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MyERP.Application.Common;
 using MyERP.Domain.RepositoryInterface;
 using MyERP.Infrastructure.Persistence;
 
@@ -26,7 +27,14 @@ namespace MyERP.Infrastructure.Repository
 
         public async Task<int> CommitAsync()
         {
-            return await applicationDbContext.SaveChangesAsync();
+            try
+            {
+                return await applicationDbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException exception)
+            {
+                throw new ConcurrencyConflictException(exception);
+            }
         }
 
         public Task DeleteAsync(TEntity entity)

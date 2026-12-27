@@ -14,6 +14,9 @@ namespace MyERP.Infrastructure.Persistence.Configurations
             builder.Property(l => l.Phone).HasMaxLength(30);
             builder.Property(l => l.AssignedTo).HasMaxLength(450);
 
+            // "Mine" filters narrow leads by owner.
+            builder.HasIndex(l => l.AssignedTo);
+
             builder.HasOne(l => l.Customer)
                 .WithMany(c => c.Leads)
                 .HasForeignKey(l => l.CustomerID)

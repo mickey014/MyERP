@@ -13,11 +13,12 @@ public class SaleDomainServiceTests
     private readonly IProductRepository _products = Substitute.For<IProductRepository>();
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>();
     private readonly IPaymentMethodRepository _paymentMethods = Substitute.For<IPaymentMethodRepository>();
+    private readonly ISaleReturnRepository _returns = Substitute.For<ISaleReturnRepository>();
     private readonly SaleDomainService _service;
 
     public SaleDomainServiceTests()
     {
-        _service = new SaleDomainService(_products, _customers, _paymentMethods);
+        _service = new SaleDomainService(_products, _customers, _paymentMethods, _returns);
     }
 
     private static Product Product(int id, int stock, bool active = true, string name = "Tea")
@@ -200,5 +201,31 @@ public class SaleDomainServiceTests
 
         Assert.Equal(ErrorKind.Validation, exception.Kind);
         Assert.Equal("Choose a valid payment method for each payment.", exception.Message);
+    }
+
+    [Fact]
+    public async Task EnsureSaleCanBeVoidedAsync_NoReturns_Passes()
+    {
+        _returns.HasReturnsAsync(10L, Arg.Any<CancellationToken>()).Returns(false);
+        var item = SaleItem.Create(Product(1, stock: 5), 1m);
+        var sale = Sale.Create(null, null, 0m, 0m, [item], [Payment.Create(1, 100m, null)])
+            .With("SaleID", 10L);
+
+        await _service.EnsureSaleCanBeVoidedAsync(sale);
+    }
+
+    [Fact]
+    public async Task EnsureSaleCanBeVoidedAsync_HasReturns_ThrowsConflict()
+    {
+        _returns.HasReturnsAsync(10L, Arg.Any<CancellationToken>()).Returns(true);
+        var item = SaleItem.Create(Product(1, stock: 5), 1m);
+        var sale = Sale.Create(null, null, 0m, 0m, [item], [Payment.Create(1, 100m, null)])
+            .With("SaleID", 10L);
+
+        var exception = await Assert.ThrowsAsync<DomainException>(
+            () => _service.EnsureSaleCanBeVoidedAsync(sale));
+
+        Assert.Equal(ErrorKind.Conflict, exception.Kind);
+        Assert.Contains("has returns", exception.Message);
     }
 }

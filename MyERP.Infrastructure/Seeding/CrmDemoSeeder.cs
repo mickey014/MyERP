@@ -206,7 +206,7 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
             .Select(opportunity => opportunity.Name)
             .ToListAsync(cancellationToken);
 
-        var today = DateTime.UtcNow.Date;
+        var today = Domain.Common.BusinessTime.Today;
         var added = 0;
         var customerIndex = 0;
 
@@ -264,7 +264,7 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
             .Select(activity => activity.Subject)
             .ToListAsync(cancellationToken);
 
-        var today = DateTime.UtcNow.Date;
+        var today = Domain.Common.BusinessTime.Today;
         var added = 0;
 
         foreach (var row in Activities)
@@ -335,7 +335,7 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
             .Select(followUp => followUp.Notes!)
             .ToListAsync(cancellationToken);
 
-        var today = DateTime.UtcNow.Date;
+        var today = Domain.Common.BusinessTime.Today;
         var added = 0;
 
         foreach (var row in FollowUps)
@@ -384,7 +384,8 @@ public sealed class CrmDemoSeeder(ILogger<CrmDemoSeeder> logger) : ISeeder
             {
                 // Stamp a plausible completion date instead of "just now", so
                 // the demo looks like it has been used for a while.
-                followUp.Complete(today.AddDays(row.DaysFromToday + 1));
+                followUp.Complete(
+                    Domain.Common.BusinessTime.ToUtc(today.AddDays(row.DaysFromToday + 1)));
             }
 
             db.FollowUps.Add(followUp);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using MyERP.Domain.Common;
 using MyERP.Domain.Entities;
 using MyERP.IntegrationTests.Infrastructure;
 
@@ -68,7 +69,7 @@ public class ReportsExportTests : Phase12TestBase
 
         var (response, _, body) = await GetExportAsync("/Reports/Inventory/Export");
 
-        var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var today = BusinessTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Assert.Equal($"stock-{today}.csv", ExportFileName(response));
         Assert.StartsWith(
             "SKU,Product,Category,On hand,Reorder level,Cost price,Selling price,Cost value,Retail value\r\n",
@@ -109,7 +110,7 @@ public class ReportsExportTests : Phase12TestBase
 
         var (response, _, body) = await GetExportAsync("/Reports/Pipeline/Export");
 
-        var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var today = BusinessTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Assert.Equal($"opportunities-{today}.csv", ExportFileName(response));
         Assert.StartsWith(
             "Opportunity,Customer,Stage,Estimated value,Expected close,Created\r\n",

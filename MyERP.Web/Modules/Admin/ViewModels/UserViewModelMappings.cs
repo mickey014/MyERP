@@ -54,12 +54,12 @@ public static class UserViewModelMappings
 
     private static DateTime? ToUtc(DateTime? local)
         => local.HasValue
-            ? DateTime.SpecifyKind(local.Value, DateTimeKind.Local).ToUniversalTime()
+            ? Domain.Common.BusinessTime.ToUtc(local.Value)
             : null;
 
     private static DateTime? ToLocal(DateTime? utc)
         => utc.HasValue
-            ? DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime()
+            ? Domain.Common.BusinessTime.ToLocal(utc.Value)
             : null;
 
     private static List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> BuildRoleOptions(string? selectedRole)
