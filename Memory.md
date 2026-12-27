@@ -795,6 +795,72 @@ Phase (13) End
 
 Phase (15) End
 
+### 2026-12-27 — Phase 16 stabilization: void guard, stock concurrency, business time, indexes
+
+- Scope: Ported the Phase 16 stabilization work from the scaffold.
+  **T1:** a sale with returns can no longer be voided, because returned items
+  are already restocked and refunded. `SaleDomainService.EnsureSaleCanBeVoidedAsync`
+  checks `ISaleReturnRepository.HasReturnsAsync`; `VoidSaleCommand` enforces it
+  before changing stock/status. Sale details carries `HasReturns`, hides the
+  Void form, and shows “Has returns — can't be voided” while keeping Process
+  Return. **T2:** `Inventory.QuantityOnHand` is an optimistic concurrency token;
+  `GenericRepository.CommitAsync` translates `DbUpdateConcurrencyException`
+  into `ConcurrencyConflictException`. Checkout, return, and void retry the
+  whole attempt up to 3 times from fresh tracked data after
+  `IChangeTrackerResetter.ResetForRetry()`, which clears the `DbContext`
+  tracker but preserves staged `IdempotencyRecord` rows so the winning attempt
+  commits the key. Exhausted retries return “Stock changed while you were
+  working. Refresh and try again.”; manual stock adjustments do not retry and
+  return “Stock changed while you were editing. Refresh and try again.”
+  **T5:** added `BusinessTime` in `MyERP.Domain.Common` (default `Asia/Manila`,
+  configurable with `Application:TimeZoneId`, configured at startup) and
+  replaced server-local/UTC-date logic for today/ranges across Domain,
+  Infrastructure, Seeding, and Web. Stored moments remain UTC; calendar-local
+  fields stay as entered; POS/CRM/Admin views show UTC timestamps on the
+  business clock. “Today's sales” on the POS dashboard is now the Manila day.
+  **T9:** added indexes on `Sales.SaleDate`, `Leads.AssignedTo`,
+  `Opportunities.AssignedTo`, `Activities.AssignedTo`, and
+  `FollowUps.AssignedTo` with migration `20261227115225_AddPhase16Indexes`.
+- Key files:
+  `MyERP.Domain/Common/BusinessTime.cs`,
+  `MyERP.Domain/Services/SaleDomainService.cs`,
+  `MyERP.Domain/ValueObjects/ReportPeriod.cs`,
+  `MyERP.Domain/Entities/FollowUp.cs`,
+  `MyERP.Application/Common/ConcurrencyConflictException.cs`,
+  `MyERP.Application/Abstractions/IChangeTrackerResetter.cs`,
+  `MyERP.Application/CommandHandlers/SaleCommandHandlers.cs`,
+  `MyERP.Application/CommandHandlers/InventoryCommandHandlers.cs`,
+  `MyERP.Infrastructure/Persistence/ChangeTrackerResetter.cs`,
+  `MyERP.Infrastructure/Persistence/Configurations/InventoryConfiguration.cs`,
+  `MyERP.Infrastructure/Persistence/Configurations/*Configuration.cs`,
+  `MyERP.Infrastructure/Migrations/20261227115225_AddPhase16Indexes.cs`,
+  `MyERP.Infrastructure/Repository/GenericRepository.cs`,
+  `MyERP.Web/Program.cs`, `MyERP.Web/appsettings.json`,
+  `MyERP.Web/Modules/POS/Views/Sales/Details.cshtml`,
+  `tests/MyERP.UnitTests/Common/BusinessTimeTests.cs`,
+  `tests/MyERP.UnitTests/Persistence/ChangeTrackerResetterTests.cs`,
+  `tests/MyERP.UnitTests/Persistence/SchemaMappingTests.cs`,
+  `tests/MyERP.UnitTests/Services/SaleDomainServiceTests.cs`,
+  `tests/MyERP.UnitTests/Handlers/SaleCommandHandlersTests.cs`,
+  `tests/MyERP.UnitTests/Handlers/InventoryCommandHandlersTests.cs`,
+  `tests/MyERP.IntegrationTests/Phase5/ReturnsTests.cs`.
+- Branch / commits: `agents/phase16-stabilization` — `98b4fc6`
+  (void guard + stock concurrency), `5067fad` (business time), `6ed0f5d`
+  (indexes), and the following memory commit.
+- Verification: `dotnet build MyERP.slnx` 0 errors; `dotnet test MyERP.slnx`
+  passed 608 unit and 401 integration tests, 0 failed (Selenium skipped without
+  E2E env); `.\Scripts\Run-Selenium.ps1 -SkipBuild` passed 18/18 browser
+  journeys, 0 skipped; `.\Scripts\Update-Database.ps1` applied
+  `AddPhase16Indexes`; seeding twice added 0 rows; `dotnet ef migrations
+  has-pending-model-changes` reported no pending changes; `graphify update .`
+  rebuilt the graph (5934 nodes, 16123 edges, 352 communities) and
+  `graphify def BusinessTime`, `graphify def ChangeTrackerResetter`,
+  `graphify def ConcurrencyConflictException`,
+  `graphify def EnsureSaleCanBeVoidedAsync`, and
+  `graphify def BusinessTimeTests` were found.
+
+Phase (16) End
+
 ## Entry template
 
 ```markdown
