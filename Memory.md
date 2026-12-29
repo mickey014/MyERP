@@ -942,6 +942,22 @@ Phase (16) End
   edges, 343 communities) and `graphify def AdminBootstrapper` /
   `BootstrapAsync` resolved the new service.
 
+### 2026-12-29 — IIS guide: Milestone 2 bootstrap copy and command labels
+
+- Scope: Added the one-time “First Production Administrator bootstrap” copy to
+  Milestone 2 (new section 2.10), moved the Milestone 2 exit gate to 2.11, and
+  updated cross-references (comparison table, 2.9 step 6, 4.6 checklist, 6.2
+  prerequisite/step 2, 6.4 exit gate). Milestone 6 now states the bootstrap was
+  performed in 2.10 and must not be rerun (its procedure remains only as a
+  fallback if 2.10 was deferred). Added a command-label legend and labeled
+  every code block: PowerShell, SQL Server / SSMS (or `sqlcmd`), or file content
+  (JSON/C#/YAML).
+- Key files: `docs/IIS-DEPLOYMENT.md`.
+- Branch / commits: `agents/iis-deployment-guide` — `96482da` and the following
+  memory commit.
+- Verification: docs-only; 36 opening fences all labeled and 72 fences balanced;
+  30 PowerShell blocks parsed with 0 syntax errors.
+
 ## Entry template
 
 ```markdown
