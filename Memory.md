@@ -861,6 +861,27 @@ Phase (15) End
 
 Phase (16) End
 
+### 2026-12-29 — Windows Server 2022 / IIS deployment guide (staging first)
+
+- Scope: Added a guide-only, milestone-based deployment guide for Windows
+  Server 2022 + IIS. Covers server preparation, first Staging deployment,
+  Deploy/Rollback PowerShell script templates, `/health` endpoint prerequisite,
+  security (HTTPS, secrets, SQL least privilege, Data Protection, backups),
+  GitHub Actions with protected `production` environment, and Staging
+  acceptance followed by read-only Production validation. Staging is deployed
+  and fully tested first; Production receives no test runs, seeded data or
+  test transactions. Production first-Administrator provisioning is documented
+  as an open go-live gate because `--seed` is refused in Production. No scripts,
+  application code or workflow files were added or changed.
+- Key files: `docs/IIS-DEPLOYMENT.md`, `docs/RUNNING.md`.
+- Branch / commits: `agents/iis-deployment-guide` — `38df2e0` (guide) and the
+  following memory commit.
+- Verification: all 23 PowerShell code blocks in the guide parsed with no
+  syntax errors via the PowerShell AST parser; `graphify update .` rebuilt the
+  graph (5986 nodes, 16178 edges, 347 communities) and
+  `graphify query "Windows Server 2022 IIS deployment milestones staging production"`
+  surfaced `docs/IIS-DEPLOYMENT.md` nodes.
+
 ## Entry template
 
 ```markdown
