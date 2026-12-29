@@ -151,7 +151,8 @@ user must already exist as a local MyERP user with the same email/UPN; Entra
 never creates accounts or supplies local roles. If Entra is enabled but a
 required value is missing, startup fails with an `EntraId:*` message by design.
 For Azure configuration, Key Vault references and deployment steps, see
-`docs/AZURE-DEPLOYMENT.md`.
+`docs/AZURE-DEPLOYMENT.md`. For Windows Server 2022 / IIS (staging first, then
+production), see `docs/IIS-DEPLOYMENT.md`.
 
 ---
 
