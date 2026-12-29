@@ -882,6 +882,23 @@ Phase (16) End
   `graphify query "Windows Server 2022 IIS deployment milestones staging production"`
   surfaced `docs/IIS-DEPLOYMENT.md` nodes.
 
+### 2026-12-29 — IIS guide: SQL Server Express and Production steps per milestone
+
+- Scope: Updated `docs/IIS-DEPLOYMENT.md` to use SQL Server Express for both
+  Staging and Production (10 GB per-database limit, no SQL Server Agent so
+  backups run via Windows Task Scheduler + `sqlcmd`, no backup compression,
+  fixed TCP port, distinct per-environment server logins), removed
+  `WITH COMPRESSION` from the deploy script template, and added Production
+  deployment/configuration steps after the Staging gate in Milestones 2–6.
+  Testing and drills remain Staging-only; Production gets read-only
+  verification only. Added Express troubleshooting and config notes.
+- Key files: `docs/IIS-DEPLOYMENT.md`.
+- Branch / commits: `agents/iis-deployment-guide` — `197f3d1` and the following
+  memory commit.
+- Verification: 28 PowerShell code blocks parsed with 0 syntax errors; 58 code
+  fences balanced; both JSON config blocks valid; `graphify update .` refreshed
+  the graph.
+
 ## Entry template
 
 ```markdown
