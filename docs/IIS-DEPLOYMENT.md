@@ -10,6 +10,11 @@ failure/recovery/restore/rollback drills — happens **only on Staging**. Produc
 gets deployment plus read-only post-deploy verification: no test runs, no seeded
 data and no test transactions.
 
+**Promotion rule:** every milestone from 2 to 6 has a mandatory **Promote to
+Production** step immediately after its Staging verification. The same milestone
+change is promoted to Production and verified read-only before the milestone is
+complete. A milestone is not finished with Staging alone.
+
 **Database:** SQL Server Express is used for both Staging and Production.
 
 This is a guide. It documents the scripts, health endpoint and workflow to add;
@@ -106,10 +111,11 @@ Key code facts that drive these steps:
 | SQL Server edition | SQL Server Express | SQL Server Express |
 
 **Order inside Milestones 2–6:** complete the Staging steps and pass the Staging
-gate first, then execute the Production steps for that milestone. Production is
-deployed in Milestone 2 and updated in Milestones 3, 4, 5 and 6; production never
-receives test runs or test data. Final business go-live happens after the
-Milestone 6 Staging acceptance sign-off and Production validation.
+gate first, then **promote that milestone's change to Production** before closing
+the milestone. Production is promoted in every milestone (deploy in 2, automation
+and health in 3, security in 4, workflow in 5, accepted release and validation in
+6); production never receives test runs or test data. Final business go-live
+follows the Milestone 6 Staging acceptance sign-off and Production validation.
 
 ---
 
@@ -466,18 +472,18 @@ Sign in with the seeded administrator, open one POS page and one CRM page, and
 confirm CSS/JS load (static assets are anonymous by design). If the login page
 returns 500, see [Appendix E](#appendix-e--troubleshooting).
 
-### 2.8 Staging exit gate — before Production
+### 2.8 Staging gate — prerequisite for Production promotion
 
 - [ ] HTTP redirects to HTTPS; `/Account/Login` returns 200 over HTTPS.
 - [ ] Static files load without a login redirect.
 - [ ] Seeded admin can sign in; a POS and CRM page render; database reads work.
 - [ ] `C:\apps\MyERP\staging\shared\dataprotection` contains key files.
 
-### 2.9 Production first deployment (after the Staging gate passes)
+### 2.9 Promote release to Production (mandatory after the Staging gate passes)
 
-Do these steps **after** 2.8. Production is deployed with the same release
-artifact, but with Production configuration and **no seed data and no test
-journeys**.
+Do these steps **after** 2.8 as the mandatory Production promotion for this
+milestone. Promote the same release artifact to Production with Production
+configuration; **no seed data and no test journeys** in Production.
 
 1. **Create the Production folder layout** using section 1.6 with
    `C:\apps\MyERP\production` (including the admin/SYSTEM-only
@@ -561,8 +567,9 @@ journeys**.
 - [ ] Staging gate 2.8 passed.
 - [ ] Production Express database `MyERP`, Production logins and folder layout
       exist; no seed data was created.
-- [ ] `MyERP-Production` app pool/site runs on `<PROD_HOST>`; `/Account/Login`
-      returns 200 over HTTPS and HTTP redirects to HTTPS.
+- [ ] **Promoted to Production:** `MyERP-Production` app pool/site runs on
+      `<PROD_HOST>`; `/Account/Login` returns 200 over HTTPS and HTTP redirects
+      to HTTPS.
 - [ ] `C:\apps\MyERP\production\shared\dataprotection` is writable by the
       Production app pool and has separate keys from Staging.
 
@@ -682,7 +689,7 @@ a migration is not backward-compatible with the previous release, the rollback
 requires the pre-deploy database restore through `Rollback-MyERP.ps1
 -RestoreDatabase` (with approval, and only on Staging for drills).
 
-### 3.5 Staging exit gate — before Production
+### 3.5 Staging gate — prerequisite for Production promotion
 
 - [ ] `/health` returns 200 `Healthy`; 503 when SQL is unavailable (Staging).
 - [ ] `Deploy-MyERP.ps1` deploys a new release and verifies health.
@@ -691,10 +698,11 @@ requires the pre-deploy database restore through `Rollback-MyERP.ps1
 - [ ] Staging restore drill restores a backup into an isolated database
       successfully.
 
-### 3.6 Production automation and health endpoint (after the Staging gate passes)
+### 3.6 Promote health endpoint and deploy automation to Production (mandatory after the Staging gate passes)
 
-Deploy the same release that carries `/health` to Production with the deploy
-script. No failure drills, rollback drills or restore drills run on Production.
+**Promote** the release carrying `/health` and the deploy automation to
+Production with the deploy script. No failure drills, rollback drills or restore
+drills run on Production.
 
 ```powershell
 $env:MYERP_MIGRATION_CONNECTION =
@@ -723,8 +731,9 @@ failure drills in Production.
 ### 3.7 Exit gate — Milestone 3 (Staging + Production)
 
 - [ ] Staging gate 3.5 passed.
-- [ ] Production runs the release with `/health`; `https://<PROD_HOST>/health`
-      returns 200 `Healthy` and `/Account/Login` returns 200.
+- [ ] **Promoted to Production:** Production runs the release with `/health`;
+      `https://<PROD_HOST>/health` returns 200 `Healthy` and `/Account/Login`
+      returns 200.
 - [ ] `Deploy-MyERP.ps1` has deployed the release to Production using the
       Production migration login; no Production drills were run.
 
@@ -874,14 +883,17 @@ only an incident action with approval, using `Rollback-MyERP.ps1 -RestoreDatabas
 - [ ] Windows Updates and SQL Updates scheduled; time sync healthy.
 - [ ] `--seed` is never run against Production (the app refuses it).
 
-### 4.7 Staging exit gate — before Production
+### 4.7 Staging gate — prerequisite for Production promotion
 
 - [ ] HTTPS/redirect/HSTS verified on Staging.
 - [ ] Data Protection key backup and restore of keys tested on Staging.
 - [ ] Staging database backup restored successfully to an isolated database.
 - [ ] Security checklist reviewed and signed off for Staging.
 
-### 4.8 Production hardening (after the Staging gate passes)
+### 4.8 Promote security configuration to Production (mandatory after the Staging gate passes)
+
+**Promote** the milestone's security configuration to the live Production site
+and verify it read-only; do not run tests or drills in Production.
 
 1. **HTTPS/TLS:** bind the Production CA certificate with SNI; disable old
    protocols; verify read-only with `curl.exe -I http://<PROD_HOST>/` (redirect)
@@ -908,7 +920,8 @@ only an incident action with approval, using `Rollback-MyERP.ps1 -RestoreDatabas
 ### 4.9 Exit gate — Milestone 4 (Staging + Production)
 
 - [ ] Staging gate 4.7 passed.
-- [ ] Production HTTPS/certificate/redirect/HSTS verified read-only.
+- [ ] **Promoted to Production:** Production HTTPS/certificate/redirect/HSTS
+      verified read-only.
 - [ ] Production secrets, SQL Express logins, Data Protection keys and Task
       Scheduler backups configured separately from Staging.
 - [ ] Production hardening checklist complete; no tests or restore drills were
@@ -982,7 +995,7 @@ Workflow shape:
 A failed health check automatically restores the previous release in the deploy
 script; database restore remains a separate approved rollback action.
 
-### 5.4 Test automation and first Production workflow deployment
+### 5.4 Test automation on Staging, then promote workflow to Production
 
 1. Push a release tag (for example `v1.0.0`) or run the workflow manually.
    Confirm `build` runs tests and `deploy-staging` deploys to Staging and passes
@@ -994,12 +1007,12 @@ script; database restore remains a separate approved rollback action.
    Actions run. **Staging only.**
 4. Test the manual rollback workflow against Staging only. Do **not** run
    rollback or failure drills against Production.
-5. After the Staging deployment passes for the tag, approve the blocked
-   `production` job in GitHub (this is the protected-environment approval gate)
-   and confirm `deploy-production` runs `Deploy-MyERP.ps1` against Production,
-   updates `MyERP-Production`, and verifies `https://<PROD_HOST>/health` returns
-   200 `Healthy`. Verify `/Account/Login` read-only. Do not run tests or create
-   test data in Production.
+5. **Promote to Production:** after the Staging deployment passes for the tag,
+   approve the blocked `production` job in GitHub (the protected-environment
+   approval gate) and confirm `deploy-production` runs `Deploy-MyERP.ps1`
+   against Production, updates `MyERP-Production`, and verifies
+   `https://<PROD_HOST>/health` returns 200 `Healthy`. Verify `/Account/Login`
+   read-only. Do not run tests or create test data in Production.
 6. If the Production job fails, the deploy script restores the previous release;
    database restore would be a separate approved incident action, never a drill.
 
@@ -1010,7 +1023,7 @@ script; database restore remains a separate approved rollback action.
 - [ ] Staging: `deploy-staging` deploys and verifies `/health` automatically;
       failure and rollback workflows were tested on Staging only.
 - [ ] Production: the `production` environment requires reviewer approval.
-- [ ] Production: the approved workflow deployed the same tag to
+- [ ] **Promoted to Production:** the approved workflow deployed the same tag to
       `MyERP-Production` and `/health` returned 200 `Healthy`; no Production
       tests, test data, failure drills or rollback drills were run.
 
@@ -1078,12 +1091,13 @@ detailed steps in `docs/SMOKE-TESTS.md` where applicable.
 
 Only after this Staging sign-off proceed to the Production validation below.
 
-### 6.2 Production deployment and validation (after Staging sign-off)
+### 6.2 Promote accepted release to Production and validate (after Staging sign-off)
 
-Production has already been deployed and updated through Milestones 2–5.
-Before final go-live, promote the accepted release tag to Production through the
-protected `production` environment (or `Deploy-MyERP.ps1` with
-`-EnvironmentName Production`) and run read-only validation.
+Production has already been promoted and updated through Milestones 2–5.
+For the final milestone, promote the accepted release tag to Production through
+the protected `production` environment (or `Deploy-MyERP.ps1` with
+`-EnvironmentName Production`) if it is not already current, and run read-only
+validation.
 
 **Prerequisites**
 
@@ -1150,8 +1164,9 @@ workaround; treat it as a blocking prerequisite.
 
 - [ ] Staging acceptance signed off with all module checks passing.
 - [ ] Production first-Administrator procedure approved.
-- [ ] Accepted release deployed/validated on Production with read-only checks
-      passing; no Production tests or test data created.
+- [ ] **Promoted to Production:** accepted release deployed and validated on
+      Production with read-only checks passing; no Production tests or test data
+      created.
 - [ ] Monitoring (health endpoint + SQL Express Task Scheduler backups + 10 GB
       size check) and on-call runbook handed over.
 
