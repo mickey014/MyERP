@@ -20,6 +20,12 @@ complete. A milestone is not finished with Staging alone.
 This is a guide. It documents the scripts, health endpoint and workflow to add;
 it does not ship them yet. The templates are in the appendices.
 
+**Command labels:** every code block is preceded by a label showing where it
+runs: **PowerShell** (elevated PowerShell on the stated machine),
+**SQL Server / SSMS (or `sqlcmd`)** (run against SQL Server Express in SSMS or
+with `sqlcmd`), or **File content** (JSON, C# or YAML to place in the named
+file).
+
 ---
 
 ## Contents
@@ -111,7 +117,7 @@ Key code facts that drive these steps:
 | Migration SQL login | `MyERP_Staging_Migrator` (staging DB) | `MyERP_Prod_Migrator` (prod DB) |
 | Server config file | `shared\config\appsettings.Staging.json` | `shared\config\appsettings.Production.json` |
 | `--seed` | Allowed (test data only) | **Refused by the app — never attempt** |
-| First Administrator | `--seed` (demo admin) | `--bootstrap-admin` once, before go-live |
+| First Administrator | `--seed` (demo admin) | `--bootstrap-admin` once in section 2.10 |
 | Tests / drills | All automated tests, Selenium, smoke, restore and rollback drills | **None** — read-only post-deploy verification only |
 | Certificate | Internal CA / test certificate | Trusted CA certificate |
 | SQL Server edition | SQL Server Express | SQL Server Express |
@@ -143,6 +149,8 @@ hardened SQL Server setup for Staging, and a clean folder layout.
 
 Run in an elevated PowerShell prompt:
 
+**PowerShell:**
+
 ```powershell
 Install-WindowsFeature `
     Web-Server, Web-WebSockets, Web-Mgmt-Tools, `
@@ -158,6 +166,8 @@ install the legacy ASP.NET 4.x features.
 Download the **.NET 10 Hosting Bundle** (ASP.NET Core Runtime 10 + ASP.NET Core
 Module v2) from the official .NET download page and install it, then restart IIS:
 
+**PowerShell:**
+
 ```powershell
 # Example with winget; the official .exe installer works the same way.
 winget install --id Microsoft.DotNet.HostingBundle.10 --exact --source winget
@@ -168,6 +178,8 @@ net start w3svc
 
 Verify the runtime and the IIS module:
 
+**PowerShell:**
+
 ```powershell
 dotnet --list-runtimes                 # must show Microsoft.AspNetCore.App 10.0.x
 Test-Path "$env:ProgramFiles\IIS\Asp.Net Core Module\V2\aspnetcorev2.dll"   # True
@@ -175,12 +187,16 @@ Test-Path "$env:ProgramFiles\IIS\Asp.Net Core Module\V2\aspnetcorev2.dll"   # Tr
 
 Install the EF Core tool version pinned by the project (`10.0.12`):
 
+**PowerShell:**
+
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.12
 dotnet ef --version
 ```
 
 ### 1.4 Install Git
+
+**PowerShell:**
 
 ```powershell
 winget install --id Git.Git --exact --source winget
@@ -216,6 +232,8 @@ distinct logins (as named below).
    account needs backup rights for pre-deploy backups. Express has **no SQL
    Server Agent** (backups are scheduled with Windows Task Scheduler in
    Milestone 4), **no backup compression**, and a **10 GB per-database limit**.
+
+**SQL Server / SSMS (or `sqlcmd`):**
 
 ```sql
 -- Run as a SQL sysadmin (sqlcmd -S <SQL_SERVER> -E)
@@ -256,6 +274,8 @@ passwords.
 
 ### 1.6 Create the Staging folder layout
 
+**PowerShell:**
+
 ```powershell
 $root = 'C:\apps\MyERP\staging'
 'releases','shared\config','shared\dataprotection','shared\backups','logs\stdout' |
@@ -264,6 +284,8 @@ $root = 'C:\apps\MyERP\staging'
 
 Lock the shared config folder to administrators and SYSTEM (the app pool reads
 the copy placed inside each release, never this master folder):
+
+**PowerShell:**
 
 ```powershell
 icacls "$root\shared\config" /inheritance:r /grant:r `
@@ -293,6 +315,8 @@ against the Production Express database. No Production tests or seed data.
 
 ### 2.1 Create the Staging app pool
 
+**PowerShell:**
+
 ```powershell
 Import-Module WebAdministration
 
@@ -314,6 +338,8 @@ Data Protection keys persisted, a recycle does not sign users out.
 Create `C:\apps\MyERP\staging\shared\config\appsettings.Staging.json`. This file
 is the **only** place the Staging secrets live on the server; it is copied into
 each release by the deploy script and is never committed.
+
+**File content — JSON (`appsettings.Staging.json`):**
 
 ```json
 {
@@ -349,6 +375,8 @@ each release by the deploy script and is never committed.
 The runtime selects the environment and the HTTPS port from app pool variables.
 The helper removes any existing entry first, then adds it:
 
+**PowerShell:**
+
 ```powershell
 function Set-AppPoolEnvironmentVariable {
     param([string]$PoolName, [string]$Name, [string]$Value)
@@ -372,6 +400,8 @@ Editor** → `system.applicationHost/applicationPools`.
 
 On the build/repo machine (or a clone on the server):
 
+**PowerShell:**
+
 ```powershell
 git clone https://github.com/<org>/<repo>.git C:\build\MyERP
 Set-Location C:\build\MyERP
@@ -385,6 +415,8 @@ dotnet publish MyERP.Web\MyERP.Web.csproj -c Release -o C:\artifacts\myerp\1.0.0
 
 Copy to the server release folder, inject the server-side config, and point the
 `current` junction at it:
+
+**PowerShell:**
 
 ```powershell
 $releaseId = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -401,6 +433,8 @@ cmd /c mklink /J C:\apps\MyERP\staging\current $releaseDir
 Grant the app pool read-only access to releases, Modify on Data Protection keys
 and logs:
 
+**PowerShell:**
+
 ```powershell
 $poolId = 'IIS AppPool\MyERP-Staging'
 icacls 'C:\apps\MyERP\staging\releases' /grant "${poolId}:(OI)(CI)RX" /T /Q
@@ -411,6 +445,8 @@ icacls 'C:\apps\MyERP\staging\logs' /grant "${poolId}:(OI)(CI)M" /T /Q
 ### 2.5 Apply database migrations (Staging)
 
 Run from the repo clone with the **migration** login, never the app login:
+
+**PowerShell:**
 
 ```powershell
 Set-Location C:\build\MyERP
@@ -428,6 +464,8 @@ Remove-Item Env:ConnectionStrings__DefaultConnection
 
 Import the Staging certificate into `LocalMachine\My` (use your internal CA or a
 test certificate; Production uses a publicly trusted CA certificate):
+
+**PowerShell:**
 
 ```powershell
 $pfxPassword = Read-Host -AsSecureString 'PFX password'
@@ -454,6 +492,8 @@ script's HTTPS health check will fail.
 Seeding is allowed in Staging only and uses the Staging config copied into the
 release:
 
+**PowerShell:**
+
 ```powershell
 Set-Location 'C:\apps\MyERP\staging\current'
 $env:ASPNETCORE_ENVIRONMENT = 'Staging'
@@ -467,6 +507,8 @@ Staging before it is reachable from untrusted networks, and never reuse them in
 Production.
 
 Start the pool and verify:
+
+**PowerShell:**
 
 ```powershell
 Start-WebAppPool -Name 'MyERP-Staging'
@@ -508,6 +550,8 @@ configuration; **no seed data and no test journeys** in Production.
    `MyERP-Production`, then set its environment variables with 2.3 (re-run the
    helper definition from 2.3 if this is a new PowerShell session):
 
+   **PowerShell:**
+
    ```powershell
    Set-AppPoolEnvironmentVariable -PoolName 'MyERP-Production' -Name 'ASPNETCORE_ENVIRONMENT' -Value 'Production'
    Set-AppPoolEnvironmentVariable -PoolName 'MyERP-Production' -Name 'ASPNETCORE_HTTPS_PORT'   -Value '443'
@@ -516,6 +560,8 @@ configuration; **no seed data and no test journeys** in Production.
 4. **Create the Production server config**
    `C:\apps\MyERP\production\shared\config\appsettings.Production.json` (same
    shape as 2.2, Production values):
+
+   **File content — JSON (`appsettings.Production.json`):**
 
    ```json
    {
@@ -552,12 +598,14 @@ configuration; **no seed data and no test journeys** in Production.
    `Database=MyERP`, `User Id=MyERP_Prod_Migrator` and the Production migration
    password. Confirm no pending model changes. **Never run `--seed` in
    Production** — the app refuses it. The first Production Administrator is
-   created later, once, with `--bootstrap-admin` (Milestone 6).
+   created once, in 2.10, with `--bootstrap-admin`.
 
 7. **Create the Production IIS site and bindings** with `<PROD_HOST>` and the
    Production certificate (same commands as 2.6 with `MyERP-Production`,
    `production` paths and `production.pfx`). Start the pool, then verify
    read-only:
+
+   **PowerShell:**
 
    ```powershell
    Start-WebAppPool -Name 'MyERP-Production'
@@ -568,7 +616,62 @@ configuration; **no seed data and no test journeys** in Production.
    Do not run tests, create test records, sign in with Staging/demo credentials,
    or seed Production.
 
-### 2.10 Exit gate — Milestone 2 (Staging + Production)
+### 2.10 First Production Administrator bootstrap (one-time, before go-live)
+
+Production starts with schema only: no Identity roles and no users. Run the
+bootstrap command **once** in this milestone, after 2.9 has deployed the release
+and applied migrations. It creates the five roles and one Administrator; it
+creates no demo data and no `SeederFlags`, and it refuses to run if any user
+already exists.
+
+1. Open an elevated PowerShell session on the IIS server and run the command
+   from the current Production release. `ASPNETCORE_ENVIRONMENT` must be set in
+   this shell because the app pool's environment variables are not inherited.
+   The email is optional and defaults to the super admin
+   `admin@businesserp.local`; any other email creates a regular Administrator.
+
+   **PowerShell:**
+
+   ```powershell
+   $env:ASPNETCORE_ENVIRONMENT = 'Production'
+   $env:Bootstrap__AdminEmail = 'admin@businesserp.local'   # optional; default
+   $env:Bootstrap__AdminPassword = '<STRONG_ONE_TIME_PASSWORD>'
+
+   Push-Location 'C:\apps\MyERP\production\current'
+   try {
+       dotnet .\MyERP.Web.dll --bootstrap-admin
+       if ($LASTEXITCODE -ne 0) {
+           throw "Administrator bootstrap failed with exit code $LASTEXITCODE."
+       }
+   }
+   finally {
+       Remove-Item Env:Bootstrap__AdminEmail -ErrorAction SilentlyContinue
+       Remove-Item Env:Bootstrap__AdminPassword -ErrorAction SilentlyContinue
+       Remove-Item Env:ASPNETCORE_ENVIRONMENT -ErrorAction SilentlyContinue
+       Pop-Location
+   }
+   ```
+
+2. Confirm exit code `0` and the output
+   `Administrator bootstrap completed for admin@businesserp.local`.
+   The password is never logged. If the command says the database already has a
+   user, stop and investigate — do not delete users or rerun with a workaround.
+3. Sign in once at `https://<PROD_HOST>/Account/Login` as
+   `admin@businesserp.local` with the one-time password, change it at
+   `/Account/ChangePassword`, then sign out. Remove the one-time password from
+   the secret store/location used to set `Bootstrap__AdminPassword`.
+4. Because the email is `admin@businesserp.local` (matched
+   case-insensitively), the account is the protected super admin. Other
+   Administrators cannot edit or deactivate it; it can edit itself. Using a
+   custom email creates an ordinary Administrator instead.
+
+`--bootstrap-admin` is refused outside `Production`, refuses an empty password,
+and requires no `--seed`. Do not run the app in `Staging` mode against the
+Production database and do not copy seeded demo users into Production. This is
+the one-time bootstrap for both Milestone 2 and Milestone 6; do not rerun it
+later if it already succeeded here.
+
+### 2.11 Exit gate — Milestone 2 (Staging + Production)
 
 - [ ] Staging gate 2.8 passed.
 - [ ] Production Express database `MyERP`, Production logins and folder layout
@@ -578,6 +681,9 @@ configuration; **no seed data and no test journeys** in Production.
       to HTTPS.
 - [ ] `C:\apps\MyERP\production\shared\dataprotection` is writable by the
       Production app pool and has separate keys from Staging.
+- [ ] First Production Administrator created once in section 2.10 with
+      `--bootstrap-admin`, signed in, password changed, and the one-time
+      bootstrap secret removed.
 
 ---
 
@@ -594,11 +700,15 @@ The app has no health endpoint today. When implementing it:
 1. Add the package to `MyERP.Web/MyERP.Web.csproj` (match the EF Core 10.0.12
    version used elsewhere):
 
+   **PowerShell:**
+
    ```powershell
    dotnet add MyERP.Web package Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore --version 10.0.12
    ```
 
 2. In `MyERP.Web/Program.cs`, register and map a database-checked endpoint:
+
+   **File content — C# (`MyERP.Web/Program.cs`):**
 
    ```csharp
    using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -636,6 +746,8 @@ Add these files to the repository under `Scripts/` (templates:
 
 Build the migration bundle on the build machine for each release:
 
+**PowerShell:**
+
 ```powershell
 dotnet ef migrations bundle `
     --project .\MyERP.Infrastructure\MyERP.Infrastructure.csproj `
@@ -650,6 +762,8 @@ parameter; the bundle receives it as its own argument, so restrict access to the
 server and CI logs.
 
 ### 3.3 Deploy to Staging with the script
+
+**PowerShell:**
 
 ```powershell
 $env:MYERP_MIGRATION_CONNECTION =
@@ -709,6 +823,8 @@ requires the pre-deploy database restore through `Rollback-MyERP.ps1
 **Promote** the release carrying `/health` and the deploy automation to
 Production with the deploy script. No failure drills, rollback drills or restore
 drills run on Production.
+
+**PowerShell:**
 
 ```powershell
 $env:MYERP_MIGRATION_CONNECTION =
@@ -839,6 +955,8 @@ Example Task Scheduler action (create per environment on the SQL host; the
 backup path must be visible to the SQL Server service account, and Express does
 **not** support `WITH COMPRESSION`):
 
+**PowerShell:**
+
 ```powershell
 # Backup-Database.ps1 — run by a daily Windows Task Scheduler task as <DEPLOY_ACCOUNT>
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -851,6 +969,8 @@ if ($LASTEXITCODE -ne 0) { throw "MyERP backup failed" }
 Sample schedule (adjust account, script path and time; repeat for
 `MyERP_Staging`):
 
+**PowerShell:**
+
 ```powershell
 schtasks /create /tn "MyERP Production DB Backup" `
     /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\apps\MyERP\scripts\Backup-Database.ps1" `
@@ -858,6 +978,8 @@ schtasks /create /tn "MyERP Production DB Backup" `
 ```
 
 Express 10 GB database-size check (run monthly or alert in monitoring):
+
+**SQL Server / SSMS (or `sqlcmd`):**
 
 ```sql
 SELECT DB_NAME(database_id) AS DatabaseName, SUM(size) * 8 / 1024.0 AS SizeMB
@@ -889,7 +1011,7 @@ only an incident action with approval, using `Rollback-MyERP.ps1 -RestoreDatabas
 - [ ] Windows Updates and SQL Updates scheduled; time sync healthy.
 - [ ] `--seed` is never run against Production (the app refuses it).
 - [ ] The one-time `--bootstrap-admin` secret is stored outside source/config
-      files and will be removed after first use (Milestone 6).
+      files and is removed after first use (section 2.10).
 
 ### 4.7 Staging gate — prerequisite for Production promotion
 
@@ -947,6 +1069,8 @@ verify Production read-only. No Production tests or drills.
 
 Run the runner as `<DEPLOY_ACCOUNT>`, which needs local rights to manage IIS app
 pools/sites, write releases and call `sqlcmd` for backups:
+
+**PowerShell:**
 
 ```powershell
 New-Item -ItemType Directory -Force C:\actions-runner | Out-Null
@@ -1049,6 +1173,8 @@ Run every automated and manual check against Staging:
 
 **Automated gates**
 
+**PowerShell:**
+
 ```powershell
 dotnet test MyERP.slnx -c Release
 .\Scripts\Run-Selenium.ps1 -SkipBuild          # real-data browser journeys, Staging only
@@ -1118,9 +1244,16 @@ validation.
       only — **never restore or run restore drills against Production**.
 - [ ] Maintenance window agreed for final go-live; rollback owner and approval
       path known.
-- [ ] **First Production Administrator bootstrap prepared** — see below.
+- [ ] **First Production Administrator bootstrap** — completed once in
+      Milestone 2 (section 2.10). Do not rerun it; see below only if that step
+      was deferred.
 
 **First Production Administrator bootstrap (one-time, before go-live)**
+
+This bootstrap was performed once in Milestone 2, section 2.10, immediately
+after the first Production deployment. **Do not rerun it here if that was
+already done**; the command refuses when any user exists. The procedure below
+is only for the case where the section 2.10 step was deferred.
 
 Production starts with schema only: no Identity roles and no users. Run the
 bootstrap command **once** during the maintenance window, after the accepted
@@ -1133,6 +1266,8 @@ run if any user already exists.
    this shell because the app pool's environment variables are not inherited.
    The email is optional and defaults to the super admin
    `admin@businesserp.local`; any other email creates a regular Administrator.
+
+   **PowerShell:**
 
    ```powershell
    $env:ASPNETCORE_ENVIRONMENT = 'Production'
@@ -1179,8 +1314,10 @@ Production database and do not copy seeded demo users into Production.
    Production Express database (uncompressed), stops the pool, applies the
    migration bundle, switches `current`, starts the pool and checks
    `https://<PROD_HOST>/health`.
-2. Provision the first Production Administrator with the one-time bootstrap
-   procedure above, then change its password and remove the one-time secret.
+2. Confirm the first Production Administrator created once in Milestone 2
+   (section 2.10) has changed its password and that the one-time bootstrap
+   secret was removed; if section 2.10 was deferred, run the bootstrap
+   procedure above now.
 3. Run **read-only** production validation (no test transactions, no test data,
    no automated test suites):
    - [ ] `https://<PROD_HOST>/health` returns 200 `Healthy`.
@@ -1213,8 +1350,9 @@ Production database and do not copy seeded demo users into Production.
 ### 6.4 Exit gate — Milestone 6
 
 - [ ] Staging acceptance signed off with all module checks passing.
-- [ ] First Production Administrator created once with `--bootstrap-admin`,
-      signed in, password changed, and the one-time bootstrap secret removed.
+- [ ] First Production Administrator created once in Milestone 2 (section 2.10)
+      with `--bootstrap-admin`, signed in, password changed, and the one-time
+      bootstrap secret removed; not rerun in Milestone 6.
 - [ ] **Promoted to Production:** accepted release deployed and validated on
       Production with read-only checks passing; no Production tests or test data
       created.
@@ -1267,6 +1405,8 @@ recopy.
 
 Place at `Scripts\Deploy-MyERP.ps1`. Review and adapt before use; run elevated as
 the deployment account. Requires `WebAdministration` and `sqlcmd` on the server.
+
+**PowerShell:**
 
 ```powershell
 #requires -Version 5.1
@@ -1425,6 +1565,8 @@ Write-Host "Deployed $releaseId to $SiteName ($EnvironmentName). Backup: $backup
 
 ## Appendix C — `Rollback-MyERP.ps1` template
 
+**PowerShell:**
+
 ```powershell
 #requires -Version 5.1
 [CmdletBinding()]
@@ -1526,6 +1668,8 @@ Write-Host "Rolled back $SiteName to release $TargetRelease. Health: OK"
 ## Appendix D — GitHub Actions workflow template
 
 `.github/workflows/deploy.yml`:
+
+**File content — YAML (`.github/workflows/deploy.yml`):**
 
 ```yaml
 name: Deploy MyERP
