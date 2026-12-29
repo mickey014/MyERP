@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MyERP.Domain.Common;
+using MyERP.Domain.Security;
 using MyERP.Infrastructure.Persistence;
 using MyERP.Infrastructure.Persistence.Auditing;
 using MyERP.Infrastructure.Seeding;
@@ -31,6 +32,46 @@ namespace MyERP.Web
             builder.Services.AddApplicationLayer(builder.Configuration);
 
             var app = builder.Build();
+
+            // One-time Production administrator bootstrap:
+            // `dotnet MyERP.Web.dll --bootstrap-admin`. It never starts the web host.
+            if (args.Contains("--bootstrap-admin", StringComparer.OrdinalIgnoreCase))
+            {
+                if (!app.Environment.IsProduction())
+                {
+                    app.Logger.LogWarning(
+                        "Administrator bootstrap is only allowed in Production. Current environment: {Environment}.",
+                        app.Environment.EnvironmentName);
+
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                using var scope = app.Services.CreateScope();
+                var bootstrapper = scope.ServiceProvider.GetRequiredService<AdminBootstrapper>();
+                var bootstrapEmail = app.Configuration["Bootstrap:AdminEmail"];
+                var result = await bootstrapper.BootstrapAsync(
+                    bootstrapEmail,
+                    app.Configuration["Bootstrap:AdminPassword"]);
+
+                if (!result.Succeeded)
+                {
+                    app.Logger.LogError(
+                        "Administrator bootstrap failed: {Error}", result.Error);
+
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                // Production logging defaults to Warning, so report the success
+                // explicitly instead of relying on the Information-level log.
+                Console.WriteLine(
+                    "Administrator bootstrap completed for {0}.",
+                    string.IsNullOrWhiteSpace(bootstrapEmail)
+                        ? SystemAccounts.SuperAdminEmail
+                        : bootstrapEmail.Trim());
+                return;
+            }
 
             // Explicit seeding command: `dotnet run --project MyERP.Web -- --seed`.
             // It only runs in Development or Staging and never starts the web host.

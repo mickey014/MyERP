@@ -272,6 +272,27 @@ ORDER BY t.TransactionDate DESC;
 Expected: an `Adjustment` top-up followed by `Sale` rows carrying the invoice
 number.
 
+### 5.6 Production first administrator (`--bootstrap-admin`)
+
+Production refuses `--seed`. The only supported Production account bootstrap is
+the one-time command below; it is refused in every other environment:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+$env:Bootstrap__AdminPassword = '<STRONG_ONE_TIME_PASSWORD>'
+dotnet MyERP.Web.dll --bootstrap-admin
+```
+
+- Only runs when the database has **no users**; it creates the five Identity
+  roles and one `Administrator`, with no demo data and no `SeederFlags`.
+- `Bootstrap__AdminEmail` is optional; the default
+  `admin@businesserp.local` is the protected super admin. Any other email creates
+  a regular Administrator.
+- Clear `Bootstrap__AdminPassword` after the run, sign in, change the password at
+  `/Account/ChangePassword`, and remove the one-time secret.
+
+See `docs/IIS-DEPLOYMENT.md` (Milestone 6) for the full Production procedure.
+
 ---
 
 ## 6. Migrations and smoke test
@@ -355,6 +376,7 @@ start (or reuse) the app, run the journeys, write
 | Startup throws about `DefaultConnection` | No connection string for the current environment | Set the user secret (Development) or an env var (Staging/Production) |
 | Staging run cannot find the connection string | User secrets are Development-only | Set `ConnectionStrings__DefaultConnection` or `appsettings.Staging.json` |
 | `--seed` logs a warning and exits with code 1 | Environment is not Development/Staging | Use the `seeder` profile, or run with `ASPNETCORE_ENVIRONMENT=Development` |
+| `--bootstrap-admin` exits with code 1 | Environment is not Production, `Bootstrap__AdminPassword` is missing/invalid, or a user already exists | Use `ASPNETCORE_ENVIRONMENT=Production` and a strong one-time password on an empty database; read the logged error and do not force a rerun |
 | `--seed` runs but a feature inserts nothing | Its `SeederFlags` row is disabled | Enable the row or delete it so it is recreated enabled |
 | A second `--seed` still adds rows | A seeder lost its existence check | Restore the idempotency check; compare counts across two runs |
 | Nothing listens after `dotnet run` | Port already in use | Stop the other instance, or run with a different profile/URLs |

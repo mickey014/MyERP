@@ -184,6 +184,7 @@ namespace MyERP.Web
                 .WithScopedLifetime());
 
             services.AddScoped<DatabaseSeeder>();
+            services.AddScoped<AdminBootstrapper>();
 
             return services;
         }

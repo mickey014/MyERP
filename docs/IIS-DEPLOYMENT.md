@@ -80,6 +80,11 @@ Key code facts that drive these steps:
   fails fast if it is missing.
 - `--seed` is accepted **only** in `Development` or `Staging`; Production refuses
   it and exits non-zero.
+- `--bootstrap-admin` is the **only** account-creation command allowed in
+  `Production`. It creates the five Identity roles and the first `Administrator`
+  only when no users exist, using `Bootstrap:AdminEmail` (default
+  `admin@businesserp.local`) and the secret `Bootstrap:AdminPassword`. It never
+  runs feature seeders, demo data or `SeederFlags`, and never starts the host.
 - Production (`non-Development`) uses `/Error/500`, HSTS and HTTPS redirection.
 - `AppPolicies.Register` sets a fallback policy requiring an authenticated user,
   so any new anonymous endpoint (including `/health`) must call
@@ -106,6 +111,7 @@ Key code facts that drive these steps:
 | Migration SQL login | `MyERP_Staging_Migrator` (staging DB) | `MyERP_Prod_Migrator` (prod DB) |
 | Server config file | `shared\config\appsettings.Staging.json` | `shared\config\appsettings.Production.json` |
 | `--seed` | Allowed (test data only) | **Refused by the app — never attempt** |
+| First Administrator | `--seed` (demo admin) | `--bootstrap-admin` once, before go-live |
 | Tests / drills | All automated tests, Selenium, smoke, restore and rollback drills | **None** — read-only post-deploy verification only |
 | Certificate | Internal CA / test certificate | Trusted CA certificate |
 | SQL Server edition | SQL Server Express | SQL Server Express |
@@ -545,8 +551,8 @@ configuration; **no seed data and no test journeys** in Production.
    migration bundle built for the release). Use the Staging 2.5 commands with
    `Database=MyERP`, `User Id=MyERP_Prod_Migrator` and the Production migration
    password. Confirm no pending model changes. **Never run `--seed` in
-   Production** — the app refuses it. The first Production Administrator remains
-   the blocking go-live gate in Milestone 6.
+   Production** — the app refuses it. The first Production Administrator is
+   created later, once, with `--bootstrap-admin` (Milestone 6).
 
 7. **Create the Production IIS site and bindings** with `<PROD_HOST>` and the
    Production certificate (same commands as 2.6 with `MyERP-Production`,
@@ -882,6 +888,8 @@ only an incident action with approval, using `Rollback-MyERP.ps1 -RestoreDatabas
       tested.
 - [ ] Windows Updates and SQL Updates scheduled; time sync healthy.
 - [ ] `--seed` is never run against Production (the app refuses it).
+- [ ] The one-time `--bootstrap-admin` secret is stored outside source/config
+      files and will be removed after first use (Milestone 6).
 
 ### 4.7 Staging gate — prerequisite for Production promotion
 
@@ -1110,17 +1118,58 @@ validation.
       only — **never restore or run restore drills against Production**.
 - [ ] Maintenance window agreed for final go-live; rollback owner and approval
       path known.
-- [ ] **First Administrator provisioning resolved** — see the gate below.
+- [ ] **First Production Administrator bootstrap prepared** — see below.
 
-**Open go-live gate — first Production Administrator**
+**First Production Administrator bootstrap (one-time, before go-live)**
 
-`--seed` is refused in `Production` by design, and the repository has no
-production bootstrap command. Do not run the app in `Staging` mode against the
-Production database and do not copy seeded demo users into Production. Before
-go-live, agree and document an approved operational procedure for creating the
-first Production Administrator (for example a separate, reviewed bootstrap change
-or controlled data provisioning). This guide does not provide a production seed
-workaround; treat it as a blocking prerequisite.
+Production starts with schema only: no Identity roles and no users. Run the
+bootstrap command **once** during the maintenance window, after the accepted
+release is current and migrations are applied. It creates the five roles and one
+Administrator; it creates no demo data and no `SeederFlags`, and it refuses to
+run if any user already exists.
+
+1. Open an elevated PowerShell session on the IIS server and run the command
+   from the current Production release. `ASPNETCORE_ENVIRONMENT` must be set in
+   this shell because the app pool's environment variables are not inherited.
+   The email is optional and defaults to the super admin
+   `admin@businesserp.local`; any other email creates a regular Administrator.
+
+   ```powershell
+   $env:ASPNETCORE_ENVIRONMENT = 'Production'
+   $env:Bootstrap__AdminEmail = 'admin@businesserp.local'   # optional; default
+   $env:Bootstrap__AdminPassword = '<STRONG_ONE_TIME_PASSWORD>'
+
+   Push-Location 'C:\apps\MyERP\production\current'
+   try {
+       dotnet .\MyERP.Web.dll --bootstrap-admin
+       if ($LASTEXITCODE -ne 0) {
+           throw "Administrator bootstrap failed with exit code $LASTEXITCODE."
+       }
+   }
+   finally {
+       Remove-Item Env:Bootstrap__AdminEmail -ErrorAction SilentlyContinue
+       Remove-Item Env:Bootstrap__AdminPassword -ErrorAction SilentlyContinue
+       Remove-Item Env:ASPNETCORE_ENVIRONMENT -ErrorAction SilentlyContinue
+       Pop-Location
+   }
+   ```
+
+2. Confirm exit code `0` and the output
+   `Administrator bootstrap completed for admin@businesserp.local`.
+   The password is never logged. If the command says the database already has a
+   user, stop and investigate — do not delete users or rerun with a workaround.
+3. Sign in once at `https://<PROD_HOST>/Account/Login` as
+   `admin@businesserp.local` with the one-time password, change it at
+   `/Account/ChangePassword`, then sign out. Remove the one-time password from
+   the secret store/location used to set `Bootstrap__AdminPassword`.
+4. Because the email is `admin@businesserp.local` (matched
+   case-insensitively), the account is the protected super admin. Other
+   Administrators cannot edit or deactivate it; it can edit itself. Using a
+   custom email creates an ordinary Administrator instead.
+
+`--bootstrap-admin` is refused outside `Production`, refuses an empty password,
+and requires no `--seed`. Do not run the app in `Staging` mode against the
+Production database and do not copy seeded demo users into Production.
 
 **Execute final promotion and read-only validation**
 
@@ -1130,7 +1179,8 @@ workaround; treat it as a blocking prerequisite.
    Production Express database (uncompressed), stops the pool, applies the
    migration bundle, switches `current`, starts the pool and checks
    `https://<PROD_HOST>/health`.
-2. Provision the first Production Administrator through the approved procedure.
+2. Provision the first Production Administrator with the one-time bootstrap
+   procedure above, then change its password and remove the one-time secret.
 3. Run **read-only** production validation (no test transactions, no test data,
    no automated test suites):
    - [ ] `https://<PROD_HOST>/health` returns 200 `Healthy`.
@@ -1163,7 +1213,8 @@ workaround; treat it as a blocking prerequisite.
 ### 6.4 Exit gate — Milestone 6
 
 - [ ] Staging acceptance signed off with all module checks passing.
-- [ ] Production first-Administrator procedure approved.
+- [ ] First Production Administrator created once with `--bootstrap-admin`,
+      signed in, password changed, and the one-time bootstrap secret removed.
 - [ ] **Promoted to Production:** accepted release deployed and validated on
       Production with read-only checks passing; no Production tests or test data
       created.
@@ -1185,6 +1236,8 @@ workaround; treat it as a blocking prerequisite.
 | `Auth:RememberedSessionsSkipIdleTimeout` | Server config JSON | Default false |
 | `Application:TimeZoneId` | `appsettings.json` (`Asia/Manila`) | Invalid id stops startup |
 | `EntraId:Enabled` and related | Server config JSON or `EntraId__*` | Optional Entra ID sign-in |
+| `Bootstrap:AdminEmail` | `Bootstrap__AdminEmail` (bootstrap shell only) | Optional; default `admin@businesserp.local` (super admin) |
+| `Bootstrap:AdminPassword` | `Bootstrap__AdminPassword` (bootstrap shell only) | Required for `--bootstrap-admin`; one-time secret, never commit or store in server config; remove after use |
 | `Logging:LogLevel:*` | Server config JSON | Production default Warning/Error |
 
 Server config files are named `appsettings.<Environment>.json` and must be
@@ -1607,5 +1660,7 @@ Notes:
 | HTTP 403 / ACL errors on startup | App pool identity cannot read the release or write logs/keys. Re-apply `icacls` as in section 2.4 using the exact app pool name. |
 | EF migration fails during deploy | Wrong migration connection string/permissions, or SQL unreachable. The deploy script should have stopped the app and kept the previous release; fix the cause, restore from the pre-deploy `.bak` if the schema was partially changed, and redeploy. |
 | `--seed` exits with code 1 | Expected in `Production`. Seeding is only allowed in Development/Staging; never run Staging mode against the Production database. |
+| `--bootstrap-admin` exits with code 1 | Environment is not `Production` (`ASPNETCORE_ENVIRONMENT` in the shell), `Bootstrap__AdminPassword` is missing, the password fails Identity rules (at least 8 characters with upper/lowercase and a digit), or at least one user already exists. Read the logged error; do not force a rerun. |
+| Bootstrap account is not Super Admin | `Bootstrap__AdminEmail` was set to something other than `admin@businesserp.local` (matched case-insensitively). Only that email gets the protected super-admin label; any other Administrator has normal admin permissions. |
 | Deploy script backup fails | `sqlcmd` not installed on the runner host, deploy account lacks `db_backupoperator`/`BACKUP DATABASE` rights, or `BackupDirectory` is not visible/writable by the SQL Server service account (especially with a separate SQL host). |
 | Runner job hangs at "Waiting for approval" | Expected for the `production` environment — approve in GitHub Actions after the Staging deployment gate for that milestone passes; final go-live follows the Milestone 6 Staging acceptance sign-off. |
