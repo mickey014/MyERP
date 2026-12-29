@@ -913,6 +913,35 @@ Phase (16) End
 - Verification: 58 code fences balanced; 28 PowerShell code blocks parsed with
   0 syntax errors.
 
+### 2026-12-29 — One-time Production administrator bootstrap command
+
+- Scope: Added `--bootstrap-admin` to `Program.Main`. It is allowed only when
+  `ASPNETCORE_ENVIRONMENT=Production`, exits without starting the web host, and
+  calls `AdminBootstrapper` to create the five Identity roles and one
+  `Administrator` only when the database has no users. Email comes from
+  `Bootstrap:AdminEmail` (default `admin@businesserp.local`, which is the
+  protected super admin) and the one-time password from
+  `Bootstrap:AdminPassword` / `Bootstrap__AdminPassword`; passwords are never
+  logged. It creates no demo data, `SeederFlags` or other seed output, refuses
+  an existing user or missing/invalid password, and removes a half-created user
+  if role assignment fails. Updated `docs/IIS-DEPLOYMENT.md` Milestone 6 to
+  replace the open go-live gate with the bootstrap procedure, and documented the
+  command in `docs/RUNNING.md`.
+- Key files: `MyERP.Infrastructure/Seeding/AdminBootstrapper.cs`,
+  `MyERP.Web/Program.cs`, `MyERP.Web/DependencyInjection.cs`,
+  `tests/MyERP.IntegrationTests/Phase10/ProductionBootstrapTests.cs`,
+  `docs/IIS-DEPLOYMENT.md`, `docs/RUNNING.md`.
+- Branch / commits: `agents/iis-deployment-guide` — `7c76313` and the following
+  memory commit.
+- Verification: `dotnet build MyERP.slnx` succeeded with 0 errors;
+  `dotnet test MyERP.slnx` passed 608 unit + 406 integration tests;
+  `.\Scripts\Run-Selenium.ps1 -BaseUrl http://localhost:5999 -SkipBuild` passed
+  18/18 with 0 skipped; manual Development `--bootstrap-admin` run exited 1 with
+  the Production-only warning; 29 PowerShell blocks and 58 fences in the guide
+  parsed/balanced; `graphify update .` rebuilt the graph (6013 nodes, 16257
+  edges, 343 communities) and `graphify def AdminBootstrapper` /
+  `BootstrapAsync` resolved the new service.
+
 ## Entry template
 
 ```markdown
