@@ -873,9 +873,9 @@ Phase (16) End
   test transactions. Production first-Administrator provisioning is documented
   as an open go-live gate because `--seed` is refused in Production. No scripts,
   application code or workflow files were added or changed.
-- Key files: `docs/IIS-DEPLOYMENT.md`, `docs/RUNNING.md`.
-- Branch / commits: `agents/iis-deployment-guide` — `38df2e0` (guide) and the
-  following memory commit.
+- Key files: `docs/IIS-DEPLOYMENT.md`, `docs/RUNNING.md`, `MyERP.slnx`.
+- Branch / commits: `agents/iis-deployment-guide` — `38df2e0` (guide), `661e36e`
+  (memory), and the following slnx/memory commit.
 - Verification: all 23 PowerShell code blocks in the guide parsed with no
   syntax errors via the PowerShell AST parser; `graphify update .` rebuilt the
   graph (5986 nodes, 16178 edges, 347 communities) and
