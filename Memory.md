@@ -899,6 +899,20 @@ Phase (16) End
   fences balanced; both JSON config blocks valid; `graphify update .` refreshed
   the graph.
 
+### 2026-12-29 — IIS guide: mandatory Production promotion each milestone
+
+- Scope: Clarified and enforced the promotion rule in `docs/IIS-DEPLOYMENT.md`:
+  Milestones 2–6 each end with a mandatory Promote to Production step after the
+  Staging gate, with explicit Production promotion sections/titles and exit-gate
+  items (deploy in 2, health/automation in 3, security configuration in 4,
+  workflow in 5, accepted release/validation in 6). Production remains
+  read-only verification only; tests/drills stay on Staging.
+- Key files: `docs/IIS-DEPLOYMENT.md`.
+- Branch / commits: `agents/iis-deployment-guide` — `c733665` and the following
+  memory commit.
+- Verification: 58 code fences balanced; 28 PowerShell code blocks parsed with
+  0 syntax errors.
+
 ## Entry template
 
 ```markdown
