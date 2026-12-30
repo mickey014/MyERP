@@ -958,6 +958,27 @@ Phase (16) End
 - Verification: docs-only; 36 opening fences all labeled and 72 fences balanced;
   30 PowerShell blocks parsed with 0 syntax errors.
 
+### 2026-12-30 — IIS guide: manual update before Milestone 3 and optional Entra ID
+
+- Scope: Added `docs/IIS-DEPLOYMENT.md` section “Updating the app after
+  Milestone 2, before Milestone 3 (manual)” for the scenario where Milestone 2
+  is complete but Milestone 3 (`/health`, `Deploy-MyERP.ps1`) is not started:
+  build/publish the update, manually stage/backup/migrate/switch/verify on
+  Staging first, then promote the same artifact to Production with backup,
+  migrations, read-only verification, rollback and backup restore guidance.
+  Added the optional “Microsoft Entra ID sign-in (disabled by default)” section
+  covering IIS feasibility, no Azure subscription requirement, Entra tenant/app
+  registration setup, redirect URIs, config JSON, Staging verification, and
+  Production enablement; kept `"EntraId": { "Enabled": false }` for now and
+  linked it from 2.2, Appendix A, and `docs/RUNNING.md`. Added Entra
+  troubleshooting rows to Appendix E.
+- Key files: `docs/IIS-DEPLOYMENT.md`, `docs/RUNNING.md`.
+- Branch / commits: `agents/iis-deployment-guide` — `f8caedd` and the following
+  memory commit.
+- Verification: docs-only; 49 opening fences all labeled and 98 fences balanced;
+  41 PowerShell blocks parsed with 0 syntax errors; `EntraId` JSON excerpt
+  parsed as valid.
+
 ## Entry template
 
 ```markdown
