@@ -34,10 +34,12 @@ file).
 - [Staging vs Production](#staging-vs-production)
 - [Milestone 1 — Server preparation](#milestone-1--server-preparation)
 - [Milestone 2 — First deployment (Staging, then Production)](#milestone-2--first-deployment-staging-then-production)
+- [Updating the app after Milestone 2, before Milestone 3 (manual)](#updating-the-app-after-milestone-2-before-milestone-3-manual)
 - [Milestone 3 — Manual automation and health checks (Staging, then Production)](#milestone-3--manual-automation-and-health-checks-staging-then-production)
 - [Milestone 4 — Security (Staging, then Production)](#milestone-4--security-staging-then-production)
 - [Milestone 5 — GitHub Actions (Staging, then Production)](#milestone-5--github-actions-staging-then-production)
 - [Milestone 6 — Staging acceptance and production validation](#milestone-6--staging-acceptance-and-production-validation)
+- [Optional add-on — Microsoft Entra ID sign-in (disabled by default)](#optional-add-on--microsoft-entra-id-sign-in-disabled-by-default)
 - [Appendix A — Configuration reference](#appendix-a--configuration-reference)
 - [Appendix B — `Deploy-MyERP.ps1` template](#appendix-b--deploy-myerp-ps1-template)
 - [Appendix C — `Rollback-MyERP.ps1` template](#appendix-c--rollback-myerp-ps1-template)
@@ -366,9 +368,12 @@ each release by the deploy script and is never committed.
 }
 ```
 
-`EntraId` is optional. If enabled, fill `Instance`, `TenantId`, `ClientId`,
-`ClientSecret` and keep `CallbackPath` set to `/signin-oidc`; add
-`https://<STAGING_HOST>/signin-oidc` as a redirect URI in the app registration.
+`EntraId` is optional and stays disabled (`"Enabled": false`) for now. If you
+decide to enable Microsoft Entra ID sign-in later, follow
+[Optional add-on — Microsoft Entra ID sign-in](#optional-add-on--microsoft-entra-id-sign-in-disabled-by-default):
+fill `Instance`, `TenantId`, `ClientId`, `ClientSecret` and keep `CallbackPath`
+at `/signin-oidc`; add `https://<STAGING_HOST>/signin-oidc` as a redirect URI in
+the app registration.
 
 ### 2.3 Set app pool environment variables
 
@@ -684,6 +689,257 @@ later if it already succeeded here.
 - [ ] First Production Administrator created once in section 2.10 with
       `--bootstrap-admin`, signed in, password changed, and the one-time
       bootstrap secret removed.
+
+---
+
+## Updating the app after Milestone 2, before Milestone 3 (manual)
+
+**Scenario:** Milestone 2 is complete (Staging and Production are running), you
+have **not** started Milestone 3, and you need to ship an app update now. At
+this point `/health` and `Deploy-MyERP.ps1` do not exist yet, so use the manual
+release process from Milestone 2: update and verify **Staging first**, then
+promote the **same artifact** to Production and verify it read-only. No tests,
+seeding, bootstrap or test data on Production.
+
+These steps assume Milestone 2 is complete (Staging and Production are live,
+with the Production administrator bootstrapped in 2.10); if not, finish
+Milestone 2 first. Once Milestone 3 is in place, use `Deploy-MyERP.ps1` / the
+workflow for every update instead of repeating this manual procedure.
+
+1. **Build and publish the update** on the build/repo machine. Check out the
+   release tag and publish to a versioned artifact folder; deploy the same
+   artifact to both environments.
+
+   **PowerShell:**
+
+   ```powershell
+   Set-Location C:\build\MyERP
+   git fetch --tags
+   git switch --detach v1.0.1        # the update being deployed
+
+   dotnet restore MyERP.slnx
+   dotnet build MyERP.slnx -c Release
+   dotnet publish MyERP.Web\MyERP.Web.csproj -c Release -o C:\artifacts\myerp\1.0.1
+   ```
+
+2. **Stage the new release on Staging** (elevated PowerShell on the IIS server).
+   Run the Staging PowerShell blocks in this section in the **same session** so
+   variables such as `$root`, `$releaseDir` and `$previousRelease` remain set.
+
+   **PowerShell:**
+
+   ```powershell
+   Import-Module WebAdministration
+   $root = 'C:\apps\MyERP\staging'
+   $releaseId = Get-Date -Format 'yyyyMMdd-HHmmss'
+   $releaseDir = Join-Path $root "releases\$releaseId"
+   if (Test-Path $releaseDir) { throw "Release already exists: $releaseDir" }
+
+   New-Item -ItemType Directory -Path $releaseDir | Out-Null
+   Copy-Item 'C:\artifacts\myerp\1.0.1\*' $releaseDir -Recurse -Force
+   Copy-Item "$root\shared\config\appsettings.Staging.json" `
+             (Join-Path $releaseDir 'appsettings.Staging.json') -Force
+   if (-not (Test-Path (Join-Path $releaseDir 'MyERP.Web.dll'))) {
+       throw 'Published artifact is missing MyERP.Web.dll'
+   }
+
+   $poolId = 'IIS AppPool\MyERP-Staging'
+   icacls "$root\releases" /grant "${poolId}:(OI)(CI)RX" /T /Q
+   ```
+
+3. **Record the previous release, stop Staging and take a pre-update backup.**
+   The backup path must be visible to the SQL Server service account; if SQL
+   Express runs on a separate host, use a UNC path there instead. Express does
+   not support `WITH COMPRESSION`; keep backups uncompressed.
+
+   **PowerShell:**
+
+   ```powershell
+   $previousRelease = (Get-Item "$root\current").Target
+   if ($previousRelease -is [array]) { $previousRelease = $previousRelease[0] }
+   Write-Host "Previous Staging release: $previousRelease"
+
+   Stop-WebAppPool -Name 'MyERP-Staging' -ErrorAction SilentlyContinue
+   while ((Get-Item 'IIS:\AppPools\MyERP-Staging').state -ne 'Stopped') {
+       Start-Sleep -Milliseconds 500
+   }
+
+   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+   $backupDir = Join-Path $root 'shared\backups'   # use a SQL-visible UNC path for a remote SQL host
+   $backupFile = Join-Path $backupDir "MyERP_Staging-$stamp.bak"
+   $sql = "BACKUP DATABASE [MyERP_Staging] TO DISK = N'$backupFile' WITH INIT, CHECKSUM;"
+   & sqlcmd -S '<SQL_SERVER>' -E -b -Q $sql
+   if ($LASTEXITCODE -ne 0) { throw 'Staging database backup failed; update aborted.' }
+   ```
+
+4. **Apply pending migrations to Staging** from the repo clone checked out at
+   the update tag, using the migration login. The app pool stays stopped until
+   the switch in the next step. Do not run migrations with the app login.
+
+   **PowerShell:**
+
+   ```powershell
+   Set-Location C:\build\MyERP
+   $env:ConnectionStrings__DefaultConnection =
+       'Server=tcp:<SQL_SERVER>,1433;Database=MyERP_Staging;User Id=MyERP_Staging_Migrator;Password=<STAGING_MIGRATOR_PASSWORD>;Encrypt=True;TrustServerCertificate=False;'
+   .\Scripts\Update-Database.ps1
+   dotnet ef migrations has-pending-model-changes `
+       --project .\MyERP.Infrastructure\MyERP.Infrastructure.csproj `
+       --startup-project .\MyERP.Web\MyERP.Web.csproj `
+       --context ApplicationDbContext
+   Remove-Item Env:ConnectionStrings__DefaultConnection
+   ```
+
+   If the migration fails, do not switch releases; investigate, restore the
+   pre-update backup if the schema was partially changed, and start the old pool.
+
+5. **Switch Staging to the new release and verify it.** Because Milestone 3 is
+   not done, there is no `/health` endpoint yet; verify the login page and the
+   affected pages over HTTPS. Run `--seed` only if you intentionally need
+   Staging test data; never in Production.
+
+   **PowerShell:**
+
+   ```powershell
+   cmd /c rmdir "$root\current"
+   cmd /c mklink /J "$root\current" $releaseDir
+   if ($LASTEXITCODE -ne 0) { throw 'Could not switch the Staging current junction.' }
+
+   Start-WebAppPool -Name 'MyERP-Staging'
+   curl.exe -I "http://<STAGING_HOST>/Account/Login"        # 307/308 to https://...
+   Invoke-WebRequest "https://<STAGING_HOST>/Account/Login" -UseBasicParsing | Select-Object StatusCode
+   ```
+
+   Sign in on Staging, verify the affected pages, and check the Event/stdout logs
+   for startup or migration errors. If the Staging update fails, roll back before
+   touching Production:
+
+   **PowerShell:**
+
+   ```powershell
+   Stop-WebAppPool -Name 'MyERP-Staging' -ErrorAction SilentlyContinue
+   while ((Get-Item 'IIS:\AppPools\MyERP-Staging').state -ne 'Stopped') {
+       Start-Sleep -Milliseconds 500
+   }
+   cmd /c rmdir "$root\current"
+   cmd /c mklink /J "$root\current" $previousRelease
+   Start-WebAppPool -Name 'MyERP-Staging'
+   ```
+
+   If the migration is not backward-compatible with the previous release, do
+   not start the old release yet: keep the pool stopped, restore the pre-update
+   Staging backup (Staging only), then start the pool. Use SSMS or `sqlcmd` with
+   the migration/sysadmin login; the backup path must be SQL-visible.
+
+   **SQL Server / SSMS (or `sqlcmd`):**
+
+   ```sql
+   ALTER DATABASE [MyERP_Staging] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+   RESTORE DATABASE [MyERP_Staging]
+   FROM DISK = N'C:\apps\MyERP\staging\shared\backups\MyERP_Staging-<timestamp>.bak'
+   WITH REPLACE, RECOVERY;
+   ALTER DATABASE [MyERP_Staging] SET MULTI_USER;
+   ```
+
+6. **Promote the same published artifact to Production** only after Staging
+   verification passes. Run the Production PowerShell blocks in the same
+   elevated session. Do not rebuild from a different commit. Keep Production
+   read-only verification: no tests, no `--seed`, no `--bootstrap-admin` rerun
+   and no test data.
+
+   **PowerShell:**
+
+   ```powershell
+   Import-Module WebAdministration
+   $root = 'C:\apps\MyERP\production'
+   $releaseId = Get-Date -Format 'yyyyMMdd-HHmmss'
+   $releaseDir = Join-Path $root "releases\$releaseId"
+   if (Test-Path $releaseDir) { throw "Release already exists: $releaseDir" }
+
+   New-Item -ItemType Directory -Path $releaseDir | Out-Null
+   Copy-Item 'C:\artifacts\myerp\1.0.1\*' $releaseDir -Recurse -Force
+   Copy-Item "$root\shared\config\appsettings.Production.json" `
+             (Join-Path $releaseDir 'appsettings.Production.json') -Force
+   if (-not (Test-Path (Join-Path $releaseDir 'MyERP.Web.dll'))) {
+       throw 'Published artifact is missing MyERP.Web.dll'
+   }
+
+   $poolId = 'IIS AppPool\MyERP-Production'
+   icacls "$root\releases" /grant "${poolId}:(OI)(CI)RX" /T /Q
+
+   $previousRelease = (Get-Item "$root\current").Target
+   if ($previousRelease -is [array]) { $previousRelease = $previousRelease[0] }
+   Stop-WebAppPool -Name 'MyERP-Production' -ErrorAction SilentlyContinue
+   while ((Get-Item 'IIS:\AppPools\MyERP-Production').state -ne 'Stopped') {
+       Start-Sleep -Milliseconds 500
+   }
+
+   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+   $backupDir = Join-Path $root 'shared\backups'   # use a SQL-visible UNC path for a remote SQL host
+   $backupFile = Join-Path $backupDir "MyERP-$stamp.bak"
+   $sql = "BACKUP DATABASE [MyERP] TO DISK = N'$backupFile' WITH INIT, CHECKSUM;"
+   & sqlcmd -S '<SQL_SERVER>' -E -b -Q $sql
+   if ($LASTEXITCODE -ne 0) { throw 'Production database backup failed; update aborted.' }
+   ```
+
+7. **Apply pending migrations to Production** with the Production migration
+   login, then confirm no pending model changes. If the update has no schema
+   changes, this still confirms the model is clean. If it fails, leave the old
+   release pointing `current`, keep the pool stopped and investigate; do not
+   start the app against a partially migrated schema.
+
+   **PowerShell:**
+
+   ```powershell
+   Set-Location C:\build\MyERP
+   $env:ConnectionStrings__DefaultConnection =
+       'Server=tcp:<SQL_SERVER>,1433;Database=MyERP;User Id=MyERP_Prod_Migrator;Password=<PROD_MIGRATOR_PASSWORD>;Encrypt=True;TrustServerCertificate=False;'
+   .\Scripts\Update-Database.ps1
+   dotnet ef migrations has-pending-model-changes `
+       --project .\MyERP.Infrastructure\MyERP.Infrastructure.csproj `
+       --startup-project .\MyERP.Web\MyERP.Web.csproj `
+       --context ApplicationDbContext
+   Remove-Item Env:ConnectionStrings__DefaultConnection
+   ```
+
+8. **Switch Production to the new release and verify read-only.** There is no
+   `/health` yet before Milestone 3; check the HTTPS login page, affected pages
+   and logs only. Do not run tests, Selenium, smoke suites, seeding or
+   `--bootstrap-admin`; the Production admin and data already exist.
+
+   **PowerShell:**
+
+   ```powershell
+   cmd /c rmdir "$root\current"
+   cmd /c mklink /J "$root\current" $releaseDir
+   if ($LASTEXITCODE -ne 0) { throw 'Could not switch the Production current junction.' }
+
+   Start-WebAppPool -Name 'MyERP-Production'
+   curl.exe -I "http://<PROD_HOST>/Account/Login"        # 307/308 to https://...
+   Invoke-WebRequest "https://<PROD_HOST>/Account/Login" -UseBasicParsing | Select-Object StatusCode
+   ```
+
+9. **Rollback if the Production update fails.** Switch the Production junction
+   back to `$previousRelease` and start the pool. If the migration is not
+   backward-compatible, restore the pre-update Production backup only as an
+   approved incident action (never as a drill). Record the update and rollback
+   with timestamp, operator, release tag and backup file.
+
+   **PowerShell:**
+
+   ```powershell
+   Stop-WebAppPool -Name 'MyERP-Production' -ErrorAction SilentlyContinue
+   while ((Get-Item 'IIS:\AppPools\MyERP-Production').state -ne 'Stopped') {
+       Start-Sleep -Milliseconds 500
+   }
+   cmd /c rmdir "$root\current"
+   cmd /c mklink /J "$root\current" $previousRelease
+   Start-WebAppPool -Name 'MyERP-Production'
+   ```
+
+   Keep the previous release folder until the update is accepted. When
+   Milestone 3 is implemented, its deploy script will handle releases and
+   pruning automatically.
 
 ---
 
@@ -1361,6 +1617,114 @@ Production database and do not copy seeded demo users into Production.
 
 ---
 
+## Optional add-on — Microsoft Entra ID sign-in (disabled by default)
+
+**Status:** optional and **disabled for now**. Keep `"EntraId": { "Enabled": false }`
+in both server config files; local MyERP accounts are the only sign-in path for
+now. Enable it later only if Microsoft sign-in is required. Local password
+sign-in remains available when Entra ID is enabled.
+
+It works on Windows Server 2022 + IIS: no Azure subscription, Azure VM, or IIS
+Windows Authentication is required. You need:
+
+- a Microsoft Entra ID tenant — an existing Microsoft 365 / Entra tenant, or a
+  free Microsoft Entra ID tenant (no Azure pay-as-you-go subscription needed);
+- an account allowed to manage app registrations in that tenant (Global
+  Administrator, Application Administrator or Cloud Application Administrator);
+- optional premium Entra features (Conditional Access, PIM, Entra ID P1/P2) are
+  not required for this OpenID Connect sign-in.
+
+How the app uses Entra ID:
+
+- It uses single-tenant OpenID Connect authorization code flow with PKCE and a
+  client secret. It requests only `openid`, `profile` and `email`; no Microsoft
+  Graph API permissions or access tokens are needed.
+- It validates the configured `TenantId`; users from other tenants are rejected.
+- Entra never creates users or supplies local roles. A local MyERP user with the
+  same email/UPN must already exist (create it in `/Admin/Users` or keep the
+  bootstrap admin) and be active, unlocked and not expired. The first Entra
+  sign-in links that directory object to the local account.
+- IIS must allow **anonymous** authentication for the site (the app uses its own
+  cookie), and the server needs outbound HTTPS (port 443) to
+  `https://login.microsoftonline.com` (configure proxy/firewall if required).
+- The Data Protection key path must be persistent and writable by the app pool.
+  Losing keys causes OIDC correlation-cookie failures and signs users out.
+- The public HTTPS callback is `https://<STAGING_HOST>/signin-oidc` and
+  `https://<PROD_HOST>/signin-oidc` (matching `CallbackPath`).
+
+### Enable on Staging first (optional)
+
+1. Create a **single-tenant** app registration in Microsoft Entra admin center
+   (“Accounts in this organizational directory only”). Add **Web** redirect URIs:
+   `https://<STAGING_HOST>/signin-oidc` and `https://<PROD_HOST>/signin-oidc`
+   (for local development only, add `https://localhost:7025/signin-oidc`; see
+   `docs/RUNNING.md` section 4.1). The app does not call Microsoft Graph and only
+   requests `openid`, `profile` and `email`; no additional Graph API permissions
+   or admin consent are required. Create a client secret and record its expiry;
+   rotate it before it expires.
+2. Put the values in the Staging server config
+   `C:\apps\MyERP\staging\shared\config\appsettings.Staging.json` (ACL
+   administrators/SYSTEM only; never commit it to source or put the secret in
+   `appsettings.json`). When you are ready to test, set the section to:
+
+   **File content — JSON (`EntraId` section in the server config):**
+
+   ```json
+   "EntraId": {
+     "Enabled": true,
+     "Instance": "https://login.microsoftonline.com/",
+     "TenantId": "<tenant-guid>",
+     "ClientId": "<app-registration-client-guid>",
+     "ClientSecret": "<client-secret>",
+     "CallbackPath": "/signin-oidc"
+   }
+   ```
+
+   `EntraId__*` environment variables work too if your operations standard
+   requires them, but the shared server config is preferred on IIS. If you are
+   staying disabled for now, leave the section as `"EntraId": { "Enabled": false }`
+   and stop here.
+3. Copy the updated server config into the current release and recycle the app
+   pool (use `Deploy-MyERP.ps1` after Milestone 3, or the manual update procedure
+   earlier for a config/code update):
+
+   **PowerShell:**
+
+   ```powershell
+   Import-Module WebAdministration
+   $root = 'C:\apps\MyERP\staging'
+   Copy-Item "$root\shared\config\appsettings.Staging.json" `
+             "$root\current\appsettings.Staging.json" -Force
+   Restart-WebAppPool -Name 'MyERP-Staging'
+   ```
+4. Verify on Staging:
+   - `https://<STAGING_HOST>/Account/Login` returns 200 and shows the Microsoft
+     sign-in button; local password sign-in still works.
+   - A pre-created local user whose email/UPN matches the Entra user signs in
+     with Microsoft; the app grants that user's local MyERP roles, and the audit
+     log records `Signed in (Microsoft Entra ID)`.
+   - An Entra user with no matching local account is refused; a locked,
+     deactivated or expired local account is also refused.
+   - Startup logs have no `EntraId:*` error. If a required value is missing or
+     invalid when enabled, the app fails fast at startup by design.
+   - Run the identity/Entra acceptance checks in section 6.1 on Staging before
+     enabling it in Production.
+5. If you later want it in Production, apply the same values to
+   `C:\apps\MyERP\production\shared\config\appsettings.Production.json`
+   (separate secret/rotation; `Enabled` may be set to `true` after Staging
+   passes), copy it into the current release, restart `MyERP-Production`, and
+   verify read-only that `/Account/Login` returns 200 and shows the Microsoft
+   option with clean startup logs. Do not create test accounts or test records in
+   Production; real Production users must already exist locally with matching
+   emails. If you prefer to keep it off, leave `"Enabled": false`; no tenant or
+   app registration is required for local-only login.
+
+For Azure App Service-specific Entra configuration (Key Vault, App Service
+settings), see `docs/AZURE-DEPLOYMENT.md`. For local Development setup, see
+`docs/RUNNING.md` section 4.1.
+
+---
+
 ## Appendix A — Configuration reference
 
 | Setting | Where | Notes |
@@ -1373,7 +1737,7 @@ Production database and do not copy seeded demo users into Production.
 | `Auth:RememberMeDays` | Server config JSON | Default 14, clamped 1–90 |
 | `Auth:RememberedSessionsSkipIdleTimeout` | Server config JSON | Default false |
 | `Application:TimeZoneId` | `appsettings.json` (`Asia/Manila`) | Invalid id stops startup |
-| `EntraId:Enabled` and related | Server config JSON or `EntraId__*` | Optional Entra ID sign-in |
+| `EntraId:Enabled` and related | Server config JSON or `EntraId__*` | Optional, disabled by default for now; see the optional add-on section |
 | `Bootstrap:AdminEmail` | `Bootstrap__AdminEmail` (bootstrap shell only) | Optional; default `admin@businesserp.local` (super admin) |
 | `Bootstrap:AdminPassword` | `Bootstrap__AdminPassword` (bootstrap shell only) | Required for `--bootstrap-admin`; one-time secret, never commit or store in server config; remove after use |
 | `Logging:LogLevel:*` | Server config JSON | Production default Warning/Error |
@@ -1808,3 +2172,6 @@ Notes:
 | Bootstrap account is not Super Admin | `Bootstrap__AdminEmail` was set to something other than `admin@businesserp.local` (matched case-insensitively). Only that email gets the protected super-admin label; any other Administrator has normal admin permissions. |
 | Deploy script backup fails | `sqlcmd` not installed on the runner host, deploy account lacks `db_backupoperator`/`BACKUP DATABASE` rights, or `BackupDirectory` is not visible/writable by the SQL Server service account (especially with a separate SQL host). |
 | Runner job hangs at "Waiting for approval" | Expected for the `production` environment — approve in GitHub Actions after the Staging deployment gate for that milestone passes; final go-live follows the Milestone 6 Staging acceptance sign-off. |
+| Microsoft sign-in button is missing | `EntraId:Enabled` is still `false`, or the updated server config was not copied into the current release / app pool was not recycled. Check `appsettings.<Environment>.json` and restart the pool. |
+| Entra sign-in loops, fails or returns to login | No matching local MyERP user by email/UPN, tenant mismatch, local account locked/deactivated/expired, redirect URI mismatch, blocked outbound HTTPS to `login.microsoftonline.com`, or lost Data Protection keys. Check the audit log and Entra sign-in logs. |
+| App fails at startup with an `EntraId:*` message | Entra is enabled but `TenantId`, `ClientId`, `ClientSecret`, `Instance` or `CallbackPath` is missing/invalid. Fix the server config, or set `"Enabled": false` for now. |
