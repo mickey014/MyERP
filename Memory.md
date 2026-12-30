@@ -1001,6 +1001,25 @@ Phase (16) End
   (Entra excerpt remains a JSON fragment); `git diff --check` clean;
   `graphify update .` run.
 
+### 2026-12-30 — IIS guide: DNS setup and Staging lab IP
+
+- Scope: Added a “DNS setup” subsection under Milestone 1.1 in
+  `docs/IIS-DEPLOYMENT.md` with hostname choices (`staging.myerp.local` /
+  `erp.myerp.local`), Staging lab server details (`WIN-NNLTGBN1GPC`,
+  `192.168.125.206`, gateway `192.168.125.1`, DHCP/private-IP/VirtualBox-NAT
+  cautions), internal Windows DNS A-record commands, hosts-file fallback,
+  public DNS/NAT guidance (never publish the private IP), certificate/binding
+  notes, and DNS verification commands. Updated placeholder examples to use
+  `staging.myerp.local` / `erp.myerp.local`; Production remains on its own
+  separate server/IP.
+- Key files: `docs/IIS-DEPLOYMENT.md`.
+- Branch / commits: `agents/iis-deployment-guide` — docs commit and following
+  memory commit (see branch history).
+- Verification: docs-only; 53 opening fences all labeled and 106 fences
+  balanced; 44 PowerShell blocks parsed with 0 syntax errors; JSON config blocks
+  valid (Entra excerpt validated as a wrapped fragment); `git diff --check`
+  clean; `graphify update .` run.
+
 ## Entry template
 
 ```markdown
