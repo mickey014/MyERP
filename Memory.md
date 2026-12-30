@@ -979,6 +979,28 @@ Phase (16) End
   41 PowerShell blocks parsed with 0 syntax errors; `EntraId` JSON excerpt
   parsed as valid.
 
+### 2026-12-30 — IIS guide: separate Production server and SQL host
+
+- Scope: Updated `docs/IIS-DEPLOYMENT.md` for Staging and Production on separate
+  Windows Server 2022/IIS servers (`<STAGING_SERVER>`, `<PROD_SERVER>`) and
+  separate SQL Express hosts (`<STAGING_SQL_SERVER>`, `<PROD_SQL_SERVER>`):
+  added the two-server/placeholder model and comparison table, made Milestone 1
+  Staging-server preparation explicit with Production server preparation in 2.9,
+  scoped all Milestone 2–6 commands/promotions to the named server, updated the
+  manual pre-Milestone-3 update path (artifact copied to both servers, Production
+  repo checkout/commands on `<PROD_SERVER>`), pointed bootstrap 2.10 and 6.2 at
+  `<PROD_SERVER>`, updated backups/ACL/Data Protection/Entra guidance per server,
+  and added separate GitHub self-hosted runners/labels (`myerp-iis-staging` on
+  Staging, `myerp-iis-production` on Production) with matching workflow jobs,
+  rollback guidance and troubleshooting. No application code changes.
+- Key files: `docs/IIS-DEPLOYMENT.md`.
+- Branch / commits: `agents/iis-deployment-guide` — docs commit and following
+  memory commit (see branch history).
+- Verification: docs-only; 50 opening fences all labeled and 100 fences balanced;
+  42 PowerShell blocks parsed with 0 syntax errors; JSON config blocks valid
+  (Entra excerpt remains a JSON fragment); `git diff --check` clean;
+  `graphify update .` run.
+
 ## Entry template
 
 ```markdown
