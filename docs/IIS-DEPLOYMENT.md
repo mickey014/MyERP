@@ -96,8 +96,8 @@ commands are not run on the Staging server.
 | `<PROD_SERVER>` | Production IIS/Windows server, for example `prd-web01.myerp.local` |
 | `<STAGING_SQL_SERVER>` | Staging SQL Express host, for example `stg-sql01.myerp.local`, or `.` / `.\SQLEXPRESS` when Express is on `<STAGING_SERVER>` |
 | `<PROD_SQL_SERVER>` | Production SQL Express host, for example `prd-sql01.myerp.local`, or `.` / `.\SQLEXPRESS` when Express is on `<PROD_SERVER>` |
-| `<STAGING_HOST>` | `staging.myerp.example.com` (DNS points to `<STAGING_SERVER>`) |
-| `<PROD_HOST>` | `erp.example.com` (DNS points to `<PROD_SERVER>`) |
+| `<STAGING_HOST>` | `staging.myerp.local` (DNS points to `<STAGING_SERVER>`) |
+| `<PROD_HOST>` | `erp.myerp.local` (DNS points to `<PROD_SERVER>`) |
 | `<STAGING_DB>` / `<PROD_DB>` | `MyERP_Staging` / `MyERP` |
 | `<DEPLOY_ACCOUNT>` | dedicated Windows account the runner/deploy script runs as on that server |
 | `<STAGING_APP_PASSWORD>` / `<STAGING_MIGRATOR_PASSWORD>` | Staging SQL Express login passwords |
@@ -175,12 +175,83 @@ Apply these baseline settings to **each server** (`<STAGING_SERVER>` now and
 
 - Apply Windows Updates; set the correct time zone and confirm time sync.
 - DNS: create `<STAGING_HOST>` pointing at `<STAGING_SERVER>`; create
-  `<PROD_HOST>` pointing at `<PROD_SERVER>`.
+  `<PROD_HOST>` pointing at `<PROD_SERVER>`. See [DNS setup](#dns-setup) below.
 - Firewall: allow inbound 443 (and 80 only if you keep an HTTP→HTTPS redirect
   binding). Restrict 3389/RDP and SQL 1433 to trusted hosts only.
 - Use a dedicated deployment account `<DEPLOY_ACCOUNT>` on each server for
   scripts and the CI runner. Do not use the built-in Administrator account day
   to day. Use separate accounts per server if your policy requires it.
+
+#### DNS setup
+
+Use these hostnames and IPs for the two environments (keep the Production
+address separate from Staging):
+
+| Environment | Hostname | Points to |
+|---|---|---|
+| Staging | `<STAGING_HOST>` = `staging.myerp.local` | `<STAGING_SERVER>` = `WIN-NNLTGBN1GPC` at `192.168.125.206` (current lab Staging server) |
+| Production | `<PROD_HOST>` = `erp.myerp.local` | `<PROD_SERVER>` = the separate Production server's own static IP (do not reuse `192.168.125.206`) |
+
+The recorded Staging server is a lab machine: `WIN-NNLTGBN1GPC` has IPv4
+`192.168.125.206` (mask `255.255.255.0`, subnet `192.168.125.0/24`, gateway
+`192.168.125.1`), DNS servers `8.8.8.8`, and **DHCP enabled** with a short lease.
+Before relying on the DNS name, give the Staging server a **static IP or DHCP
+reservation** (`192.168.125.206`) so the record does not go stale when the lease
+renews. The MAC prefix `08-00-27` and gateway `192.168.125.1` indicate a
+VirtualBox VM on NAT; for access from other LAN machines switch the VM adapter to
+**Bridged** (or configure NAT port forwarding / a host-only network) and update
+the record if the IP changes. `192.168.125.206` is a private RFC1918 address, so
+it cannot be used in public DNS.
+
+Pick the DNS option that matches where clients resolve the names:
+
+1. **Internal Windows DNS server (recommended on a domain/LAN with a DNS
+   server).** Create A records (`A` for IPv4; use `AAAA` only for IPv6):
+
+   **PowerShell (run on the DNS server; adjust the zone and Production IP):**
+
+   ```powershell
+   Add-DnsServerResourceRecordA -ZoneName 'myerp.local' -Name 'staging' -IPv4Address '192.168.125.206'
+   Add-DnsServerResourceRecordA -ZoneName 'myerp.local' -Name 'erp' -IPv4Address '<PROD_SERVER_IP>'
+   ```
+
+   If you use DNS Manager instead: Forward Lookup Zones → `myerp.local` → **New
+   Host (A or AAAA)** with names `staging` / `erp` and the matching IPs. If the
+   zone uses the server names (`stg-web01.myerp.local`, `prd-web01.myerp.local`),
+   create CNAMEs for `staging` / `erp` pointing to those internal A records.
+
+2. **No internal DNS server (quick local test only).** Add entries on the
+   client/admin machine that accesses the site; this is not a replacement for
+   real DNS:
+
+   **File content — hosts file (`C:\Windows\System32\drivers\etc\hosts`):**
+
+   ```text
+   192.168.125.206  staging.myerp.local
+   <PROD_SERVER_IP>  erp.myerp.local
+   ```
+
+3. **Public DNS (only if the site must be reachable from the internet).** In
+   your domain registrar's DNS zone, add `A` records for `staging` and `erp`
+   pointing to your **firewall/router public IP**, then NAT/forward TCP 80 and
+   443 to `<STAGING_SERVER>` and `<PROD_SERVER>` respectively (use separate
+   public IPs or a reverse proxy with SNI if both must be public on 443). Keep
+   TTL low (`300`) while setting up. Never publish `192.168.125.206` in public
+   DNS. If you use a public domain name instead of `myerp.local`, update
+   `<STAGING_HOST>` / `<PROD_HOST>` and the certificate SANs accordingly.
+
+Also make sure the IIS site binding host header in 2.6 / 2.9 matches
+`<STAGING_HOST>` / `<PROD_HOST>`, and the HTTPS certificate SAN includes that
+hostname. After IIS is configured, verify:
+
+**PowerShell (from a client or the server):**
+
+```powershell
+Resolve-DnsName staging.myerp.local
+Resolve-DnsName erp.myerp.local
+Test-NetConnection staging.myerp.local -Port 443
+curl.exe -I http://staging.myerp.local/Account/Login
+```
 
 ### 1.2 Install IIS features
 
